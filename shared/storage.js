@@ -136,6 +136,57 @@
     await chrome.storage.session.remove([activeJobKey(tabId)]);
   }
 
+  // ---- Szkic przepisu w trakcie edycji, per karta (chrome.storage.session) ----
+  // Pozwala oknu narzędzia przetrwać zamknięcie/otwarcie (albo przełączenie
+  // celu) bez utraty tego, co użytkownik już wybrał na stronie.
+
+  function draftKey(tabId) {
+    return 'ionscrape_draft_' + tabId;
+  }
+
+  async function getDraft(tabId) {
+    if (!chrome.storage.session) return null;
+    return new Promise((resolve) => {
+      chrome.storage.session.get([draftKey(tabId)], (res) => resolve(res[draftKey(tabId)] || null));
+    });
+  }
+
+  async function saveDraft(tabId, recipe) {
+    if (!chrome.storage.session) return;
+    await chrome.storage.session.set({ [draftKey(tabId)]: recipe });
+  }
+
+  async function clearDraft(tabId) {
+    if (!chrome.storage.session) return;
+    await chrome.storage.session.remove([draftKey(tabId)]);
+  }
+
+  // ---- Wynik akcji z menu kontekstowego strony (PPM na elemencie), per karta ----
+  // Most między background.js (obsługa chrome.contextMenus) a oknem narzędzia,
+  // odporny na race'y: okno narzędzia sprawdza tę wartość zarówno przy starcie,
+  // jak i reaguje na live zmiany przez chrome.storage.onChanged.
+
+  function ctxPickKey(tabId) {
+    return 'ionscrape_ctx_pick_' + tabId;
+  }
+
+  async function setContextPick(tabId, data) {
+    if (!chrome.storage.session) return;
+    await chrome.storage.session.set({ [ctxPickKey(tabId)]: { ...data, ts: Date.now() } });
+  }
+
+  async function getContextPick(tabId) {
+    if (!chrome.storage.session) return null;
+    return new Promise((resolve) => {
+      chrome.storage.session.get([ctxPickKey(tabId)], (res) => resolve(res[ctxPickKey(tabId)] || null));
+    });
+  }
+
+  async function clearContextPick(tabId) {
+    if (!chrome.storage.session) return;
+    await chrome.storage.session.remove([ctxPickKey(tabId)]);
+  }
+
   global.IonScrape.Storage = {
     KEYS,
     getDomains,
@@ -153,5 +204,13 @@
     setActiveJob,
     getActiveJobId,
     clearActiveJob,
+    draftKey,
+    getDraft,
+    saveDraft,
+    clearDraft,
+    ctxPickKey,
+    setContextPick,
+    getContextPick,
+    clearContextPick,
   };
 })(typeof window !== 'undefined' ? window : self);

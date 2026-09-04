@@ -23,6 +23,8 @@
     STOP_EXTRACTION: 'ionscrape/stop-extraction',
     GET_ACTIVE_JOB: 'ionscrape/get-active-job',
     REMOVE_FIELD: 'ionscrape/remove-field',
+    APPLY_CONTEXT_PICK: 'ionscrape/apply-context-pick',
+    SET_TARGET_TAB: 'ionscrape/set-target-tab',
   };
 
   // Wysyła wiadomość do content scriptu na danej karcie, ignorując

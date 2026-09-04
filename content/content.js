@@ -26,6 +26,17 @@
   let currentJob = null; // { jobId, status: 'running'|'done'|'stopped', rows, pagesDone }
   let stopRequested = false;
 
+  // Zapamiętujemy ostatni element kliknięty PPM, żeby menu kontekstowe
+  // ("IonScrape: ustaw jako...") mogło go użyć bez trybu overlay/klik LPM.
+  let lastContextMenuTarget = null;
+  document.addEventListener(
+    'contextmenu',
+    (e) => {
+      lastContextMenuTarget = e.target;
+    },
+    true
+  );
+
   function findSampleItem(listConfig) {
     const rows = Extractor.resolveList({ list: listConfig, fields: [] });
     return rows[0] || null;
@@ -90,6 +101,78 @@
       });
     });
     return true;
+  }
+
+  // Odpowiednik handlePick* (kontener/pole/paginacja), ale bez overlaya —
+  // używa elementu ostatnio klikniętego PPM (menu kontekstowe strony).
+  function handleApplyContextPick(message, sendResponse) {
+    const el = lastContextMenuTarget;
+    if (!el || !document.contains(el)) {
+      sendResponse({ error: 'no-target' });
+      return;
+    }
+
+    if (message.kind === 'container') {
+      const { itemEl, matches } = ListDetector.inferContainer(el);
+      sendResponse({
+        kind: 'container',
+        itemSelector: Selector.getCssSelector(itemEl),
+        itemSelectorXPath: Selector.getXPath(itemEl),
+        matchCount: matches.length,
+      });
+      return;
+    }
+
+    if (message.kind === 'pagination') {
+      sendResponse({
+        kind: 'pagination',
+        selector: Selector.getCssSelector(el),
+        selectorXPath: Selector.getXPath(el),
+        preview: (el.textContent || '').trim().slice(0, 40),
+      });
+      return;
+    }
+
+    if (message.kind === 'field') {
+      const list = message.list;
+      let containerEl = null;
+      if (list && list.itemSelector && list.selectorType !== 'xpath') {
+        try {
+          containerEl = el.closest(list.itemSelector);
+        } catch {
+          containerEl = null;
+        }
+      }
+      if (!containerEl && list && list.itemSelector) {
+        containerEl = findSampleItem(list);
+      }
+
+      if (containerEl) {
+        sendResponse({
+          kind: 'field',
+          selector: Selector.getScopedCssSelector(containerEl, el),
+          selectorXPath: Selector.getScopedXPath(containerEl, el),
+          previewValue: Selector.extractValue(el, 'text'),
+        });
+        return;
+      }
+
+      // Brak istniejącego kontenera listy w szkicu — bootstrapujemy go z
+      // tego samego elementu, tak jak przy kliknięciu "Wskaż listę".
+      const { itemEl, matches } = ListDetector.inferContainer(el);
+      sendResponse({
+        kind: 'field-and-container',
+        itemSelector: Selector.getCssSelector(itemEl),
+        itemSelectorXPath: Selector.getXPath(itemEl),
+        matchCount: matches.length,
+        selector: Selector.getScopedCssSelector(itemEl, el),
+        selectorXPath: Selector.getScopedXPath(itemEl, el),
+        previewValue: Selector.extractValue(el, 'text'),
+      });
+      return;
+    }
+
+    sendResponse({ error: 'unknown-kind' });
   }
 
   function handlePreview(message, sendResponse) {
@@ -178,6 +261,9 @@
         return false;
       case MSG.GET_ACTIVE_JOB:
         sendResponse({ job: currentJob });
+        return false;
+      case MSG.APPLY_CONTEXT_PICK:
+        handleApplyContextPick(message, sendResponse);
         return false;
       default:
         return false;

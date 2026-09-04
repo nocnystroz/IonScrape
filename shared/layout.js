@@ -27,7 +27,7 @@
       btn.textContent = '⤢';
       btn.addEventListener('click', () => {
         const path = location.pathname.replace(/^\//, '');
-        chrome.tabs.create({ url: chrome.runtime.getURL(path) });
+        chrome.tabs.create({ url: chrome.runtime.getURL(path) + location.search });
       });
       header.appendChild(btn);
     }

@@ -48,6 +48,13 @@
   }
 
   // ---------- Bootstrap ----------
+  //
+  // To okno jest teraz trwałym oknem narzędzia (chrome.windows.create),
+  // otwieranym przez background.js po kliknięciu ikony — NIE jest już
+  // anchorowanym default_popup, więc nie znika, gdy klikniesz na stronie
+  // docelowej. "Karta docelowa" (ta, którą scrapujemy) jest przekazywana
+  // jako ?tabId=... w URL, a nie ustalana przez "aktywną kartę" (bo tą
+  // aktywną kartą, gdy to okno ma fokus, jest samo to okno).
 
   document.addEventListener('DOMContentLoaded', async () => {
     const mainSlot = IonLayout.init({ title: 'IonScrape' });
@@ -56,7 +63,37 @@
     cacheElements();
     bindStaticEvents();
 
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    // Gdy okno narzędzia jest już otwarte, background.js informuje je o nowym
+    // celu (zamiast otwierać kolejne okno) — loadForTab() przy okazji sprawdzi
+    // też, czy menu kontekstowe zostawiło dla tej karty gotowy wynik.
+    chrome.runtime.onMessage.addListener((message) => {
+      if (message && message.type === MSG.SET_TARGET_TAB) {
+        loadForTab(message.tabId);
+      }
+    });
+
+    const params = new URLSearchParams(location.search);
+    const tabIdParam = params.get('tabId');
+    const initialTabId = tabIdParam ? parseInt(tabIdParam, 10) : null;
+
+    if (initialTabId) {
+      await loadForTab(initialTabId);
+    } else {
+      // Uruchomiono bez parametru (np. otwarcie pliku wprost) — użyj aktywnej karty.
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tab) await loadForTab(tab.id);
+      else renderUnsupportedPage();
+    }
+  });
+
+  async function loadForTab(tabId) {
+    let tab;
+    try {
+      tab = await chrome.tabs.get(tabId);
+    } catch {
+      renderClosedTab();
+      return;
+    }
     state.tab = tab;
     if (!tab || !tab.url) {
       renderUnsupportedPage();
@@ -71,12 +108,26 @@
     state.domainApproved = await Permissions.contains([state.origin]);
     renderDomainBanner();
 
-    if (state.domainApproved) {
-      await ensureContentInjected();
-      await loadRecipes();
-      await checkExistingJob();
+    if (!state.domainApproved) return;
+
+    await ensureContentInjected();
+    await loadRecipes();
+
+    const draft = await Storage.getDraft(state.tab.id);
+    if (draft) {
+      state.recipe = draft;
+      renderAll();
+      schedulePreview();
     }
-  });
+
+    await checkExistingJob();
+    await checkPendingContextPick();
+  }
+
+  function renderClosedTab() {
+    els.domainBanner.innerHTML = '<div class="ion-banner warn">Karta ze stroną docelową została zamknięta.</div>';
+    els.listCard.style.display = 'none';
+  }
 
   function cacheElements() {
     els = {
@@ -215,6 +266,7 @@
     state.recipe = JSON.parse(JSON.stringify(recipe));
     renderAll();
     schedulePreview();
+    saveDraft();
   }
 
   async function onDeleteRecipe() {
@@ -232,19 +284,23 @@
     els.paginationEnabled.addEventListener('change', () => {
       state.recipe.pagination.enabled = els.paginationEnabled.checked;
       els.paginationOptions.style.display = state.recipe.pagination.enabled ? '' : 'none';
+      saveDraft();
     });
     document.querySelectorAll('input[name="pagination-mode"]').forEach((r) =>
       r.addEventListener('change', (e) => {
         state.recipe.pagination.mode = e.target.value;
         els.btnPickPagination.style.display = e.target.value === 'click-next' ? '' : 'none';
+        saveDraft();
       })
     );
     els.btnPickPagination.addEventListener('click', onPickPagination);
     els.paginationMax.addEventListener('input', () => {
       state.recipe.pagination.maxPages = clampInt(els.paginationMax.value, 1, 300, 20);
+      saveDraft();
     });
     els.paginationDelay.addEventListener('input', () => {
       state.recipe.pagination.delayMs = clampInt(els.paginationDelay.value, 0, 10000, 800);
+      saveDraft();
     });
     els.btnRun.addEventListener('click', onRun);
     els.btnStop.addEventListener('click', onStop);
@@ -265,6 +321,10 @@
     const res = await sendToTab({ type: MSG.START_PICK_CONTAINER });
     clearPicking(els.btnPickContainer);
     if (!res || res.cancelled) return;
+    applyContainerResult(res);
+  }
+
+  function applyContainerResult(res) {
     state.recipe.list = {
       itemSelector: res.itemSelector,
       itemSelectorXPath: res.itemSelectorXPath,
@@ -275,6 +335,11 @@
     els.fieldsCard.style.display = '';
     els.paginationCard.style.display = '';
     els.runCard.style.display = '';
+    saveDraft();
+  }
+
+  function saveDraft() {
+    if (state.tab) Storage.saveDraft(state.tab.id, state.recipe);
   }
 
   function renderListSummary() {
@@ -294,6 +359,10 @@
     const res = await sendToTab({ type: MSG.START_PICK_FIELD, list: state.recipe.list });
     clearPicking(els.btnPickField);
     if (!res || res.cancelled) return;
+    applyFieldResult(res);
+  }
+
+  function applyFieldResult(res) {
     const suggestedName = 'pole' + (state.recipe.fields.length + 1);
     state.recipe.fields.push({
       id: Storage.genId(),
@@ -306,6 +375,7 @@
     });
     renderFieldsList();
     schedulePreview();
+    saveDraft();
   }
 
   function renderFieldsList() {
@@ -335,6 +405,7 @@
       li.querySelector('.field-name').addEventListener('input', (e) => {
         field.name = e.target.value;
         schedulePreview();
+        saveDraft();
       });
       li.querySelector('.field-attr').addEventListener('change', (e) => {
         const v = e.target.value;
@@ -347,20 +418,24 @@
           field.attribute = v;
         }
         schedulePreview();
+        saveDraft();
       });
       li.querySelector('.field-custom-attr').addEventListener('input', (e) => {
         field.attribute = e.target.value;
         schedulePreview();
+        saveDraft();
       });
       li.querySelector('.field-toggle-xpath').addEventListener('click', (e) => {
         field.selectorType = field.selectorType === 'css' ? 'xpath' : 'css';
         e.target.textContent = field.selectorType.toUpperCase();
         schedulePreview();
+        saveDraft();
       });
       li.querySelector('.field-remove').addEventListener('click', () => {
         state.recipe.fields = state.recipe.fields.filter((f) => f.id !== field.id);
         renderFieldsList();
         schedulePreview();
+        saveDraft();
       });
       els.fieldsList.appendChild(li);
     });
@@ -377,10 +452,37 @@
     const res = await sendToTab({ type: MSG.START_PICK_PAGINATION });
     clearPicking(els.btnPickPagination);
     if (!res || res.cancelled) return;
+    applyPaginationResult(res);
+  }
+
+  function applyPaginationResult(res) {
     state.recipe.pagination.selector = res.selector;
     state.recipe.pagination.selectorXPath = res.selectorXPath;
     state.recipe.pagination.selectorType = 'css';
     els.paginationNextSummary.textContent = `Wybrano: „${res.preview}”`;
+    saveDraft();
+  }
+
+  // ---------- Wyniki z menu kontekstowego strony (PPM na elemencie) ----------
+
+  async function checkPendingContextPick() {
+    const pending = await Storage.getContextPick(state.tab.id);
+    if (!pending) return;
+    applyContextPickResult(pending);
+    await Storage.clearContextPick(state.tab.id);
+  }
+
+  function applyContextPickResult(res) {
+    if (res.kind === 'container') {
+      applyContainerResult(res);
+    } else if (res.kind === 'pagination') {
+      applyPaginationResult(res);
+    } else if (res.kind === 'field') {
+      applyFieldResult(res);
+    } else if (res.kind === 'field-and-container') {
+      applyContainerResult(res);
+      applyFieldResult(res);
+    }
   }
 
   // ---------- Podgląd na żywo ----------
