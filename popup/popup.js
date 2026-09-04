@@ -487,7 +487,7 @@
     if (!canVerifyMore) btn.style.display = 'none';
     else {
       btn.style.display = '';
-      btn.textContent = `🔍 Zweryfikuj na ${field.verifiedUpTo + 1}. elemencie listy`;
+      btn.textContent = `🔍 Zweryfikuj na innym elemencie listy (${field.verifiedUpTo}/${Math.min(MAX_VERIFY_SAMPLES, listCount)})`;
     }
 
     if (field.verifyStatus === 'ok') {
@@ -508,12 +508,11 @@
     if (!list) return;
     const originalText = btn.textContent;
     btn.disabled = true;
-    btn.textContent = 'Kliknij to samo pole na wskazanym elemencie… (Esc = anuluj)';
+    btn.textContent = 'Kliknij to samo pole na innej karcie/wierszu listy… (Esc = anuluj)';
     const res = await sendToTab({
       type: MSG.VERIFY_FIELD,
       list,
       field: { selector: field.selector, selectorXPath: field.selectorXPath, selectorType: field.selectorType },
-      sampleIndex: field.verifiedUpTo,
     });
     btn.disabled = false;
     btn.textContent = originalText;
@@ -522,6 +521,10 @@
     if (res.error === 'not-enough-items') {
       status.textContent = `Lista ma tylko ${res.available} widocznych elementów — nie ma czego dalej sprawdzać.`;
       btn.style.display = 'none';
+      return;
+    }
+    if (res.sameAsOriginal) {
+      status.textContent = 'To ten sam element, z którego pochodzi pole — kliknij inną kartę/wiersz na liście.';
       return;
     }
 

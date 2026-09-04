@@ -100,26 +100,44 @@
     return true;
   }
 
-  // Weryfikuje selektor pola na KOLEJNYM elemencie listy (np. 2. albo 3.) —
-  // "wrapper induction": jeśli selektor policzony z pierwszej instancji
-  // działa też tutaj, mamy dodatkowe potwierdzenie że jest niezawodny; jeśli
-  // nie (np. pierwszy element miał dodatkową odznakę zmieniającą klasy),
-  // próbujemy uogólnić na czysto pozycyjny wariant (getScopedPositionalCss)
-  // i sprawdzamy, czy TEN działa w obu instancjach.
+  // Weryfikuje selektor pola na KOLEJNYM elemencie listy — "wrapper
+  // induction": jeśli selektor policzony z pierwszej instancji działa też
+  // tutaj, mamy dodatkowe potwierdzenie że jest niezawodny; jeśli nie (np.
+  // pierwszy element miał dodatkową odznakę zmieniającą klasy), próbujemy
+  // uogólnić na czysto pozycyjny wariant (getScopedPositionalCss) i
+  // sprawdzamy, czy TEN działa w obu instancjach.
+  //
+  // Tak jak w handlePickField: NIE zapamiętujemy z góry konkretnego węzła
+  // DOM na czas oczekiwania na klik użytkownika (listMatch, sprawdzane na
+  // bieżąco) — inaczej przerysowanie strony w międzyczasie sprawiłoby, że
+  // podświetlenie i przechwytywanie kliknięć przestałyby działać, dokładnie
+  // jak wcześniej w handlePickField.
   function handleVerifyField(message, sendResponse) {
-    const { list, field, sampleIndex } = message;
-    const items = Extractor.resolveList({ list, fields: [] });
-    if (items.length <= sampleIndex) {
-      sendResponse({ error: 'not-enough-items', available: items.length });
+    const { list, field } = message;
+    const preCheckItems = Extractor.resolveList({ list, fields: [] });
+    if (preCheckItems.length < 2) {
+      sendResponse({ error: 'not-enough-items', available: preCheckItems.length });
       return;
     }
-    const container1 = items[0];
-    const container2Fixed = items[sampleIndex];
 
-    Overlay.start('field', { scopeEl: container2Fixed }, (el2, mode, cancelled) => {
+    Overlay.start('field', { listMatch: list }, (el2, mode, cancelled, container2) => {
       Overlay.stop();
       if (cancelled || !el2) {
         sendResponse({ cancelled: true });
+        return;
+      }
+
+      // Świeże odczytanie listy DOKŁADNIE w momencie przetwarzania kliknięcia
+      // (nie wcześniej) — container1 musi pochodzić z tego samego "zrzutu"
+      // DOM co container2, inaczej porównanie węzłów byłoby niemiarodajne.
+      const items = Extractor.resolveList({ list, fields: [] });
+      const container1 = items[0];
+      if (!container1) {
+        sendResponse({ error: 'not-enough-items', available: 0 });
+        return;
+      }
+      if (container2 === container1) {
+        sendResponse({ sameAsOriginal: true });
         return;
       }
 
@@ -127,7 +145,7 @@
         // Generator XPath jest już czysto pozycyjny (patrz selectorEngine.js) —
         // jeśli mimo to nie generalizuje, budujemy nowy wprost z klikniętego
         // elementu, żeby przynajmniej zawsze coś zwrócić.
-        const resolved = Extractor.resolveFieldElement(container2Fixed, field);
+        const resolved = Extractor.resolveFieldElement(container2, field);
         const verified = resolved === el2;
         const result = verified
           ? { selector: field.selector, selectorXPath: field.selectorXPath }
@@ -149,7 +167,7 @@
       // CSS: najpierw sprawdź, czy oryginalny selektor już działa tu też.
       let matched;
       try {
-        matched = container2Fixed.querySelector(field.selector);
+        matched = container2.querySelector(field.selector);
       } catch {
         matched = null;
       }
@@ -173,7 +191,7 @@
       const positional = Selector.getScopedPositionalCss(container1, el1);
       let positionalMatch;
       try {
-        positionalMatch = container2Fixed.querySelector(positional);
+        positionalMatch = container2.querySelector(positional);
       } catch {
         positionalMatch = null;
       }
