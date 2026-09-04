@@ -43,10 +43,15 @@
 
   async function onAddDomain() {
     const input = document.getElementById('new-domain-input');
+    const errorEl = document.getElementById('add-domain-error');
+    errorEl.textContent = '';
     const hostname = input.value.trim();
     if (!hostname) return;
     const origins = Permissions.originsForHostname(hostname);
-    if (!origins.length) return;
+    if (!origins.length) {
+      errorEl.textContent = 'Nieprawidłowa domena. Podaj konkretną nazwę hosta (np. example.com), bez "*" i bez protokołu.';
+      return;
+    }
     // Wywołanie bezpośrednio w handlerze kliknięcia — zachowuje user-gesture
     // wymagany przez chrome.permissions.request.
     const granted = await Permissions.request(origins);

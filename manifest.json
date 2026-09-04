@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "IonScrape",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Wizualny, w 100% lokalny scraper danych ze stron WWW. Zero serwerów, zero kont — dostęp do każdej domeny wymaga Twojej jawnej zgody.",
   "icons": {
     "16": "icons/icon16.png",

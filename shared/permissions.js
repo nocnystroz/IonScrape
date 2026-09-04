@@ -25,10 +25,23 @@
     }
   }
 
+  // Prawdziwa nazwa hosta — bez wieloznaczników. Whitelist ma działać
+  // domena-po-domenie; bez tej walidacji wpisanie np. "*" albo "*.com" w
+  // polu "dodaj domenę ręcznie" poprosiłoby o dostęp do WSZYSTKICH stron
+  // (bo dokładnie takie wzorce są zadeklarowane w optional_host_permissions),
+  // co całkowicie omijałoby sens whitelisty.
+  const HOSTNAME_RE = /^(localhost|(\d{1,3}\.){3}\d{1,3}|(?=.{1,253}$)(?:[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})$/i;
+
+  function isValidHostname(hostname) {
+    return typeof hostname === 'string' && !hostname.includes('*') && HOSTNAME_RE.test(hostname);
+  }
+
   // Buduje pełny zestaw wzorców (http+https) dla ręcznie wpisanej nazwy hosta.
+  // Zwraca [] (odrzuca żądanie) dla czegokolwiek innego niż pojedyncza,
+  // konkretna domena — patrz komentarz przy HOSTNAME_RE.
   function originsForHostname(hostname) {
     const clean = hostname.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-    if (!clean) return [];
+    if (!isValidHostname(clean)) return [];
     return [`https://${clean}/*`, `http://${clean}/*`];
   }
 
@@ -59,6 +72,7 @@
   global.IonScrape.Permissions = {
     originFromUrl,
     hostnameFromOrigin,
+    isValidHostname,
     originsForHostname,
     contains,
     request,
