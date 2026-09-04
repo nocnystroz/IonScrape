@@ -20,6 +20,11 @@ Wizualna, w **100% lokalna** wtyczka Chrome (Manifest V3) do scrapowania danych 
 - **Zapisywane przepisy (recipes)** per domena — wczytujesz raz skonfigurowany zestaw selektorów bez ponownej selekcji.
 - Eksport lokalny do **CSV, JSON i XLSX** (biblioteka SheetJS zwendorowana w `/lib`, bez CDN).
 - Layout z możliwością powiększenia do pełnej karty przeglądarki (przycisk ⤢) i stopką z kontaktem autora.
+- **Weryfikacja selektora pola** na kolejnym elemencie listy — automatyczne uogólnienie selektora, gdy pierwszy element listy strukturalnie odstaje od reszty.
+- **Automatyczne wykrywanie list** na stronie („🔎 Wykryj automatycznie”) — bez ręcznego klikania w kontener.
+- **Czyszczenie/transformacja wartości pola**: przycinanie białych znaków, usuwanie tagów HTML, find&replace (też jako wyrażenie regularne) — w całości lokalnie, bez AI.
+- **Dane z podstron** (opcjonalnie): dla każdego elementu listy wtyczka może wejść w jego link i dociągnąć dodatkowe pola z podstrony (np. pełny opis, specyfikację).
+- **Szybki recheck zapisanego przepisu** — przy wczytaniu przepisu wtyczka od razu sprawdza, czy nadal znajduje tyle samo elementów co przy zapisie, i ostrzega, jeśli strona się zmieniła.
 
 ## 🚀 Instalacja (jako rozszerzenie niepakowane)
 
@@ -61,6 +66,7 @@ IonScrape/
 - Brak wsparcia dla treści wewnątrz Shadow DOM.
 - Działa tylko w głównej ramce strony (bez `allFrames`, np. treści w `<iframe>` nie są obsługiwane).
 - Silnie wirtualizowane listy (np. nieskończone listy renderujące tylko widoczne elementy) mogą wymagać ręcznego dostrojenia pól deduplikacji.
+- **Dane z podstron** wymagają, żeby okno narzędzia zostało otwarte przez cały czas trwania tego etapu (w przeciwieństwie do podstawowej ekstrakcji/paginacji, która działa autonomicznie w tle nawet po zamknięciu okna) — to z natury wolniejszy etap (jedna nawigacja na wiersz), więc dla dużych list może potrwać długo.
 
 ## 📜 Licencja
 

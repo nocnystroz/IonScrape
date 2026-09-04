@@ -44,6 +44,59 @@
     return { itemSelector, matchCount };
   }
 
+  // Automatyczne wykrywanie kandydatów na listę: szuka rodziców, którzy mają
+  // co najmniej 3 dzieci o tej samej "sygnaturze" (tag + stabilne klasy) —
+  // to samo kryterium co ListDetector.inferContainer, ale zamiast czekać na
+  // klik użytkownika, przeszukuje cały dokument z góry i zwraca ranking
+  // kandydatów do wyboru.
+  function handleAutoDetectLists(sendResponse) {
+    const seenItems = new Set();
+    const candidates = [];
+    const allEls = document.querySelectorAll('body *');
+    for (const parent of allEls) {
+      const children = [...parent.children];
+      if (children.length < 3) continue;
+      const groups = new Map();
+      for (const child of children) {
+        const sig = ListDetector.classSignature(child);
+        if (!groups.has(sig)) groups.set(sig, []);
+        groups.get(sig).push(child);
+      }
+      for (const group of groups.values()) {
+        if (group.length < 3 || group.length > 400) continue;
+        const itemEl = group[0];
+        if (seenItems.has(itemEl)) continue;
+        seenItems.add(itemEl);
+        candidates.push({ itemEl, matches: group });
+      }
+    }
+
+    // Ranking: więcej dopasowań = lepiej; lekki bonus dla elementów z
+    // wewnętrzną strukturą (prawdopodobnie "karty", nie pojedyncze słowa/linki).
+    candidates.sort((a, b) => {
+      const scoreA = a.matches.length + (a.itemEl.children.length > 0 ? 5 : 0);
+      const scoreB = b.matches.length + (b.itemEl.children.length > 0 ? 5 : 0);
+      return scoreB - scoreA;
+    });
+
+    const result = [];
+    const seenSelectors = new Set();
+    for (const { itemEl, matches } of candidates) {
+      if (result.length >= 6) break;
+      const { itemSelector, matchCount } = resolveContainerSelector(itemEl, matches);
+      if (seenSelectors.has(itemSelector)) continue;
+      seenSelectors.add(itemSelector);
+      result.push({
+        itemSelector,
+        itemSelectorXPath: Selector.getXPath(itemEl),
+        matchCount,
+        sampleText: (itemEl.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 70),
+        snippetHtml: Selector.buildHighlightedSnippet(itemEl, 200),
+      });
+    }
+    sendResponse({ candidates: result });
+  }
+
   function handlePickContainer(sendResponse) {
     Overlay.start('container', {}, (el, mode, cancelled) => {
       Overlay.stop();
@@ -334,6 +387,9 @@
         return false;
       case MSG.VERIFY_FIELD:
         return handleVerifyField(message, sendResponse);
+      case MSG.AUTO_DETECT_LISTS:
+        handleAutoDetectLists(sendResponse);
+        return false;
       default:
         return false;
     }

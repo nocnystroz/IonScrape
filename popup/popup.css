@@ -154,6 +154,39 @@
   font-size: 11.5px;
 }
 
+.ion-auto-detect-candidate {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--ion-border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 11.5px;
+}
+.ion-auto-detect-candidate:hover {
+  border-color: var(--ion-primary);
+  background: rgba(15, 110, 92, 0.06);
+}
+.ion-auto-detect-candidate .count {
+  font-weight: 700;
+  color: var(--ion-primary);
+}
+.ion-auto-detect-candidate .sample {
+  color: var(--ion-text-muted);
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ion-recipe-health-bad {
+  color: var(--ion-danger);
+  font-weight: 600;
+}
+
 .ion-picking-hint {
   font-size: 11px;
   color: var(--ion-primary);

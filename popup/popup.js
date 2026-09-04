@@ -28,6 +28,7 @@
     recipe: emptyRecipe(),
     picking: null, // 'container' | 'field' | 'pagination' | null
     job: null, // { jobId, status, rowCount, pagesDone, rows }
+    detailPreviewTabId: null, // tymczasowa karta z przykładową podstroną (dodawanie pól z podstrony)
   };
 
   function emptyRecipe() {
@@ -38,6 +39,7 @@
       fields: [],
       pagination: { enabled: false, mode: 'click-next', selector: null, selectorType: 'css', maxPages: 20, delayMs: 800, stepTimeoutMs: 4000 },
       dedupe: { enabled: false, keyFields: [] },
+      detail: { enabled: false, linkFieldName: null, fields: [] },
     };
   }
 
@@ -116,6 +118,7 @@
     const draft = await Storage.getDraft(state.tab.id);
     if (draft) {
       state.recipe = draft;
+      state.recipe.detail = state.recipe.detail || { enabled: false, linkFieldName: null, fields: [] };
       renderAll();
       schedulePreview();
     }
@@ -132,6 +135,7 @@
     els = {
       domainBanner: qs('#domain-banner'),
       recipeBar: qs('#recipe-bar'),
+      recipeHealth: qs('#recipe-health'),
       listCard: qs('#list-card'),
       listSummary: qs('#list-summary'),
       listSelectorRow: qs('#list-selector-row'),
@@ -141,6 +145,8 @@
       listSnippetDetails: qs('#list-snippet-details'),
       listSnippetCode: qs('#list-snippet-code'),
       btnPickContainer: qs('#btn-pick-container'),
+      btnAutoDetect: qs('#btn-auto-detect'),
+      autoDetectResults: qs('#auto-detect-results'),
       fieldsCard: qs('#fields-card'),
       fieldsList: qs('#fields-list'),
       btnPickField: qs('#btn-pick-field'),
@@ -154,6 +160,14 @@
       btnPaginationToggleXpath: qs('#btn-pagination-toggle-xpath'),
       paginationSnippetDetails: qs('#pagination-snippet-details'),
       paginationSnippetCode: qs('#pagination-snippet-code'),
+      detailCard: qs('#detail-card'),
+      detailEnabled: qs('#detail-enabled'),
+      detailOptions: qs('#detail-options'),
+      detailLinkField: qs('#detail-link-field'),
+      detailFieldsList: qs('#detail-fields-list'),
+      btnAddDetailField: qs('#btn-add-detail-field'),
+      btnCloseDetailPreview: qs('#btn-close-detail-preview'),
+      detailStatus: qs('#detail-status'),
       paginationMax: qs('#pagination-max'),
       paginationDelay: qs('#pagination-delay'),
       paginationTimeout: qs('#pagination-timeout'),
@@ -225,27 +239,7 @@
   // ---------- Wstrzyknięcie content scriptu + handshake ----------
 
   async function ensureContentInjected() {
-    try {
-      await chrome.scripting.insertCSS({ target: { tabId: state.tab.id }, files: ['content/contentStyles.css'] });
-      await chrome.scripting.executeScript({ target: { tabId: state.tab.id }, files: CONTENT_FILES });
-    } catch (err) {
-      console.warn('IonScrape: nie udało się wstrzyknąć content scriptu', err);
-      return;
-    }
-    for (let i = 0; i < 5; i++) {
-      const ok = await pingTab();
-      if (ok) {
-        state.contentReady = true;
-        return;
-      }
-      await sleep(120);
-    }
-  }
-
-  function pingTab() {
-    return new Promise((resolve) => {
-      IonScrape.sendToTab(state.tab.id, { type: MSG.PING }, (res) => resolve(!!(res && res.ok)));
-    });
+    state.contentReady = await ensureContentInjectedOnTab(state.tab.id);
   }
 
   function sendToTab(message) {
@@ -288,10 +282,37 @@
     if (!id) return;
     const recipe = state.recipes.find((r) => r.id === id);
     if (!recipe) return;
+    const expectedCount = recipe.list && recipe.list.matchCount;
     state.recipe = JSON.parse(JSON.stringify(recipe));
+    // Wstecznie kompatybilne z przepisami zapisanymi przed dodaniem tej funkcji.
+    state.recipe.detail = state.recipe.detail || { enabled: false, linkFieldName: null, fields: [] };
     renderAll();
     schedulePreview();
     saveDraft();
+    checkRecipeHealth(expectedCount);
+  }
+
+  // Szybki "recheck" zapisanego przepisu (odpowiedź na najczęściej zgłaszaną
+  // słabość tego typu narzędzi — kruchość selektorów po zmianie strony):
+  // porównuje aktualną liczbę dopasowań z tą zapisaną w przepisie i ostrzega,
+  // jeśli wygląda na to, że strona się zmieniła.
+  async function checkRecipeHealth(expectedCount) {
+    if (!state.recipe.list) return;
+    const res = await sendToTab({
+      type: MSG.COUNT_MATCHES,
+      list: { itemSelector: listSelectorValue(), selectorType: state.recipe.list.selectorType },
+    });
+    const count = res && !res.error ? res.count : 0;
+    let html;
+    if (count === 0) {
+      html = '⚠️ Ten przepis nie znajduje już żadnych elementów — strona się prawdopodobnie zmieniła. Popraw selektor kontenera ręcznie.';
+    } else if (expectedCount && Math.abs(count - expectedCount) / expectedCount > 0.4) {
+      html = `⚠️ Liczba dopasowań zmieniła się znacząco od zapisania przepisu (było ${expectedCount}, teraz ${count}) — warto zweryfikować pola.`;
+    } else {
+      html = `✅ Przepis wygląda spójnie (${count} dopasowań).`;
+    }
+    els.recipeHealth.textContent = html;
+    els.recipeHealth.className = 'ion-muted' + (count === 0 ? ' ion-recipe-health-bad' : '');
   }
 
   async function onDeleteRecipe() {
@@ -305,6 +326,18 @@
 
   function bindStaticEvents() {
     els.btnPickContainer.addEventListener('click', onPickContainer);
+    els.btnAutoDetect.addEventListener('click', onAutoDetect);
+    els.detailEnabled.addEventListener('change', () => {
+      state.recipe.detail.enabled = els.detailEnabled.checked;
+      els.detailOptions.style.display = state.recipe.detail.enabled ? '' : 'none';
+      saveDraft();
+    });
+    els.detailLinkField.addEventListener('change', () => {
+      state.recipe.detail.linkFieldName = els.detailLinkField.value || null;
+      saveDraft();
+    });
+    els.btnAddDetailField.addEventListener('click', onAddDetailField);
+    els.btnCloseDetailPreview.addEventListener('click', onCloseDetailPreview);
     els.btnPickField.addEventListener('click', onPickField);
 
     let listSelectorTimer = null;
@@ -390,6 +423,40 @@
     applyContainerResult(res);
   }
 
+  async function onAutoDetect() {
+    els.btnAutoDetect.disabled = true;
+    els.btnAutoDetect.textContent = 'Skanowanie strony…';
+    const res = await sendToTab({ type: MSG.AUTO_DETECT_LISTS });
+    els.btnAutoDetect.disabled = false;
+    els.btnAutoDetect.textContent = '🔎 Wykryj automatycznie';
+    renderAutoDetectResults((res && res.candidates) || []);
+  }
+
+  function renderAutoDetectResults(candidates) {
+    if (!candidates.length) {
+      els.autoDetectResults.style.display = '';
+      els.autoDetectResults.innerHTML = '<div class="ion-muted">Nie znaleziono żadnych powtarzalnych list na tej stronie. Wskaż listę ręcznie.</div>';
+      return;
+    }
+    els.autoDetectResults.style.display = '';
+    els.autoDetectResults.innerHTML = candidates
+      .map(
+        (c, i) => `
+        <button type="button" class="ion-auto-detect-candidate" data-idx="${i}">
+          <span class="count">${c.matchCount} elementów</span> — <code>${escapeHtml(c.itemSelector)}</code>
+          <span class="sample">${escapeHtml(c.sampleText || '(brak tekstu)')}</span>
+        </button>`
+      )
+      .join('');
+    els.autoDetectResults.querySelectorAll('.ion-auto-detect-candidate').forEach((btn, i) => {
+      btn.addEventListener('click', () => {
+        applyContainerResult(candidates[i]);
+        els.autoDetectResults.style.display = 'none';
+        els.autoDetectResults.innerHTML = '';
+      });
+    });
+  }
+
   function applyContainerResult(res) {
     state.recipe.list = {
       itemSelector: res.itemSelector,
@@ -398,6 +465,7 @@
       matchCount: res.matchCount,
       snippetHtml: res.snippetHtml || '',
     };
+    els.recipeHealth.textContent = '';
     renderListSummary();
     els.fieldsCard.style.display = '';
     els.paginationCard.style.display = '';
@@ -467,6 +535,7 @@
       verifiedUpTo: 1,
       verifyStatus: null,
       verifyWarning: null,
+      transform: { trim: false, stripHtml: false, findReplace: { find: '', replace: '', isRegex: false } },
     });
     renderFieldsList();
     schedulePreview();
@@ -476,6 +545,38 @@
   // Ile instancji listy maksymalnie warto sprawdzić ręcznie (oryginał +
   // 2 kolejne = potwierdzenie na 2. i ew. 3. elemencie, jak prosił użytkownik).
   const MAX_VERIFY_SAMPLES = 3;
+
+  function renderFieldTransformRow(li, field) {
+    // Wstecznie kompatybilne z polami dodanymi przed tą funkcją.
+    field.transform = field.transform || { trim: false, stripHtml: false, findReplace: { find: '', replace: '', isRegex: false } };
+    field.transform.findReplace = field.transform.findReplace || { find: '', replace: '', isRegex: false };
+    const t = field.transform;
+
+    const trimCb = li.querySelector('.field-trim');
+    const stripCb = li.querySelector('.field-strip-html');
+    const findInput = li.querySelector('.field-find');
+    const replaceInput = li.querySelector('.field-replace');
+    const regexCb = li.querySelector('.field-is-regex');
+
+    trimCb.checked = !!t.trim;
+    stripCb.checked = !!t.stripHtml;
+    findInput.value = t.findReplace.find || '';
+    replaceInput.value = t.findReplace.replace || '';
+    regexCb.checked = !!t.findReplace.isRegex;
+
+    const onChange = () => {
+      t.trim = trimCb.checked;
+      t.stripHtml = stripCb.checked;
+      t.findReplace = { find: findInput.value, replace: replaceInput.value, isRegex: regexCb.checked };
+      schedulePreview();
+      saveDraft();
+    };
+    trimCb.addEventListener('change', onChange);
+    stripCb.addEventListener('change', onChange);
+    findInput.addEventListener('input', onChange);
+    replaceInput.addEventListener('input', onChange);
+    regexCb.addEventListener('change', onChange);
+  }
 
   function renderFieldVerifyRow(li, field) {
     field.verifiedUpTo = field.verifiedUpTo || 1; // wstecznie kompatybilne z przepisami zapisanymi przed tą funkcją
@@ -573,8 +674,21 @@
           <summary>Podgląd HTML ▾</summary>
           <pre class="ion-code-snippet"><code class="field-snippet-code">${field.snippetHtml || ''}</code></pre>
         </details>
+        <details class="ion-snippet-details" style="flex-basis:100%;">
+          <summary>⚙️ Czyszczenie / transformacja ▾</summary>
+          <div class="ion-field-row" style="margin-top:6px;">
+            <label><input type="checkbox" class="field-trim" /> Przytnij białe znaki</label>
+            <label><input type="checkbox" class="field-strip-html" /> Usuń tagi HTML</label>
+          </div>
+          <div class="ion-field-row">
+            <input type="text" class="field-find" placeholder="Znajdź…" style="flex:1 1 90px;" />
+            <input type="text" class="field-replace" placeholder="Zamień na…" style="flex:1 1 90px;" />
+            <label><input type="checkbox" class="field-is-regex" /> regex</label>
+          </div>
+        </details>
       `;
       renderFieldVerifyRow(li, field);
+      renderFieldTransformRow(li, field);
       li.querySelector('.field-attr').value = ['text', 'href', 'src', 'html'].includes(field.attribute) ? field.attribute : 'custom';
       if (li.querySelector('.field-attr').value === 'custom') {
         li.querySelector('.field-custom-attr').style.display = '';
@@ -624,6 +738,210 @@
       });
       els.fieldsList.appendChild(li);
     });
+    renderDetailCardVisibility();
+  }
+
+  // ---------- Krok 5: dane z podstron (opcjonalnie) ----------
+
+  function renderDetailCardVisibility() {
+    const hrefFields = state.recipe.fields.filter((f) => f.attribute === 'href');
+    els.detailCard.style.display = hrefFields.length ? '' : 'none';
+    if (!hrefFields.length) return;
+
+    const currentValue = state.recipe.detail.linkFieldName;
+    els.detailLinkField.innerHTML = hrefFields.map((f) => `<option value="${escapeAttr(f.name)}">${escapeHtml(f.name)}</option>`).join('');
+    if (currentValue && hrefFields.some((f) => f.name === currentValue)) {
+      els.detailLinkField.value = currentValue;
+    } else {
+      state.recipe.detail.linkFieldName = hrefFields[0].name;
+      els.detailLinkField.value = hrefFields[0].name;
+    }
+
+    els.detailEnabled.checked = !!state.recipe.detail.enabled;
+    els.detailOptions.style.display = state.recipe.detail.enabled ? '' : 'none';
+    renderDetailFieldsList();
+  }
+
+  function renderDetailFieldsList() {
+    els.detailFieldsList.innerHTML = '';
+    state.recipe.detail.fields.forEach((field, idx) => {
+      const li = document.createElement('li');
+      li.className = 'ion-field-row';
+      li.innerHTML = `
+        <input type="text" class="detail-field-name" value="${escapeAttr(field.name)}" />
+        <code class="ion-muted">${escapeHtml(field.selector)}</code>
+        <button class="ion-btn danger detail-field-remove" type="button">✕</button>
+      `;
+      li.querySelector('.detail-field-name').addEventListener('input', (e) => {
+        field.name = e.target.value;
+        saveDraft();
+      });
+      li.querySelector('.detail-field-remove').addEventListener('click', () => {
+        state.recipe.detail.fields.splice(idx, 1);
+        renderDetailFieldsList();
+        saveDraft();
+      });
+      els.detailFieldsList.appendChild(li);
+    });
+  }
+
+  // Utrzymuje jedną tymczasową kartę z przykładową podstroną, żeby dodać do
+  // niej kilka pól bez otwierania nowej karty za każdym razem.
+  async function ensureDetailPreviewTab() {
+    if (state.detailPreviewTabId) {
+      try {
+        await chrome.tabs.get(state.detailPreviewTabId);
+        return state.detailPreviewTabId;
+      } catch {
+        state.detailPreviewTabId = null;
+      }
+    }
+    const preview = await sendToTab({ type: MSG.PREVIEW_REQUEST, recipe: buildRecipeForRun() });
+    const link = preview && preview.rows && preview.rows[0] && preview.rows[0][state.recipe.detail.linkFieldName];
+    if (!link) {
+      els.detailStatus.textContent = 'Brak przykładowego linku — upewnij się, że pole z linkiem ma wartość na pierwszym elemencie listy.';
+      return null;
+    }
+    const origin = Permissions.originFromUrl(link);
+    if (origin) {
+      const approved = await Permissions.contains([origin]);
+      if (!approved) {
+        let hostname = link;
+        try {
+          hostname = new URL(link).hostname;
+        } catch {
+          /* zostaw surowy link w komunikacie */
+        }
+        els.detailStatus.textContent = `Podstrona (${hostname}) nie jest zatwierdzona. Otwórz ją ręcznie, zatwierdź w IonScrape, i spróbuj ponownie.`;
+        return null;
+      }
+    }
+    const tab = await chrome.tabs.create({ url: link, active: true });
+    state.detailPreviewTabId = tab.id;
+    await waitForTabComplete(tab.id, 15000);
+    await ensureContentInjectedOnTab(tab.id);
+    return tab.id;
+  }
+
+  async function ensureContentInjectedOnTab(tabId) {
+    try {
+      await chrome.scripting.insertCSS({ target: { tabId }, files: ['content/contentStyles.css'] });
+      await chrome.scripting.executeScript({ target: { tabId }, files: CONTENT_FILES });
+    } catch {
+      return false;
+    }
+    for (let i = 0; i < 5; i++) {
+      const ok = await new Promise((resolve) => IonScrape.sendToTab(tabId, { type: MSG.PING }, (res) => resolve(!!(res && res.ok))));
+      if (ok) return true;
+      await sleep(150);
+    }
+    return false;
+  }
+
+  function waitForTabComplete(tabId, timeoutMs) {
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        chrome.tabs.onUpdated.removeListener(listener);
+        clearTimeout(timer);
+        resolve();
+      };
+      const listener = (id, info) => {
+        if (id === tabId && info.status === 'complete') finish();
+      };
+      chrome.tabs.onUpdated.addListener(listener);
+      const timer = setTimeout(finish, timeoutMs);
+    });
+  }
+
+  async function onAddDetailField() {
+    els.detailStatus.textContent = '';
+    const tabId = await ensureDetailPreviewTab();
+    if (!tabId) return;
+    els.btnAddDetailField.disabled = true;
+    els.btnAddDetailField.textContent = 'Kliknij element na podstronie… (Esc = anuluj)';
+    const res = await new Promise((resolve) => IonScrape.sendToTab(tabId, { type: MSG.START_PICK_FIELD, list: null }, resolve));
+    els.btnAddDetailField.disabled = false;
+    els.btnAddDetailField.textContent = '➕ Dodaj pole z podstrony';
+    if (!res || res.cancelled) return;
+    const name = 'podstrona' + (state.recipe.detail.fields.length + 1);
+    state.recipe.detail.fields.push({ name, selector: res.selector, selectorType: 'css', attribute: 'text' });
+    renderDetailFieldsList();
+    saveDraft();
+  }
+
+  async function onCloseDetailPreview() {
+    if (state.detailPreviewTabId) {
+      await chrome.tabs.remove(state.detailPreviewTabId).catch(() => {});
+      state.detailPreviewTabId = null;
+    }
+    els.detailStatus.textContent = 'Podgląd podstrony zamknięty.';
+  }
+
+  // Uruchamiane PO zakończeniu podstawowej ekstrakcji (patrz finishRun) —
+  // celowo osobny etap: podstawowe dane z listy zbiera content script
+  // (przeżywa zamknięcie okna narzędzia), a dociąganie podstron wymaga
+  // chrome.tabs (dostępne tylko z okna narzędzia/tła), więc jest z natury
+  // najlepsze wysiłkowo — wymaga, żeby okno narzędzia zostało otwarte przez
+  // cały czas trwania tego etapu.
+  async function runDetailEnrichment() {
+    const detail = state.recipe.detail;
+    if (!detail || !detail.enabled || !detail.fields.length || !state.job.rows || !state.job.rows.length) return;
+    const total = state.job.rows.length;
+    // Zapewnij, że KAŻDY wiersz ma z góry wszystkie klucze pól z podstrony
+    // (choćby puste) — inaczej eksport (który bierze nazwy kolumn z
+    // pierwszego wiersza) zgubiłby te kolumny dla wierszy, w których akurat
+    // pierwszy wiersz nie zdążył/nie zdołał się wzbogacić.
+    for (const row of state.job.rows) {
+      for (const f of detail.fields) if (!(f.name in row)) row[f.name] = '';
+    }
+    for (let i = 0; i < total; i++) {
+      const row = state.job.rows[i];
+      els.runStatus.textContent = `Pobieranie danych z podstron (${i + 1}/${total})…`;
+      const link = row[detail.linkFieldName];
+      if (link) {
+        try {
+          const data = await fetchDetailFields(link, detail.fields);
+          Object.assign(row, data);
+        } catch (err) {
+          row.__detailError = String(err);
+        }
+      }
+      renderPreviewTable(state.job.rows.slice(0, 20));
+    }
+    await Storage.saveJobSnapshot(state.job.jobId, {
+      status: state.job.status,
+      recipeId: state.recipe.id,
+      pagesDone: state.job.pagesDone,
+      rows: state.job.rows,
+    });
+    els.runStatus.textContent = `Zakończono ✅ (z danymi z podstron). Zebrano ${total} rekordów.`;
+  }
+
+  async function fetchDetailFields(url, fields) {
+    let tab;
+    try {
+      tab = await chrome.tabs.create({ url, active: false });
+      await waitForTabComplete(tab.id, 15000);
+      const origin = Permissions.originFromUrl(url);
+      if (!origin) return {};
+      const approved = await Permissions.contains([origin]);
+      if (!approved) return { __detailError: 'domena niezatwierdzona' };
+      const injected = await ensureContentInjectedOnTab(tab.id);
+      if (!injected) return {};
+      const res = await new Promise((resolve) =>
+        IonScrape.sendToTab(
+          tab.id,
+          { type: MSG.PREVIEW_REQUEST, recipe: { list: { itemSelector: ':root', selectorType: 'css' }, fields } },
+          resolve
+        )
+      );
+      return (res && res.rows && res.rows[0]) || {};
+    } finally {
+      if (tab) chrome.tabs.remove(tab.id).catch(() => {});
+    }
   }
 
   function fieldSelectorValue(field) {
@@ -694,6 +1012,7 @@
         selector: fieldSelectorValue(f),
         selectorType: f.selectorType,
         attribute: f.attribute,
+        transform: f.transform,
       })),
       pagination: {
         enabled: state.recipe.pagination.enabled,
@@ -795,6 +1114,11 @@
       els.saveRecipeRow.style.display = '';
     }
     await Storage.clearActiveJob(state.tab.id);
+
+    if (state.recipe.detail && state.recipe.detail.enabled) {
+      await runDetailEnrichment();
+      renderPreviewTable(state.job.rows.slice(0, 20));
+    }
   }
 
   async function checkExistingJob() {

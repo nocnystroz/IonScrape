@@ -12,6 +12,7 @@
   <template id="app-template">
     <div id="domain-banner"></div>
     <div id="recipe-bar"></div>
+    <div id="recipe-health" class="ion-muted"></div>
 
     <div class="ion-card" id="list-card">
       <div class="ion-card-header"><strong>1. Kontener listy</strong></div>
@@ -26,6 +27,8 @@
         <pre class="ion-code-snippet"><code id="list-snippet-code"></code></pre>
       </details>
       <button id="btn-pick-container" class="ion-btn secondary" type="button">🖱️ Wskaż listę na stronie</button>
+      <button id="btn-auto-detect" class="ion-btn secondary" type="button">🔎 Wykryj automatycznie</button>
+      <div id="auto-detect-results" style="display:none; margin-top:8px;"></div>
     </div>
 
     <div class="ion-card" id="fields-card" style="display:none;">
@@ -64,8 +67,24 @@
       </div>
     </div>
 
+    <div class="ion-card" id="detail-card" style="display:none;">
+      <div class="ion-card-header"><strong>4. Dane z podstron (opcjonalnie)</strong></div>
+      <label><input type="checkbox" id="detail-enabled" /> Dociągaj dodatkowe pola z podstrony każdego elementu</label>
+      <div id="detail-options" style="display:none; margin-top:8px;">
+        <div class="ion-field-row">
+          <label>Które pole to link? <select id="detail-link-field"></select></label>
+        </div>
+        <ul id="detail-fields-list"></ul>
+        <div class="ion-field-row">
+          <button id="btn-add-detail-field" class="ion-btn secondary" type="button">➕ Dodaj pole z podstrony</button>
+          <button id="btn-close-detail-preview" class="ion-btn secondary" type="button">✅ Zamknij podgląd podstrony</button>
+        </div>
+        <div id="detail-status" class="ion-muted"></div>
+      </div>
+    </div>
+
     <div class="ion-card" id="run-card" style="display:none;">
-      <div class="ion-card-header"><strong>4. Uruchomienie i eksport</strong></div>
+      <div class="ion-card-header"><strong>5. Uruchomienie i eksport</strong></div>
       <div class="ion-run-row">
         <button id="btn-run" class="ion-btn" type="button">▶️ Rozpocznij scrapowanie</button>
         <button id="btn-stop" class="ion-btn danger" type="button" style="display:none;">⏹ Zatrzymaj</button>

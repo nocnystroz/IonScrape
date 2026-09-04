@@ -46,6 +46,25 @@
     }
   }
 
+  // Proste, deterministyczne czyszczenie/transformacja wartości pola —
+  // stosowane PO wyciągnięciu wartości z DOM, przed umieszczeniem jej w
+  // wierszu. Żadnego AI, wszystko lokalne i przewidywalne.
+  function applyTransform(value, transform) {
+    if (value == null || !transform) return value;
+    let v = String(value);
+    if (transform.stripHtml) v = v.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+    if (transform.findReplace && transform.findReplace.find) {
+      const { find, replace, isRegex } = transform.findReplace;
+      try {
+        v = isRegex ? v.replace(new RegExp(find, 'g'), replace || '') : v.split(find).join(replace || '');
+      } catch {
+        // Niepoprawne wyrażenie regularne — zostaw wartość bez zmian zamiast wywalać całą ekstrakcję.
+      }
+    }
+    if (transform.trim) v = v.trim();
+    return v;
+  }
+
   // Zwraca tablicę obiektów { [field.name]: wartość } dla bieżącego stanu DOM.
   function extractCurrentPage(recipe) {
     const items = resolveList(recipe);
@@ -54,7 +73,8 @@
       const row = {};
       for (const field of fields) {
         const el = resolveFieldElement(item, field);
-        row[field.name] = global.IonScrape.Selector.extractValue(el, field.attribute);
+        const raw = global.IonScrape.Selector.extractValue(el, field.attribute);
+        row[field.name] = applyTransform(raw, field.transform);
       }
       return row;
     });
