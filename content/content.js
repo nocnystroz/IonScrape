@@ -6,13 +6,28 @@
  * i obsługuje wiadomości z popupu.
  */
 (function () {
+  // Chrome NIE podmienia kodu już wstrzykniętego na otwartej karcie samym
+  // przeładowaniem wtyczki w chrome://extensions — trzeba odświeżyć samą
+  // stronę (F5). Ten log/ostrzeżenie ułatwia zdiagnozowanie sytuacji, gdy
+  // coś "przestaje działać" po aktualizacji wtyczki, choć kod jest już
+  // poprawiony — to prawie zawsze oznacza, że karta wciąż ma starą wersję.
+  const CONTENT_VERSION = (chrome.runtime.getManifest && chrome.runtime.getManifest().version) || 'dev';
+
   if (window.__ionscrapeInjected) {
+    if (window.__ionscrapeInjectedVersion !== CONTENT_VERSION) {
+      console.warn(
+        `IonScrape: ta karta wciąż używa STAREJ wersji content scriptu (v${window.__ionscrapeInjectedVersion}), ` +
+        `a wtyczka jest już w wersji v${CONTENT_VERSION}. Odśwież tę kartę (F5/Ctrl+R), żeby użyć aktualnego kodu.`
+      );
+    }
     // Skrypt już działa na tej stronie (np. popup otwarty ponownie) —
     // nie inicjalizujemy niczego drugi raz, tylko odpowiadamy na wiadomości
     // przez już zarejestrowany listener poniżej.
     return;
   }
   window.__ionscrapeInjected = true;
+  window.__ionscrapeInjectedVersion = CONTENT_VERSION;
+  console.log(`IonScrape: content script v${CONTENT_VERSION} załadowany na tej karcie.`);
 
   const MSG = IonScrape.MSG;
   const Overlay = IonScrape.Overlay;
