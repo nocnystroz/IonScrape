@@ -56,7 +56,10 @@
         </details>
         <div class="ion-field-row">
           <label>Maks. stron <input type="number" id="pagination-max" min="1" max="300" value="20" style="width:56px;" /></label>
-          <label>Opóźnienie (ms) <input type="number" id="pagination-delay" min="0" max="10000" step="100" value="800" style="width:70px;" /></label>
+          <label title="Odstęp między kolejnymi krokami paginacji (np. żeby nie przeciążać strony)">Odstęp między krokami (ms) <input type="number" id="pagination-delay" min="0" max="10000" step="100" value="800" style="width:70px;" /></label>
+        </div>
+        <div class="ion-field-row">
+          <label title="Ile czasu czekać po kliknięciu „Następna”/scrollu, zanim uznamy że nowe dane się nie pojawiły (np. wolno ładujące się strony)">Timeout oczekiwania na dane (ms) <input type="number" id="pagination-timeout" min="500" max="30000" step="500" value="4000" style="width:70px;" /></label>
         </div>
       </div>
     </div>

@@ -157,6 +157,7 @@
       paginationSnippetCode: qs('#pagination-snippet-code'),
       paginationMax: qs('#pagination-max'),
       paginationDelay: qs('#pagination-delay'),
+      paginationTimeout: qs('#pagination-timeout'),
       runCard: qs('#run-card'),
       btnRun: qs('#btn-run'),
       btnStop: qs('#btn-stop'),
@@ -362,6 +363,10 @@
     });
     els.paginationDelay.addEventListener('input', () => {
       state.recipe.pagination.delayMs = clampInt(els.paginationDelay.value, 0, 10000, 800);
+      saveDraft();
+    });
+    els.paginationTimeout.addEventListener('input', () => {
+      state.recipe.pagination.stepTimeoutMs = clampInt(els.paginationTimeout.value, 500, 30000, 4000);
       saveDraft();
     });
     els.btnRun.addEventListener('click', onRun);
@@ -800,6 +805,7 @@
     els.paginationOptions.style.display = state.recipe.pagination.enabled ? '' : 'none';
     els.paginationMax.value = state.recipe.pagination.maxPages;
     els.paginationDelay.value = state.recipe.pagination.delayMs;
+    els.paginationTimeout.value = state.recipe.pagination.stepTimeoutMs;
     document.querySelectorAll('input[name="pagination-mode"]').forEach((r) => {
       r.checked = r.value === state.recipe.pagination.mode;
     });
