@@ -107,6 +107,44 @@
     return el.getAttribute(attribute);
   }
 
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  // Buduje bezpieczny (pre-escapowany) fragment HTML pokazujący znacznik
+  // wskazanego elementu, z podświetleniem (<mark>) atrybutu id/class, na
+  // podstawie którego zbudowano selektor CSS — żeby użytkownik widział,
+  // "na czym" opiera się selektor, i mógł go świadomie poprawić ręcznie.
+  // Zwraca gotowy do wstawienia przez innerHTML string (jedyny nieescapowany
+  // znacznik to sam <mark>, dopisywany tu na sztywno, nie z danych strony).
+  function buildHighlightedSnippet(el, maxLen = 400) {
+    if (!el || !el.outerHTML) return '';
+    const raw = el.outerHTML;
+
+    let basis = null;
+    if (el.id) basis = `id="${el.id}"`;
+    else {
+      const classAttr = el.getAttribute && el.getAttribute('class');
+      if (classAttr) basis = `class="${classAttr}"`;
+    }
+
+    const idx = basis ? raw.indexOf(basis) : -1;
+    let html;
+    if (idx === -1) {
+      const truncated = raw.length > maxLen ? raw.slice(0, maxLen) + '…' : raw;
+      html = escapeHtml(truncated);
+    } else {
+      let before = raw.slice(0, idx);
+      const match = raw.slice(idx, idx + basis.length);
+      let after = raw.slice(idx + basis.length);
+      // Przytnij długi kontekst przed/po, zachowując widoczne podświetlenie.
+      if (before.length > maxLen / 2) before = '…' + before.slice(-Math.floor(maxLen / 2));
+      if (after.length > maxLen / 2) after = after.slice(0, Math.floor(maxLen / 2)) + '…';
+      html = escapeHtml(before) + '<mark>' + escapeHtml(match) + '</mark>' + escapeHtml(after);
+    }
+    return html;
+  }
+
   global.IonScrape.Selector = {
     getCssSelector,
     getScopedCssSelector,
@@ -114,6 +152,7 @@
     getScopedXPath,
     resolveXPath,
     extractValue,
+    buildHighlightedSnippet,
     isUnique,
   };
 })(window);

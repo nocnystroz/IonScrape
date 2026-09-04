@@ -41,6 +41,54 @@
   min-width: 70px;
 }
 
+.ion-selector-input,
+.field-selector {
+  flex: 1 1 140px;
+  min-width: 100px;
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 11px;
+}
+
+.ion-selector-invalid {
+  border-color: var(--ion-danger) !important;
+  background: #fdecea;
+}
+
+.ion-snippet-details {
+  margin: 4px 0 8px;
+}
+.ion-snippet-details summary {
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--ion-text-muted);
+  user-select: none;
+}
+.ion-code-snippet {
+  margin: 6px 0 0;
+  padding: 8px;
+  background: #1b2b28;
+  color: #dfeee9;
+  border-radius: 6px;
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 10.5px;
+  line-height: 1.5;
+  max-height: 140px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.ion-code-snippet mark {
+  background: #f0c36d;
+  color: #1b2b28;
+  border-radius: 3px;
+  padding: 0 2px;
+  font-weight: 700;
+}
+
+.ion-field-selector-wrap {
+  flex-basis: 100%;
+}
+
 .ion-run-row {
   display: flex;
   gap: 8px;

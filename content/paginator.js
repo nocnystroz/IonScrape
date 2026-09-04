@@ -18,7 +18,11 @@
   function resolvePaginationElement(pagination) {
     if (!pagination || !pagination.selector) return null;
     if (pagination.selectorType === 'xpath') {
-      return global.IonScrape.Selector.resolveXPath(pagination.selector, document);
+      try {
+        return global.IonScrape.Selector.resolveXPath(pagination.selector, document);
+      } catch {
+        return null;
+      }
     }
     try {
       return document.querySelector(pagination.selector);

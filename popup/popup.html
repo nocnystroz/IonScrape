@@ -16,6 +16,15 @@
     <div class="ion-card" id="list-card">
       <div class="ion-card-header"><strong>1. Kontener listy</strong></div>
       <div id="list-summary" class="ion-muted">Nie wybrano jeszcze listy elementów do zebrania.</div>
+      <div class="ion-field-row" id="list-selector-row" style="display:none;">
+        <input type="text" id="list-selector-input" class="ion-selector-input" spellcheck="false" />
+        <button id="btn-list-toggle-xpath" class="ion-btn secondary" type="button" title="Przełącz CSS/XPath">CSS</button>
+        <span id="list-match-count" class="ion-muted"></span>
+      </div>
+      <details class="ion-snippet-details" id="list-snippet-details" style="display:none;">
+        <summary>Podgląd HTML ▾</summary>
+        <pre class="ion-code-snippet"><code id="list-snippet-code"></code></pre>
+      </details>
       <button id="btn-pick-container" class="ion-btn secondary" type="button">🖱️ Wskaż listę na stronie</button>
     </div>
 
@@ -37,6 +46,14 @@
           <button id="btn-pick-pagination" class="ion-btn secondary" type="button">🖱️ Wskaż przycisk „Następna”</button>
           <span id="pagination-next-summary" class="ion-muted"></span>
         </div>
+        <div class="ion-field-row" id="pagination-selector-row" style="display:none;">
+          <input type="text" id="pagination-selector-input" class="ion-selector-input" spellcheck="false" />
+          <button id="btn-pagination-toggle-xpath" class="ion-btn secondary" type="button" title="Przełącz CSS/XPath">CSS</button>
+        </div>
+        <details class="ion-snippet-details" id="pagination-snippet-details" style="display:none;">
+          <summary>Podgląd HTML ▾</summary>
+          <pre class="ion-code-snippet"><code id="pagination-snippet-code"></code></pre>
+        </details>
         <div class="ion-field-row">
           <label>Maks. stron <input type="number" id="pagination-max" min="1" max="300" value="20" style="width:56px;" /></label>
           <label>Opóźnienie (ms) <input type="number" id="pagination-delay" min="0" max="10000" step="100" value="800" style="width:70px;" /></label>

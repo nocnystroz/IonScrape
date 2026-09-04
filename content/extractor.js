@@ -8,16 +8,20 @@
   function resolveList(recipe) {
     if (!recipe.list || !recipe.list.itemSelector) return [];
     if (recipe.list.selectorType === 'xpath') {
-      const result = document.evaluate(
-        recipe.list.itemSelector,
-        document,
-        null,
-        XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,
-        null
-      );
-      const nodes = [];
-      for (let i = 0; i < result.snapshotLength; i++) nodes.push(result.snapshotItem(i));
-      return nodes;
+      try {
+        const result = document.evaluate(
+          recipe.list.itemSelector,
+          document,
+          null,
+          XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,
+          null
+        );
+        const nodes = [];
+        for (let i = 0; i < result.snapshotLength; i++) nodes.push(result.snapshotItem(i));
+        return nodes;
+      } catch {
+        return [];
+      }
     }
     try {
       return [...document.querySelectorAll(recipe.list.itemSelector)];
@@ -28,7 +32,11 @@
 
   function resolveFieldElement(container, field) {
     if (field.selectorType === 'xpath') {
-      return global.IonScrape.Selector.resolveXPath(field.selector, container);
+      try {
+        return global.IonScrape.Selector.resolveXPath(field.selector, container);
+      } catch {
+        return null;
+      }
     }
     if (!field.selector || field.selector === ':scope') return container;
     try {

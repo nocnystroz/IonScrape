@@ -56,6 +56,7 @@
         itemSelector,
         itemSelectorXPath,
         matchCount: matches.length,
+        snippetHtml: Selector.buildHighlightedSnippet(itemEl),
       });
     });
     return true;
@@ -70,17 +71,20 @@
         sendResponse({ cancelled: true });
         return;
       }
+      const snippetHtml = Selector.buildHighlightedSnippet(el);
       if (sampleItem) {
         sendResponse({
           selector: Selector.getScopedCssSelector(sampleItem, el),
           selectorXPath: Selector.getScopedXPath(sampleItem, el),
           previewValue: Selector.extractValue(el, 'text'),
+          snippetHtml,
         });
       } else {
         sendResponse({
           selector: Selector.getCssSelector(el),
           selectorXPath: Selector.getXPath(el),
           previewValue: Selector.extractValue(el, 'text'),
+          snippetHtml,
         });
       }
     });
@@ -98,6 +102,7 @@
         selector: Selector.getCssSelector(el),
         selectorXPath: Selector.getXPath(el),
         preview: (el.textContent || '').trim().slice(0, 40),
+        snippetHtml: Selector.buildHighlightedSnippet(el),
       });
     });
     return true;
@@ -119,6 +124,7 @@
         itemSelector: Selector.getCssSelector(itemEl),
         itemSelectorXPath: Selector.getXPath(itemEl),
         matchCount: matches.length,
+        snippetHtml: Selector.buildHighlightedSnippet(itemEl),
       });
       return;
     }
@@ -129,6 +135,7 @@
         selector: Selector.getCssSelector(el),
         selectorXPath: Selector.getXPath(el),
         preview: (el.textContent || '').trim().slice(0, 40),
+        snippetHtml: Selector.buildHighlightedSnippet(el),
       });
       return;
     }
@@ -153,6 +160,7 @@
           selector: Selector.getScopedCssSelector(containerEl, el),
           selectorXPath: Selector.getScopedXPath(containerEl, el),
           previewValue: Selector.extractValue(el, 'text'),
+          snippetHtml: Selector.buildHighlightedSnippet(el),
         });
         return;
       }
@@ -165,14 +173,27 @@
         itemSelector: Selector.getCssSelector(itemEl),
         itemSelectorXPath: Selector.getXPath(itemEl),
         matchCount: matches.length,
+        snippetHtml: Selector.buildHighlightedSnippet(itemEl),
         selector: Selector.getScopedCssSelector(itemEl, el),
         selectorXPath: Selector.getScopedXPath(itemEl, el),
         previewValue: Selector.extractValue(el, 'text'),
+        fieldSnippetHtml: Selector.buildHighlightedSnippet(el),
       });
       return;
     }
 
     sendResponse({ error: 'unknown-kind' });
+  }
+
+  // Przelicza liczbę dopasowań dla ręcznie poprawionego selektora kontenera
+  // listy (np. gdy użytkownik edytuje selektor bo strona jest dynamiczna).
+  function handleCountMatches(message, sendResponse) {
+    try {
+      const count = Extractor.resolveList({ list: message.list, fields: [] }).length;
+      sendResponse({ count });
+    } catch (err) {
+      sendResponse({ count: 0, error: String(err) });
+    }
   }
 
   function handlePreview(message, sendResponse) {
@@ -264,6 +285,9 @@
         return false;
       case MSG.APPLY_CONTEXT_PICK:
         handleApplyContextPick(message, sendResponse);
+        return false;
+      case MSG.COUNT_MATCHES:
+        handleCountMatches(message, sendResponse);
         return false;
       default:
         return false;

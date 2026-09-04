@@ -135,6 +135,12 @@
       recipeBar: qs('#recipe-bar'),
       listCard: qs('#list-card'),
       listSummary: qs('#list-summary'),
+      listSelectorRow: qs('#list-selector-row'),
+      listSelectorInput: qs('#list-selector-input'),
+      btnListToggleXpath: qs('#btn-list-toggle-xpath'),
+      listMatchCount: qs('#list-match-count'),
+      listSnippetDetails: qs('#list-snippet-details'),
+      listSnippetCode: qs('#list-snippet-code'),
       btnPickContainer: qs('#btn-pick-container'),
       fieldsCard: qs('#fields-card'),
       fieldsList: qs('#fields-list'),
@@ -144,6 +150,11 @@
       paginationOptions: qs('#pagination-options'),
       btnPickPagination: qs('#btn-pick-pagination'),
       paginationNextSummary: qs('#pagination-next-summary'),
+      paginationSelectorRow: qs('#pagination-selector-row'),
+      paginationSelectorInput: qs('#pagination-selector-input'),
+      btnPaginationToggleXpath: qs('#btn-pagination-toggle-xpath'),
+      paginationSnippetDetails: qs('#pagination-snippet-details'),
+      paginationSnippetCode: qs('#pagination-snippet-code'),
       paginationMax: qs('#pagination-max'),
       paginationDelay: qs('#pagination-delay'),
       runCard: qs('#run-card'),
@@ -159,6 +170,20 @@
       recipeNameInput: qs('#recipe-name-input'),
       btnSaveRecipe: qs('#btn-save-recipe'),
     };
+  }
+
+  // Wspólny helper: pokazuje/ukrywa <details> z podglądem HTML wskazanego
+  // elementu (z <mark> podświetleniem id/class — patrz selectorEngine.js).
+  // html jest już bezpiecznie zbudowane po stronie content scriptu
+  // (escapeHtml + literalny <mark>), więc wstawienie przez innerHTML jest ok.
+  function renderSnippet(detailsEl, codeEl, html) {
+    if (!html) {
+      detailsEl.style.display = 'none';
+      codeEl.innerHTML = '';
+      return;
+    }
+    detailsEl.style.display = '';
+    codeEl.innerHTML = html;
   }
 
   function renderUnsupportedPage() {
@@ -281,6 +306,30 @@
   function bindStaticEvents() {
     els.btnPickContainer.addEventListener('click', onPickContainer);
     els.btnPickField.addEventListener('click', onPickField);
+
+    let listSelectorTimer = null;
+    els.listSelectorInput.addEventListener('input', () => {
+      const l = state.recipe.list;
+      if (!l) return;
+      if (l.selectorType === 'xpath') l.itemSelectorXPath = els.listSelectorInput.value;
+      else l.itemSelector = els.listSelectorInput.value;
+      saveDraft();
+      clearTimeout(listSelectorTimer);
+      listSelectorTimer = setTimeout(async () => {
+        await recountListMatches();
+        schedulePreview();
+      }, 300);
+    });
+    els.btnListToggleXpath.addEventListener('click', () => {
+      const l = state.recipe.list;
+      if (!l) return;
+      l.selectorType = l.selectorType === 'css' ? 'xpath' : 'css';
+      els.listSelectorInput.value = listSelectorValue();
+      els.btnListToggleXpath.textContent = l.selectorType.toUpperCase();
+      recountListMatches();
+      schedulePreview();
+      saveDraft();
+    });
     els.paginationEnabled.addEventListener('change', () => {
       state.recipe.pagination.enabled = els.paginationEnabled.checked;
       els.paginationOptions.style.display = state.recipe.pagination.enabled ? '' : 'none';
@@ -294,6 +343,19 @@
       })
     );
     els.btnPickPagination.addEventListener('click', onPickPagination);
+    els.paginationSelectorInput.addEventListener('input', () => {
+      const p = state.recipe.pagination;
+      if (p.selectorType === 'xpath') p.selectorXPath = els.paginationSelectorInput.value;
+      else p.selector = els.paginationSelectorInput.value;
+      saveDraft();
+    });
+    els.btnPaginationToggleXpath.addEventListener('click', () => {
+      const p = state.recipe.pagination;
+      p.selectorType = p.selectorType === 'css' ? 'xpath' : 'css';
+      els.paginationSelectorInput.value = paginationSelectorValue();
+      els.btnPaginationToggleXpath.textContent = p.selectorType.toUpperCase();
+      saveDraft();
+    });
     els.paginationMax.addEventListener('input', () => {
       state.recipe.pagination.maxPages = clampInt(els.paginationMax.value, 1, 300, 20);
       saveDraft();
@@ -330,6 +392,7 @@
       itemSelectorXPath: res.itemSelectorXPath,
       selectorType: 'css',
       matchCount: res.matchCount,
+      snippetHtml: res.snippetHtml || '',
     };
     renderListSummary();
     els.fieldsCard.style.display = '';
@@ -342,13 +405,37 @@
     if (state.tab) Storage.saveDraft(state.tab.id, state.recipe);
   }
 
+  function listSelectorValue() {
+    const l = state.recipe.list;
+    return l.selectorType === 'xpath' ? l.itemSelectorXPath : l.itemSelector;
+  }
+
   function renderListSummary() {
     const l = state.recipe.list;
     if (!l) {
       els.listSummary.textContent = 'Nie wybrano jeszcze listy elementów do zebrania.';
+      els.listSelectorRow.style.display = 'none';
+      renderSnippet(els.listSnippetDetails, els.listSnippetCode, '');
       return;
     }
-    els.listSummary.innerHTML = `Znaleziono <strong>${l.matchCount}</strong> pasujących elementów. Selektor: <code>${escapeHtml(l.itemSelector)}</code>`;
+    els.listSummary.textContent = 'Kontener listy (możesz poprawić selektor ręcznie, np. gdy strona jest dynamiczna):';
+    els.listSelectorRow.style.display = '';
+    els.listSelectorInput.value = listSelectorValue();
+    els.btnListToggleXpath.textContent = l.selectorType.toUpperCase();
+    els.listMatchCount.textContent = `Dopasowań: ${l.matchCount}`;
+    renderSnippet(els.listSnippetDetails, els.listSnippetCode, l.snippetHtml);
+  }
+
+  async function recountListMatches() {
+    const l = state.recipe.list;
+    if (!l) return;
+    const res = await sendToTab({
+      type: MSG.COUNT_MATCHES,
+      list: { itemSelector: listSelectorValue(), selectorType: l.selectorType },
+    });
+    l.matchCount = res && !res.error ? res.count : 0;
+    els.listMatchCount.textContent = res && res.error ? 'Nieprawidłowy selektor' : `Dopasowań: ${l.matchCount}`;
+    els.listSelectorInput.classList.toggle('ion-selector-invalid', !!(res && res.error));
   }
 
   // ---------- Krok 2: pola ----------
@@ -372,6 +459,7 @@
       selectorType: 'css',
       attribute: 'text',
       customAttribute: '',
+      snippetHtml: res.fieldSnippetHtml || res.snippetHtml || '',
     });
     renderFieldsList();
     schedulePreview();
@@ -396,6 +484,11 @@
         <input type="text" class="field-custom-attr" placeholder="np. data-id" style="display:none; width:70px;" />
         <button class="ion-btn secondary field-toggle-xpath" type="button" title="Przełącz CSS/XPath">${field.selectorType.toUpperCase()}</button>
         <button class="ion-btn danger field-remove" type="button">✕</button>
+        <input type="text" class="field-selector ion-selector-input" style="flex-basis:100%;" spellcheck="false" value="${escapeAttr(fieldSelectorValue(field))}" />
+        <details class="ion-snippet-details field-snippet-details" style="flex-basis:100%; display:${field.snippetHtml ? '' : 'none'};">
+          <summary>Podgląd HTML ▾</summary>
+          <pre class="ion-code-snippet"><code class="field-snippet-code">${field.snippetHtml || ''}</code></pre>
+        </details>
       `;
       li.querySelector('.field-attr').value = ['text', 'href', 'src', 'html'].includes(field.attribute) ? field.attribute : 'custom';
       if (li.querySelector('.field-attr').value === 'custom') {
@@ -428,6 +521,13 @@
       li.querySelector('.field-toggle-xpath').addEventListener('click', (e) => {
         field.selectorType = field.selectorType === 'css' ? 'xpath' : 'css';
         e.target.textContent = field.selectorType.toUpperCase();
+        li.querySelector('.field-selector').value = fieldSelectorValue(field);
+        schedulePreview();
+        saveDraft();
+      });
+      li.querySelector('.field-selector').addEventListener('input', (e) => {
+        if (field.selectorType === 'xpath') field.selectorXPath = e.target.value;
+        else field.selector = e.target.value;
         schedulePreview();
         saveDraft();
       });
@@ -455,12 +555,33 @@
     applyPaginationResult(res);
   }
 
+  function paginationSelectorValue() {
+    const p = state.recipe.pagination;
+    return p.selectorType === 'xpath' ? p.selectorXPath : p.selector;
+  }
+
   function applyPaginationResult(res) {
-    state.recipe.pagination.selector = res.selector;
-    state.recipe.pagination.selectorXPath = res.selectorXPath;
-    state.recipe.pagination.selectorType = 'css';
+    const p = state.recipe.pagination;
+    p.selector = res.selector;
+    p.selectorXPath = res.selectorXPath;
+    p.selectorType = 'css';
+    p.snippetHtml = res.snippetHtml || '';
     els.paginationNextSummary.textContent = `Wybrano: „${res.preview}”`;
+    renderPaginationSelectorRow();
     saveDraft();
+  }
+
+  function renderPaginationSelectorRow() {
+    const p = state.recipe.pagination;
+    if (!p.selector && !p.selectorXPath) {
+      els.paginationSelectorRow.style.display = 'none';
+      renderSnippet(els.paginationSnippetDetails, els.paginationSnippetCode, '');
+      return;
+    }
+    els.paginationSelectorRow.style.display = '';
+    els.paginationSelectorInput.value = paginationSelectorValue();
+    els.btnPaginationToggleXpath.textContent = p.selectorType.toUpperCase();
+    renderSnippet(els.paginationSnippetDetails, els.paginationSnippetCode, p.snippetHtml);
   }
 
   // ---------- Wyniki z menu kontekstowego strony (PPM na elemencie) ----------
@@ -629,12 +750,24 @@
     else if (format === 'xlsx') IonScrape.Export.exportXlsx(state.job.rows, cols, filename);
   }
 
+  // Do zapisu na stałe (przepisy) używamy PEŁNEGO kształtu edycyjnego
+  // (selector + selectorXPath + selectorType dla każdego pola/paginacji),
+  // a nie spłaszczonego buildRecipeForRun() (który zachowuje tylko AKTYWNY
+  // string selektora) — inaczej po wczytaniu przepisu drugi wariant
+  // selektora (ten niewybrany w danym momencie) byłby bezpowrotnie utracony.
+  function cloneRecipeForSave() {
+    const clone = JSON.parse(JSON.stringify(state.recipe));
+    delete clone.list?.snippetHtml;
+    delete clone.pagination?.snippetHtml;
+    (clone.fields || []).forEach((f) => delete f.snippetHtml);
+    return clone;
+  }
+
   async function onSaveRecipe() {
     const name = els.recipeNameInput.value.trim();
     if (!name) return;
     state.recipe.name = name;
-    const toSave = buildRecipeForRun();
-    toSave.id = state.recipe.id;
+    const toSave = cloneRecipeForSave();
     await Storage.saveRecipe(state.hostname, toSave);
     await loadRecipes();
     els.recipeNameInput.value = '';
@@ -656,6 +789,7 @@
       r.checked = r.value === state.recipe.pagination.mode;
     });
     els.btnPickPagination.style.display = state.recipe.pagination.mode === 'click-next' ? '' : 'none';
+    renderPaginationSelectorRow();
   }
 
   // ---------- Utils ----------
