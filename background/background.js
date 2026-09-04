@@ -91,6 +91,26 @@ async function setStoredToolWindowId(id) {
   }
 }
 
+const TOOL_WINDOW_WIDTH = 480;
+const TOOL_WINDOW_HEIGHT = 720;
+
+// Liczy pozycję przypinającą okno narzędzia do PRAWEJ krawędzi okna
+// przeglądarki, w którym jest karta docelowa — tak żeby nie zasłaniało
+// treści strony (większość witryn jest wyrównana do lewej). Przy błędzie
+// (np. nietypowy typ okna) zwraca null i Chrome samo dobierze pozycję.
+async function computeRightAlignedPosition(targetTabId) {
+  try {
+    const tab = await chrome.tabs.get(targetTabId);
+    const win = await chrome.windows.get(tab.windowId);
+    if (win.left == null || win.top == null || win.width == null) return null;
+    const left = Math.max(0, win.left + win.width - TOOL_WINDOW_WIDTH);
+    const top = Math.max(0, win.top);
+    return { left, top };
+  } catch {
+    return null;
+  }
+}
+
 // Zwraca {windowId, tabId} okna narzędzia dla danej karty docelowej —
 // tworzy nowe okno albo fokusuje/aktualizuje istniejące.
 async function openOrFocusToolWindow(targetTabId) {
@@ -111,7 +131,14 @@ async function openOrFocusToolWindow(targetTabId) {
   }
 
   const url = chrome.runtime.getURL(`popup/popup.html?tabId=${targetTabId}`);
-  const win = await chrome.windows.create({ url, type: 'popup', width: 480, height: 720 });
+  const position = await computeRightAlignedPosition(targetTabId);
+  const win = await chrome.windows.create({
+    url,
+    type: 'popup',
+    width: TOOL_WINDOW_WIDTH,
+    height: TOOL_WINDOW_HEIGHT,
+    ...(position || {}),
+  });
   await setStoredToolWindowId(win.id);
   const toolTab = win.tabs && win.tabs[0];
   return { windowId: win.id, tabId: toolTab ? toolTab.id : null };
