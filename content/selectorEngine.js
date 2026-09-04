@@ -99,6 +99,27 @@
     return buildRepeatableSelector(el, expectedCount);
   }
 
+  // Czysto pozycyjny selektor (tag + nth-of-type), BEZ id/klas — używany jako
+  // fallback przy weryfikacji pola na kolejnym elemencie listy, gdy selektor
+  // klasowy z pierwszej instancji nie generalizuje się na inne (np. bo
+  // pierwszy element ma dodatkową odznakę/wrapper zmieniającą jego klasy).
+  // Pozycja w drzewie zwykle jest spójna między powtarzalnymi elementami
+  // listy, nawet gdy klasy się różnią.
+  function getScopedPositionalCss(container, el) {
+    if (el === container) return ':scope';
+    const path = [];
+    let node = el;
+    while (node && node !== container && node.parentElement) {
+      let tag = node.tagName.toLowerCase();
+      const parent = node.parentElement;
+      const sameTag = [...parent.children].filter((c) => c.tagName === node.tagName);
+      if (sameTag.length > 1) tag += `:nth-of-type(${sameTag.indexOf(node) + 1})`;
+      path.unshift(tag);
+      node = parent;
+    }
+    return path.join(' > ');
+  }
+
   // Selektor CSS relatywny do kontenera (dla pól wewnątrz elementów listy) —
   // działa jako container.querySelector(selector).
   function getScopedCssSelector(container, el) {
@@ -188,6 +209,7 @@
   global.IonScrape.Selector = {
     getCssSelector,
     getScopedCssSelector,
+    getScopedPositionalCss,
     getXPath,
     getScopedXPath,
     resolveXPath,

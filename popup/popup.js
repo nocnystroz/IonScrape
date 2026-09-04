@@ -465,8 +465,81 @@
       attribute: 'text',
       customAttribute: '',
       snippetHtml: res.fieldSnippetHtml || res.snippetHtml || '',
+      verifiedUpTo: 1,
+      verifyStatus: null,
+      verifyWarning: null,
     });
     renderFieldsList();
+    schedulePreview();
+    saveDraft();
+  }
+
+  // Ile instancji listy maksymalnie warto sprawdzić ręcznie (oryginał +
+  // 2 kolejne = potwierdzenie na 2. i ew. 3. elemencie, jak prosił użytkownik).
+  const MAX_VERIFY_SAMPLES = 3;
+
+  function renderFieldVerifyRow(li, field) {
+    field.verifiedUpTo = field.verifiedUpTo || 1; // wstecznie kompatybilne z przepisami zapisanymi przed tą funkcją
+    const btn = li.querySelector('.field-verify');
+    const status = li.querySelector('.field-verify-status');
+    const listCount = (state.recipe.list && state.recipe.list.matchCount) || 0;
+    const canVerifyMore = field.verifiedUpTo < Math.min(MAX_VERIFY_SAMPLES, listCount);
+
+    if (!canVerifyMore) btn.style.display = 'none';
+    else {
+      btn.style.display = '';
+      btn.textContent = `🔍 Zweryfikuj na ${field.verifiedUpTo + 1}. elemencie listy`;
+    }
+
+    if (field.verifyStatus === 'ok') {
+      status.textContent = `✅ Potwierdzono na ${field.verifiedUpTo} elementach`;
+      status.style.color = '';
+    } else if (field.verifyStatus === 'warn') {
+      status.textContent = `⚠️ ${field.verifyWarning || 'Selektor może nie pasować do wszystkich elementów — sprawdź ręcznie.'}`;
+      status.style.color = 'var(--ion-danger)';
+    } else {
+      status.textContent = '';
+    }
+
+    btn.onclick = () => onVerifyField(li, field, btn, status);
+  }
+
+  async function onVerifyField(li, field, btn, status) {
+    const list = state.recipe.list;
+    if (!list) return;
+    const originalText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Kliknij to samo pole na wskazanym elemencie… (Esc = anuluj)';
+    const res = await sendToTab({
+      type: MSG.VERIFY_FIELD,
+      list,
+      field: { selector: field.selector, selectorXPath: field.selectorXPath, selectorType: field.selectorType },
+      sampleIndex: field.verifiedUpTo,
+    });
+    btn.disabled = false;
+    btn.textContent = originalText;
+
+    if (!res || res.cancelled) return;
+    if (res.error === 'not-enough-items') {
+      status.textContent = `Lista ma tylko ${res.available} widocznych elementów — nie ma czego dalej sprawdzać.`;
+      btn.style.display = 'none';
+      return;
+    }
+
+    if (field.selectorType === 'css' && res.generalized) field.selector = res.selector;
+    if (field.selectorType === 'xpath' && res.generalized) field.selectorXPath = res.selectorXPath;
+    field.verifiedUpTo += 1;
+    field.verifyStatus = res.verified ? 'ok' : 'warn';
+    field.verifyWarning = res.warning || null;
+    if (res.snippetHtml) {
+      field.snippetHtml = res.snippetHtml;
+      const details = li.querySelector('.field-snippet-details');
+      details.style.display = '';
+      details.querySelector('.field-snippet-code').innerHTML = res.snippetHtml;
+    }
+
+    li.querySelector('.field-selector').value = fieldSelectorValue(field);
+    renderFieldVerifyRow(li, field);
     schedulePreview();
     saveDraft();
   }
@@ -490,11 +563,16 @@
         <button class="ion-btn secondary field-toggle-xpath" type="button" title="Przełącz CSS/XPath">${field.selectorType.toUpperCase()}</button>
         <button class="ion-btn danger field-remove" type="button">✕</button>
         <input type="text" class="field-selector ion-selector-input" style="flex-basis:100%;" spellcheck="false" value="${escapeAttr(fieldSelectorValue(field))}" />
+        <div class="ion-field-verify-row" style="flex-basis:100%; display:flex; align-items:center; gap:6px;">
+          <button class="ion-btn secondary field-verify" type="button">🔍 Zweryfikuj na kolejnym elemencie</button>
+          <span class="field-verify-status ion-muted"></span>
+        </div>
         <details class="ion-snippet-details field-snippet-details" style="flex-basis:100%; display:${field.snippetHtml ? '' : 'none'};">
           <summary>Podgląd HTML ▾</summary>
           <pre class="ion-code-snippet"><code class="field-snippet-code">${field.snippetHtml || ''}</code></pre>
         </details>
       `;
+      renderFieldVerifyRow(li, field);
       li.querySelector('.field-attr').value = ['text', 'href', 'src', 'html'].includes(field.attribute) ? field.attribute : 'custom';
       if (li.querySelector('.field-attr').value === 'custom') {
         li.querySelector('.field-custom-attr').style.display = '';

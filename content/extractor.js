@@ -65,5 +65,5 @@
     return keys.map((k) => String(row[k] ?? '')).join('||');
   }
 
-  global.IonScrape.Extractor = { resolveList, extractCurrentPage, rowFingerprint };
+  global.IonScrape.Extractor = { resolveList, resolveFieldElement, extractCurrentPage, rowFingerprint };
 })(window);

@@ -26,6 +26,7 @@
     APPLY_CONTEXT_PICK: 'ionscrape/apply-context-pick',
     SET_TARGET_TAB: 'ionscrape/set-target-tab',
     COUNT_MATCHES: 'ionscrape/count-matches',
+    VERIFY_FIELD: 'ionscrape/verify-field',
   };
 
   // Wysyła wiadomość do content scriptu na danej karcie, ignorując

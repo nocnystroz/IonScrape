@@ -109,6 +109,98 @@
     return true;
   }
 
+  // Weryfikuje selektor pola na KOLEJNYM elemencie listy (np. 2. albo 3.) —
+  // "wrapper induction": jeśli selektor policzony z pierwszej instancji
+  // działa też tutaj, mamy dodatkowe potwierdzenie że jest niezawodny; jeśli
+  // nie (np. pierwszy element miał dodatkową odznakę zmieniającą klasy),
+  // próbujemy uogólnić na czysto pozycyjny wariant (getScopedPositionalCss)
+  // i sprawdzamy, czy TEN działa w obu instancjach.
+  function handleVerifyField(message, sendResponse) {
+    const { list, field, sampleIndex } = message;
+    const items = Extractor.resolveList({ list, fields: [] });
+    if (items.length <= sampleIndex) {
+      sendResponse({ error: 'not-enough-items', available: items.length });
+      return;
+    }
+    const container1 = items[0];
+    const container2Fixed = items[sampleIndex];
+
+    Overlay.start('field', { scopeEl: container2Fixed }, (el2, mode, cancelled) => {
+      Overlay.stop();
+      if (cancelled || !el2) {
+        sendResponse({ cancelled: true });
+        return;
+      }
+
+      if (field.selectorType === 'xpath') {
+        // Generator XPath jest już czysto pozycyjny (patrz selectorEngine.js) —
+        // jeśli mimo to nie generalizuje, budujemy nowy wprost z klikniętego
+        // elementu, żeby przynajmniej zawsze coś zwrócić.
+        const resolved = Extractor.resolveFieldElement(container2Fixed, field);
+        const verified = resolved === el2;
+        const result = verified
+          ? { selector: field.selector, selectorXPath: field.selectorXPath }
+          : {
+              selector: field.selector,
+              selectorXPath: Selector.getScopedXPath(container1, Extractor.resolveFieldElement(container1, field) || el2),
+            };
+        sendResponse({
+          verified,
+          generalized: !verified,
+          selectorType: 'xpath',
+          ...result,
+          previewValue: Selector.extractValue(el2, 'text'),
+          snippetHtml: Selector.buildHighlightedSnippet(el2),
+        });
+        return;
+      }
+
+      // CSS: najpierw sprawdź, czy oryginalny selektor już działa tu też.
+      let matched;
+      try {
+        matched = container2Fixed.querySelector(field.selector);
+      } catch {
+        matched = null;
+      }
+      if (matched) {
+        sendResponse({
+          verified: true,
+          generalized: false,
+          selectorType: 'css',
+          selector: field.selector,
+          selectorXPath: field.selectorXPath,
+          previewValue: Selector.extractValue(el2, 'text'),
+          snippetHtml: Selector.buildHighlightedSnippet(el2),
+        });
+        return;
+      }
+
+      // Nie zadziałał — spróbuj czysto pozycyjnego wariantu z PIERWSZEJ
+      // instancji i sprawdź, czy poprawnie trafia w kliknięty element w
+      // DRUGIEJ instancji.
+      const el1 = Extractor.resolveFieldElement(container1, field) || el2;
+      const positional = Selector.getScopedPositionalCss(container1, el1);
+      let positionalMatch;
+      try {
+        positionalMatch = container2Fixed.querySelector(positional);
+      } catch {
+        positionalMatch = null;
+      }
+      const generalizedOk = positionalMatch === el2;
+      sendResponse({
+        verified: generalizedOk,
+        generalized: generalizedOk,
+        selectorType: 'css',
+        selector: generalizedOk ? positional : field.selector,
+        selectorXPath: field.selectorXPath,
+        previewValue: Selector.extractValue(el2, 'text'),
+        snippetHtml: Selector.buildHighlightedSnippet(el2),
+        warning: generalizedOk ? null : 'Selektor nie pasuje jednoznacznie na tym elemencie — sprawdź ręcznie.',
+      });
+    });
+    return true;
+  }
+
   function handlePickPagination(sendResponse) {
     Overlay.start('pagination', {}, (el, mode, cancelled) => {
       Overlay.stop();
@@ -313,6 +405,8 @@
       case MSG.COUNT_MATCHES:
         handleCountMatches(message, sendResponse);
         return false;
+      case MSG.VERIFY_FIELD:
+        return handleVerifyField(message, sendResponse);
       default:
         return false;
     }
