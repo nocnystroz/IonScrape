@@ -93,6 +93,11 @@ async function setStoredToolWindowId(id) {
 
 const TOOL_WINDOW_WIDTH = 480;
 const TOOL_WINDOW_HEIGHT = 720;
+// Odstęp od góry okna przeglądarki, żeby okno narzędzia (z własnym przyciskiem
+// zamknięcia w prawym górnym rogu) nie nakładało się na przyciski
+// zamknij/minimalizuj/maksymalizuj przeglądarki, tuż pod paskiem
+// tytułu/zakładek.
+const TOOL_WINDOW_TOP_OFFSET = 90;
 
 // Liczy pozycję przypinającą okno narzędzia do PRAWEJ krawędzi okna
 // przeglądarki, w którym jest karta docelowa — tak żeby nie zasłaniało
@@ -104,7 +109,7 @@ async function computeRightAlignedPosition(targetTabId) {
     const win = await chrome.windows.get(tab.windowId);
     if (win.left == null || win.top == null || win.width == null) return null;
     const left = Math.max(0, win.left + win.width - TOOL_WINDOW_WIDTH);
-    const top = Math.max(0, win.top);
+    const top = Math.max(0, win.top + TOOL_WINDOW_TOP_OFFSET);
     return { left, top };
   } catch {
     return null;
