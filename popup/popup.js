@@ -687,6 +687,7 @@
     await Storage.setActiveJob(state.tab.id, jobId);
     els.btnRun.style.display = 'none';
     els.btnStop.style.display = '';
+    els.btnStop.disabled = false;
     els.exportRow.style.display = 'none';
     els.saveRecipeRow.style.display = 'none';
     renderRunStatus();
@@ -695,18 +696,31 @@
 
   function renderRunStatus() {
     if (!state.job) return;
-    const labels = { running: 'Trwa scrapowanie…', done: 'Zakończono ✅', stopped: 'Zatrzymano ⏹', error: 'Błąd ⚠️' };
+    const labels = {
+      running: 'Trwa scrapowanie…',
+      stopping: 'Zatrzymywanie… (może potrwać do sekundy)',
+      done: 'Zakończono ✅',
+      stopped: 'Zatrzymano ⏹',
+      error: 'Błąd ⚠️',
+    };
     els.runStatus.textContent = `${labels[state.job.status] || ''} Zebrano ${state.job.rowCount || 0} rekordów (kroków: ${state.job.pagesDone || 0}).`;
   }
 
   async function onStop() {
-    if (!state.job) return;
+    if (!state.job || state.job.status !== 'running') return;
+    // Feedback natychmiast — silnik w content scripcie zatrzyma się w ciągu
+    // ~150ms (patrz interruptibleWait w paginator.js), ale bez tego komunikat
+    // "Zakończono/Zatrzymano" i tak przyjdzie dopiero po EXTRACTION_DONE.
+    state.job.status = 'stopping';
+    els.btnStop.disabled = true;
+    renderRunStatus();
     await sendToTab({ type: MSG.STOP_EXTRACTION, jobId: state.job.jobId });
   }
 
   async function finishRun() {
     els.btnRun.style.display = '';
     els.btnStop.style.display = 'none';
+    els.btnStop.disabled = false;
     renderRunStatus();
     const snapshot = await Storage.getJob(state.job.jobId);
     if (snapshot && snapshot.rows) {
@@ -730,6 +744,7 @@
     if (snapshot.status === 'running') {
       els.btnRun.style.display = 'none';
       els.btnStop.style.display = '';
+      els.btnStop.disabled = false;
     }
     renderRunStatus();
     if (snapshot.rows && snapshot.rows.length) {

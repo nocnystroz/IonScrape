@@ -11,8 +11,26 @@
   const DEFAULT_DELAY_MS = 800;
   const DEFAULT_STEP_TIMEOUT_MS = 4000;
 
-  function delay(ms) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
+  const STOP_POLL_MS = 150;
+
+  // Jak delay(ms), ale sprawdza shouldStop() co STOP_POLL_MS i kończy się
+  // wcześniej, jeśli użytkownik kliknął "Zatrzymaj" — bez tego przerwanie
+  // czekałoby do końca pełnego opóźnienia/timeoutu bieżącego kroku.
+  function interruptibleWait(ms, shouldStop) {
+    return new Promise((resolve) => {
+      const deadline = Date.now() + ms;
+      const tick = () => {
+        if (shouldStop && shouldStop()) return resolve(false);
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) return resolve(true);
+        setTimeout(tick, Math.min(STOP_POLL_MS, remaining));
+      };
+      tick();
+    });
+  }
+
+  function delay(ms, shouldStop) {
+    return interruptibleWait(ms, shouldStop);
   }
 
   function resolvePaginationElement(pagination) {
@@ -39,7 +57,10 @@
     return false;
   }
 
-  function waitForCountChange(itemSelector, itemSelectorType, beforeCount, timeoutMs) {
+  // shouldStop jest odpytywane co STOP_POLL_MS — kliknięcie "Zatrzymaj" w
+  // trakcie czekania na nowe elementy przerywa oczekiwanie niemal od razu,
+  // zamiast czekać do pełnego timeoutMs (do 4s domyślnie).
+  function waitForCountChange(itemSelector, itemSelectorType, beforeCount, timeoutMs, shouldStop) {
     return new Promise((resolve) => {
       let done = false;
       const finish = (result) => {
@@ -47,6 +68,7 @@
         done = true;
         obs.disconnect();
         clearTimeout(timer);
+        clearInterval(stopPoll);
         resolve(result);
       };
       const countNow = () =>
@@ -56,10 +78,15 @@
       });
       obs.observe(document.body, { childList: true, subtree: true });
       const timer = setTimeout(() => finish(false), timeoutMs);
+      const stopPoll = shouldStop
+        ? setInterval(() => {
+            if (shouldStop()) finish(false);
+          }, STOP_POLL_MS)
+        : null;
     });
   }
 
-  function waitForHeightChange(beforeHeight, timeoutMs) {
+  function waitForHeightChange(beforeHeight, timeoutMs, shouldStop) {
     return new Promise((resolve) => {
       let done = false;
       const finish = (result) => {
@@ -67,6 +94,7 @@
         done = true;
         obs.disconnect();
         clearTimeout(timer);
+        clearInterval(stopPoll);
         resolve(result);
       };
       const obs = new MutationObserver(() => {
@@ -74,6 +102,11 @@
       });
       obs.observe(document.body, { childList: true, subtree: true });
       const timer = setTimeout(() => finish(false), timeoutMs);
+      const stopPoll = shouldStop
+        ? setInterval(() => {
+            if (shouldStop()) finish(false);
+          }, STOP_POLL_MS)
+        : null;
     });
   }
 
@@ -96,9 +129,9 @@
 
       const before = global.IonScrape.Extractor.resolveList(recipe).length;
       nextEl.click();
-      const changed = await waitForCountChange(recipe.list.itemSelector, recipe.list.selectorType, before, stepTimeoutMs);
-      if (!changed) break;
-      await delay(delayMs);
+      const changed = await waitForCountChange(recipe.list.itemSelector, recipe.list.selectorType, before, stepTimeoutMs, shouldStop);
+      if (!changed || shouldStop()) break;
+      await delay(delayMs, shouldStop);
     }
     return page;
   }
@@ -113,11 +146,11 @@
     let lastHeight = document.documentElement.scrollHeight;
     while (iter < maxIter && !shouldStop()) {
       window.scrollTo(0, document.documentElement.scrollHeight);
-      const grew = await waitForHeightChange(lastHeight, stepTimeoutMs);
-      if (!grew) break;
+      const grew = await waitForHeightChange(lastHeight, stepTimeoutMs, shouldStop);
+      if (!grew || shouldStop()) break;
       lastHeight = document.documentElement.scrollHeight;
       iter++;
-      await delay(delayMs);
+      await delay(delayMs, shouldStop);
     }
     onPage(global.IonScrape.Extractor.extractCurrentPage(recipe), iter);
     return iter;
