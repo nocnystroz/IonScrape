@@ -1,0 +1,580 @@
+/*
+ * IonScrape — logika popupu. Bez frameworka: obiekt `state` + funkcje
+ * render*() wywoływane po każdej mutacji ("poor man's reactivity").
+ */
+(function () {
+  const MSG = IonScrape.MSG;
+  const Storage = IonScrape.Storage;
+  const Permissions = IonScrape.Permissions;
+
+  const CONTENT_FILES = [
+    'shared/messaging.js',
+    'shared/storage.js',
+    'content/selectorEngine.js',
+    'content/overlay.js',
+    'content/listDetector.js',
+    'content/extractor.js',
+    'content/paginator.js',
+    'content/content.js',
+  ];
+
+  const state = {
+    tab: null,
+    hostname: null,
+    origin: null,
+    domainApproved: false,
+    contentReady: false,
+    recipes: [],
+    recipe: emptyRecipe(),
+    picking: null, // 'container' | 'field' | 'pagination' | null
+    job: null, // { jobId, status, rowCount, pagesDone, rows }
+  };
+
+  function emptyRecipe() {
+    return {
+      id: Storage.genId(),
+      name: '',
+      list: null, // { itemSelector, itemSelectorXPath, selectorType, matchCount }
+      fields: [],
+      pagination: { enabled: false, mode: 'click-next', selector: null, selectorType: 'css', maxPages: 20, delayMs: 800, stepTimeoutMs: 4000 },
+      dedupe: { enabled: false, keyFields: [] },
+    };
+  }
+
+  let els = {}; // cache elementów DOM po zamontowaniu template'u
+
+  function qs(sel) {
+    return document.querySelector(sel);
+  }
+
+  // ---------- Bootstrap ----------
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    const mainSlot = IonLayout.init({ title: 'IonScrape' });
+    const tpl = document.getElementById('app-template');
+    mainSlot.appendChild(tpl.content.cloneNode(true));
+    cacheElements();
+    bindStaticEvents();
+
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    state.tab = tab;
+    if (!tab || !tab.url) {
+      renderUnsupportedPage();
+      return;
+    }
+    state.origin = Permissions.originFromUrl(tab.url);
+    if (!state.origin) {
+      renderUnsupportedPage();
+      return;
+    }
+    state.hostname = new URL(tab.url).hostname;
+    state.domainApproved = await Permissions.contains([state.origin]);
+    renderDomainBanner();
+
+    if (state.domainApproved) {
+      await ensureContentInjected();
+      await loadRecipes();
+      await checkExistingJob();
+    }
+  });
+
+  function cacheElements() {
+    els = {
+      domainBanner: qs('#domain-banner'),
+      recipeBar: qs('#recipe-bar'),
+      listCard: qs('#list-card'),
+      listSummary: qs('#list-summary'),
+      btnPickContainer: qs('#btn-pick-container'),
+      fieldsCard: qs('#fields-card'),
+      fieldsList: qs('#fields-list'),
+      btnPickField: qs('#btn-pick-field'),
+      paginationCard: qs('#pagination-card'),
+      paginationEnabled: qs('#pagination-enabled'),
+      paginationOptions: qs('#pagination-options'),
+      btnPickPagination: qs('#btn-pick-pagination'),
+      paginationNextSummary: qs('#pagination-next-summary'),
+      paginationMax: qs('#pagination-max'),
+      paginationDelay: qs('#pagination-delay'),
+      runCard: qs('#run-card'),
+      btnRun: qs('#btn-run'),
+      btnStop: qs('#btn-stop'),
+      runStatus: qs('#run-status'),
+      previewWrap: qs('#preview-table-wrap'),
+      exportRow: qs('#export-row'),
+      btnExportCsv: qs('#btn-export-csv'),
+      btnExportJson: qs('#btn-export-json'),
+      btnExportXlsx: qs('#btn-export-xlsx'),
+      saveRecipeRow: qs('#save-recipe-row'),
+      recipeNameInput: qs('#recipe-name-input'),
+      btnSaveRecipe: qs('#btn-save-recipe'),
+    };
+  }
+
+  function renderUnsupportedPage() {
+    els.domainBanner.innerHTML =
+      '<div class="ion-banner warn">Ta strona (np. chrome://, Web Store) nie obsługuje scrapowania.</div>';
+    els.listCard.style.display = 'none';
+  }
+
+  // ---------- Banner zgody na domenę ----------
+
+  function renderDomainBanner() {
+    if (state.domainApproved) {
+      els.domainBanner.innerHTML = `<div class="ion-banner ok">✅ Domena zatwierdzona: <strong>${escapeHtml(state.hostname)}</strong></div>`;
+      els.listCard.style.display = '';
+    } else {
+      els.domainBanner.innerHTML = `
+        <div class="ion-banner warn">
+          <span>⚠️ Domena <strong>${escapeHtml(state.hostname)}</strong> nie jest jeszcze zatwierdzona.</span>
+          <button id="btn-approve-domain" class="ion-btn" type="button">Zezwól</button>
+        </div>`;
+      els.listCard.style.display = 'none';
+      document.getElementById('btn-approve-domain').addEventListener('click', onApproveDomain);
+    }
+  }
+
+  async function onApproveDomain() {
+    // chrome.permissions.request musi być wywołane bezpośrednio w reakcji na
+    // gest użytkownika — nasz Permissions.request robi to synchronicznie
+    // wewnątrz konstruktora Promise, więc user-gesture jest zachowany.
+    const granted = await Permissions.request([state.origin]);
+    if (!granted) return;
+    await Storage.addDomain(state.hostname, state.origin);
+    state.domainApproved = true;
+    renderDomainBanner();
+    await ensureContentInjected();
+    await loadRecipes();
+  }
+
+  // ---------- Wstrzyknięcie content scriptu + handshake ----------
+
+  async function ensureContentInjected() {
+    try {
+      await chrome.scripting.insertCSS({ target: { tabId: state.tab.id }, files: ['content/contentStyles.css'] });
+      await chrome.scripting.executeScript({ target: { tabId: state.tab.id }, files: CONTENT_FILES });
+    } catch (err) {
+      console.warn('IonScrape: nie udało się wstrzyknąć content scriptu', err);
+      return;
+    }
+    for (let i = 0; i < 5; i++) {
+      const ok = await pingTab();
+      if (ok) {
+        state.contentReady = true;
+        return;
+      }
+      await sleep(120);
+    }
+  }
+
+  function pingTab() {
+    return new Promise((resolve) => {
+      IonScrape.sendToTab(state.tab.id, { type: MSG.PING }, (res) => resolve(!!(res && res.ok)));
+    });
+  }
+
+  function sendToTab(message) {
+    return new Promise((resolve) => {
+      IonScrape.sendToTab(state.tab.id, message, (res) => resolve(res));
+    });
+  }
+
+  function sleep(ms) {
+    return new Promise((r) => setTimeout(r, ms));
+  }
+
+  // ---------- Przepisy (recipes) ----------
+
+  async function loadRecipes() {
+    state.recipes = await Storage.getRecipesForDomain(state.hostname);
+    renderRecipeBar();
+  }
+
+  function renderRecipeBar() {
+    if (!state.recipes.length) {
+      els.recipeBar.innerHTML = '';
+      return;
+    }
+    const options = state.recipes
+      .map((r) => `<option value="${r.id}">${escapeHtml(r.name || '(bez nazwy)')}</option>`)
+      .join('');
+    els.recipeBar.innerHTML = `
+      <div class="ion-recipe-bar">
+        <select id="recipe-select"><option value="">— wczytaj zapisany przepis —</option>${options}</select>
+        <button id="btn-load-recipe" class="ion-btn secondary" type="button">Wczytaj</button>
+        <button id="btn-delete-recipe" class="ion-btn danger" type="button">Usuń</button>
+      </div>`;
+    document.getElementById('btn-load-recipe').addEventListener('click', onLoadRecipe);
+    document.getElementById('btn-delete-recipe').addEventListener('click', onDeleteRecipe);
+  }
+
+  function onLoadRecipe() {
+    const id = document.getElementById('recipe-select').value;
+    if (!id) return;
+    const recipe = state.recipes.find((r) => r.id === id);
+    if (!recipe) return;
+    state.recipe = JSON.parse(JSON.stringify(recipe));
+    renderAll();
+    schedulePreview();
+  }
+
+  async function onDeleteRecipe() {
+    const id = document.getElementById('recipe-select').value;
+    if (!id) return;
+    await Storage.deleteRecipe(state.hostname, id);
+    await loadRecipes();
+  }
+
+  // ---------- Krok 1: kontener listy ----------
+
+  function bindStaticEvents() {
+    els.btnPickContainer.addEventListener('click', onPickContainer);
+    els.btnPickField.addEventListener('click', onPickField);
+    els.paginationEnabled.addEventListener('change', () => {
+      state.recipe.pagination.enabled = els.paginationEnabled.checked;
+      els.paginationOptions.style.display = state.recipe.pagination.enabled ? '' : 'none';
+    });
+    document.querySelectorAll('input[name="pagination-mode"]').forEach((r) =>
+      r.addEventListener('change', (e) => {
+        state.recipe.pagination.mode = e.target.value;
+        els.btnPickPagination.style.display = e.target.value === 'click-next' ? '' : 'none';
+      })
+    );
+    els.btnPickPagination.addEventListener('click', onPickPagination);
+    els.paginationMax.addEventListener('input', () => {
+      state.recipe.pagination.maxPages = clampInt(els.paginationMax.value, 1, 300, 20);
+    });
+    els.paginationDelay.addEventListener('input', () => {
+      state.recipe.pagination.delayMs = clampInt(els.paginationDelay.value, 0, 10000, 800);
+    });
+    els.btnRun.addEventListener('click', onRun);
+    els.btnStop.addEventListener('click', onStop);
+    els.btnExportCsv.addEventListener('click', () => exportRows('csv'));
+    els.btnExportJson.addEventListener('click', () => exportRows('json'));
+    els.btnExportXlsx.addEventListener('click', () => exportRows('xlsx'));
+    els.btnSaveRecipe.addEventListener('click', onSaveRecipe);
+  }
+
+  function clampInt(value, min, max, fallback) {
+    const n = parseInt(value, 10);
+    if (Number.isNaN(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  async function onPickContainer() {
+    setPicking('container', els.btnPickContainer);
+    const res = await sendToTab({ type: MSG.START_PICK_CONTAINER });
+    clearPicking(els.btnPickContainer);
+    if (!res || res.cancelled) return;
+    state.recipe.list = {
+      itemSelector: res.itemSelector,
+      itemSelectorXPath: res.itemSelectorXPath,
+      selectorType: 'css',
+      matchCount: res.matchCount,
+    };
+    renderListSummary();
+    els.fieldsCard.style.display = '';
+    els.paginationCard.style.display = '';
+    els.runCard.style.display = '';
+  }
+
+  function renderListSummary() {
+    const l = state.recipe.list;
+    if (!l) {
+      els.listSummary.textContent = 'Nie wybrano jeszcze listy elementów do zebrania.';
+      return;
+    }
+    els.listSummary.innerHTML = `Znaleziono <strong>${l.matchCount}</strong> pasujących elementów. Selektor: <code>${escapeHtml(l.itemSelector)}</code>`;
+  }
+
+  // ---------- Krok 2: pola ----------
+
+  async function onPickField() {
+    if (!state.recipe.list) return;
+    setPicking('field', els.btnPickField);
+    const res = await sendToTab({ type: MSG.START_PICK_FIELD, list: state.recipe.list });
+    clearPicking(els.btnPickField);
+    if (!res || res.cancelled) return;
+    const suggestedName = 'pole' + (state.recipe.fields.length + 1);
+    state.recipe.fields.push({
+      id: Storage.genId(),
+      name: suggestedName,
+      selector: res.selector,
+      selectorXPath: res.selectorXPath,
+      selectorType: 'css',
+      attribute: 'text',
+      customAttribute: '',
+    });
+    renderFieldsList();
+    schedulePreview();
+  }
+
+  function renderFieldsList() {
+    els.fieldsList.innerHTML = '';
+    state.recipe.fields.forEach((field) => {
+      const li = document.createElement('li');
+      li.className = 'ion-field-row';
+      li.dataset.fieldId = field.id;
+      li.innerHTML = `
+        <input type="text" class="field-name" value="${escapeAttr(field.name)}" />
+        <select class="field-attr">
+          <option value="text">Tekst</option>
+          <option value="href">Link (href)</option>
+          <option value="src">Obraz (src)</option>
+          <option value="html">HTML</option>
+          <option value="custom">Atrybut…</option>
+        </select>
+        <input type="text" class="field-custom-attr" placeholder="np. data-id" style="display:none; width:70px;" />
+        <button class="ion-btn secondary field-toggle-xpath" type="button" title="Przełącz CSS/XPath">${field.selectorType.toUpperCase()}</button>
+        <button class="ion-btn danger field-remove" type="button">✕</button>
+      `;
+      li.querySelector('.field-attr').value = ['text', 'href', 'src', 'html'].includes(field.attribute) ? field.attribute : 'custom';
+      if (li.querySelector('.field-attr').value === 'custom') {
+        li.querySelector('.field-custom-attr').style.display = '';
+        li.querySelector('.field-custom-attr').value = field.attribute;
+      }
+      li.querySelector('.field-name').addEventListener('input', (e) => {
+        field.name = e.target.value;
+        schedulePreview();
+      });
+      li.querySelector('.field-attr').addEventListener('change', (e) => {
+        const v = e.target.value;
+        const customInput = li.querySelector('.field-custom-attr');
+        if (v === 'custom') {
+          customInput.style.display = '';
+          field.attribute = customInput.value || 'data-';
+        } else {
+          customInput.style.display = 'none';
+          field.attribute = v;
+        }
+        schedulePreview();
+      });
+      li.querySelector('.field-custom-attr').addEventListener('input', (e) => {
+        field.attribute = e.target.value;
+        schedulePreview();
+      });
+      li.querySelector('.field-toggle-xpath').addEventListener('click', (e) => {
+        field.selectorType = field.selectorType === 'css' ? 'xpath' : 'css';
+        e.target.textContent = field.selectorType.toUpperCase();
+        schedulePreview();
+      });
+      li.querySelector('.field-remove').addEventListener('click', () => {
+        state.recipe.fields = state.recipe.fields.filter((f) => f.id !== field.id);
+        renderFieldsList();
+        schedulePreview();
+      });
+      els.fieldsList.appendChild(li);
+    });
+  }
+
+  function fieldSelectorValue(field) {
+    return field.selectorType === 'xpath' ? field.selectorXPath : field.selector;
+  }
+
+  // ---------- Krok 3: paginacja ----------
+
+  async function onPickPagination() {
+    setPicking('pagination', els.btnPickPagination);
+    const res = await sendToTab({ type: MSG.START_PICK_PAGINATION });
+    clearPicking(els.btnPickPagination);
+    if (!res || res.cancelled) return;
+    state.recipe.pagination.selector = res.selector;
+    state.recipe.pagination.selectorXPath = res.selectorXPath;
+    state.recipe.pagination.selectorType = 'css';
+    els.paginationNextSummary.textContent = `Wybrano: „${res.preview}”`;
+  }
+
+  // ---------- Podgląd na żywo ----------
+
+  let previewTimer = null;
+  function schedulePreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(runPreview, 300);
+  }
+
+  async function runPreview() {
+    if (!state.recipe.list || !state.recipe.fields.length) return;
+    const recipeForPreview = buildRecipeForRun();
+    const res = await sendToTab({ type: MSG.PREVIEW_REQUEST, recipe: recipeForPreview });
+    if (res && res.rows) renderPreviewTable(res.rows);
+  }
+
+  function buildRecipeForRun() {
+    return {
+      id: state.recipe.id,
+      name: state.recipe.name,
+      list: state.recipe.list,
+      fields: state.recipe.fields.map((f) => ({
+        name: f.name,
+        selector: fieldSelectorValue(f),
+        selectorType: f.selectorType,
+        attribute: f.attribute,
+      })),
+      pagination: {
+        enabled: state.recipe.pagination.enabled,
+        mode: state.recipe.pagination.mode,
+        selector: state.recipe.pagination.mode === 'click-next'
+          ? (state.recipe.pagination.selectorType === 'xpath' ? state.recipe.pagination.selectorXPath : state.recipe.pagination.selector)
+          : null,
+        selectorType: state.recipe.pagination.selectorType,
+        maxPages: state.recipe.pagination.maxPages,
+        delayMs: state.recipe.pagination.delayMs,
+        stepTimeoutMs: state.recipe.pagination.stepTimeoutMs,
+      },
+      dedupe: state.recipe.dedupe,
+    };
+  }
+
+  function renderPreviewTable(rows) {
+    if (!rows.length) {
+      els.previewWrap.innerHTML = '<div class="ion-muted">Brak danych do podglądu.</div>';
+      return;
+    }
+    const cols = Object.keys(rows[0]);
+    const head = cols.map((c) => `<th>${escapeHtml(c)}</th>`).join('');
+    const body = rows
+      .map((row) => `<tr>${cols.map((c) => `<td title="${escapeAttr(String(row[c] ?? ''))}">${escapeHtml(String(row[c] ?? ''))}</td>`).join('')}</tr>`)
+      .join('');
+    els.previewWrap.innerHTML = `<table class="ion-preview-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  }
+
+  // ---------- Krok 4: uruchomienie, postęp, eksport ----------
+
+  function onExtractionMessage(message) {
+    if (!state.job || message.jobId !== state.job.jobId) return;
+    if (message.type === MSG.EXTRACTION_PROGRESS) {
+      state.job.pagesDone = message.pagesDone;
+      state.job.rowCount = message.rowCount;
+      renderRunStatus();
+    } else if (message.type === MSG.EXTRACTION_DONE) {
+      state.job.status = message.status;
+      state.job.rowCount = message.rowCount;
+      finishRun();
+    }
+  }
+  chrome.runtime.onMessage.addListener((message) => {
+    if (message && (message.type === MSG.EXTRACTION_PROGRESS || message.type === MSG.EXTRACTION_DONE)) {
+      onExtractionMessage(message);
+    }
+  });
+
+  async function onRun() {
+    if (!state.recipe.list || !state.recipe.fields.length) return;
+    const jobId = Storage.genId();
+    state.job = { jobId, status: 'running', rowCount: 0, pagesDone: 0 };
+    await Storage.setActiveJob(state.tab.id, jobId);
+    els.btnRun.style.display = 'none';
+    els.btnStop.style.display = '';
+    els.exportRow.style.display = 'none';
+    els.saveRecipeRow.style.display = 'none';
+    renderRunStatus();
+    await sendToTab({ type: MSG.RUN_EXTRACTION, recipe: buildRecipeForRun(), jobId });
+  }
+
+  function renderRunStatus() {
+    if (!state.job) return;
+    const labels = { running: 'Trwa scrapowanie…', done: 'Zakończono ✅', stopped: 'Zatrzymano ⏹', error: 'Błąd ⚠️' };
+    els.runStatus.textContent = `${labels[state.job.status] || ''} Zebrano ${state.job.rowCount || 0} rekordów (kroków: ${state.job.pagesDone || 0}).`;
+  }
+
+  async function onStop() {
+    if (!state.job) return;
+    await sendToTab({ type: MSG.STOP_EXTRACTION, jobId: state.job.jobId });
+  }
+
+  async function finishRun() {
+    els.btnRun.style.display = '';
+    els.btnStop.style.display = 'none';
+    renderRunStatus();
+    const snapshot = await Storage.getJob(state.job.jobId);
+    if (snapshot && snapshot.rows) {
+      state.job.rows = snapshot.rows;
+      renderPreviewTable(snapshot.rows.slice(0, 20));
+    }
+    if (state.job.rows && state.job.rows.length) {
+      els.exportRow.style.display = '';
+      els.saveRecipeRow.style.display = '';
+    }
+    await Storage.clearActiveJob(state.tab.id);
+  }
+
+  async function checkExistingJob() {
+    const jobId = await Storage.getActiveJobId(state.tab.id);
+    if (!jobId) return;
+    const snapshot = await Storage.getJob(jobId);
+    if (!snapshot) return;
+    state.job = { jobId, status: snapshot.status, rowCount: (snapshot.rows || []).length, pagesDone: snapshot.pagesDone, rows: snapshot.rows };
+    els.runCard.style.display = '';
+    if (snapshot.status === 'running') {
+      els.btnRun.style.display = 'none';
+      els.btnStop.style.display = '';
+    }
+    renderRunStatus();
+    if (snapshot.rows && snapshot.rows.length) {
+      renderPreviewTable(snapshot.rows.slice(0, 20));
+      if (snapshot.status !== 'running') {
+        els.exportRow.style.display = '';
+        els.saveRecipeRow.style.display = '';
+      }
+    }
+  }
+
+  function exportRows(format) {
+    if (!state.job || !state.job.rows || !state.job.rows.length) return;
+    const filename = state.recipe.name || state.hostname || 'ionscrape';
+    const cols = Object.keys(state.job.rows[0]);
+    if (format === 'csv') IonScrape.Export.exportCsv(state.job.rows, cols, filename);
+    else if (format === 'json') IonScrape.Export.exportJson(state.job.rows, filename);
+    else if (format === 'xlsx') IonScrape.Export.exportXlsx(state.job.rows, cols, filename);
+  }
+
+  async function onSaveRecipe() {
+    const name = els.recipeNameInput.value.trim();
+    if (!name) return;
+    state.recipe.name = name;
+    const toSave = buildRecipeForRun();
+    toSave.id = state.recipe.id;
+    await Storage.saveRecipe(state.hostname, toSave);
+    await loadRecipes();
+    els.recipeNameInput.value = '';
+  }
+
+  // ---------- Render pełnego stanu (np. po wczytaniu przepisu) ----------
+
+  function renderAll() {
+    renderListSummary();
+    els.fieldsCard.style.display = state.recipe.list ? '' : 'none';
+    els.paginationCard.style.display = state.recipe.list ? '' : 'none';
+    els.runCard.style.display = state.recipe.list ? '' : 'none';
+    renderFieldsList();
+    els.paginationEnabled.checked = !!state.recipe.pagination.enabled;
+    els.paginationOptions.style.display = state.recipe.pagination.enabled ? '' : 'none';
+    els.paginationMax.value = state.recipe.pagination.maxPages;
+    els.paginationDelay.value = state.recipe.pagination.delayMs;
+    document.querySelectorAll('input[name="pagination-mode"]').forEach((r) => {
+      r.checked = r.value === state.recipe.pagination.mode;
+    });
+    els.btnPickPagination.style.display = state.recipe.pagination.mode === 'click-next' ? '' : 'none';
+  }
+
+  // ---------- Utils ----------
+
+  function setPicking(mode, btn) {
+    state.picking = mode;
+    btn.textContent = 'Kliknij element na stronie… (Esc = anuluj)';
+    btn.disabled = true;
+  }
+  function clearPicking(btn) {
+    state.picking = null;
+    btn.disabled = false;
+    btn.textContent = btn === els.btnPickContainer ? '🖱️ Wskaż listę na stronie'
+      : btn === els.btnPickField ? '➕ Dodaj pole'
+      : '🖱️ Wskaż przycisk „Następna”';
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function escapeAttr(str) {
+    return escapeHtml(str);
+  }
+})();

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IonScrape — Ustawienia</title>
+  <link rel="icon" type="image/png" href="../icons/icon32.png" />
+  <link rel="stylesheet" href="../shared/layout.css" />
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <template id="app-template">
+    <div class="ion-card">
+      <div class="ion-section-title">Zatwierdzone domeny (whitelist)</div>
+      <p class="ion-muted" style="margin-top:-4px;">
+        IonScrape nigdy nie ma domyślnego dostępu do żadnej strony. Poniższa lista pokazuje domeny,
+        którym sam(a) przyznałeś/aś dostęp — możesz go w każdej chwili cofnąć.
+      </p>
+      <div id="domains-list"></div>
+      <div class="ion-add-domain-row">
+        <input type="text" id="new-domain-input" placeholder="np. example.com" />
+        <button id="btn-add-domain" class="ion-btn" type="button">Poproś o dostęp</button>
+      </div>
+    </div>
+
+    <div class="ion-card">
+      <div class="ion-section-title">Zapisane przepisy (recipes)</div>
+      <div id="recipes-list"></div>
+    </div>
+
+    <div class="ion-card ion-bio-card">
+      <img src="../assets/michael_small.webp" alt="Michael Slawinski" />
+      <div>
+        <h3>Cześć, jestem Michał! ❤️</h3>
+        <p>Tworzę narzędzia AI oraz automatyzacje wspierające SEO i pracę z danymi.</p>
+        <p>Jeśli IonScrape zaoszczędził Ci czas, postaw mi wirtualną kawę:</p>
+        <a class="ion-btn" href="https://buymeacoffee.com/m.slawinski" target="_blank" rel="noopener noreferrer">Postaw kawę ☕</a>
+      </div>
+    </div>
+  </template>
+
+  <script src="../shared/messaging.js"></script>
+  <script src="../shared/permissions.js"></script>
+  <script src="../shared/storage.js"></script>
+  <script src="../shared/layout.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

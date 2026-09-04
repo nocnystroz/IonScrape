@@ -1,0 +1,7 @@
+# Materiały referencyjne (inny projekt, ze swoim repo) — nie wchodzą w skład wtyczki
+/temp/
+
+# System / edytor
+.DS_Store
+Thumbs.db
+*.log

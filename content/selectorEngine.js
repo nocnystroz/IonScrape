@@ -1,0 +1,119 @@
+/*
+ * IonScrape — generator selektorów CSS/XPath dla wybranych elementów DOM.
+ * Kolejność prób dla CSS: #id (jeśli unikalny) -> stabilna kombinacja klas
+ * -> ścieżka nth-of-type, z wczesnym wyjściem gdy prefiks jest już unikalny.
+ */
+(function (global) {
+  global.IonScrape = global.IonScrape || {};
+
+  function isUnique(selector, root) {
+    try {
+      return (root || document).querySelectorAll(selector).length === 1;
+    } catch {
+      return false;
+    }
+  }
+
+  // Odrzuca klasy generowane (hashowe / CSS-in-JS), np. "sc-a1b2c3", "css-9x8k2".
+  function isStableClassName(cls) {
+    if (!cls || cls.length <= 1) return false;
+    const looksHashed = /\d/.test(cls) && /[a-z]/i.test(cls) && /^[a-z0-9_-]{6,}$/i.test(cls);
+    const looksUtility = /^(col|row|mt|mb|pt|pb|p|m|w|h)-\d/.test(cls);
+    if (looksHashed && !looksUtility) return false;
+    return true;
+  }
+
+  function buildClassSelector(node) {
+    const stable = [...(node.classList || [])].filter(isStableClassName);
+    if (!stable.length) return null;
+    return node.tagName.toLowerCase() + stable.map((c) => `.${CSS.escape(c)}`).join('');
+  }
+
+  function getCssSelector(el, root) {
+    if (el.id && isUnique(`#${CSS.escape(el.id)}`, root)) {
+      return `#${CSS.escape(el.id)}`;
+    }
+    const path = [];
+    let node = el;
+    const stopAt = root && root !== document ? root : document.documentElement;
+
+    while (node && node !== stopAt && node.parentElement) {
+      const classSel = buildClassSelector(node);
+      if (classSel) {
+        const candidate = [classSel, ...path].join(' > ');
+        if (isUnique(candidate, root)) return candidate;
+      }
+      let tag = node.tagName.toLowerCase();
+      const parent = node.parentElement;
+      if (parent) {
+        const sameTag = [...parent.children].filter((c) => c.tagName === node.tagName);
+        if (sameTag.length > 1) {
+          tag += `:nth-of-type(${sameTag.indexOf(node) + 1})`;
+        }
+      }
+      path.unshift(tag);
+      const joined = path.join(' > ');
+      if (isUnique(joined, root)) return joined;
+      node = parent;
+    }
+    return path.join(' > ');
+  }
+
+  // Selektor CSS relatywny do kontenera (dla pól wewnątrz elementów listy) —
+  // działa jako container.querySelector(selector).
+  function getScopedCssSelector(container, el) {
+    if (el === container) return ':scope';
+    return getCssSelector(el, container);
+  }
+
+  function getXPath(el, root) {
+    if (el.id && !root) return `//*[@id="${el.id}"]`;
+    const parts = [];
+    let node = el;
+    const stopAt = root && root !== document ? root : document;
+    while (node && node.nodeType === 1 && node !== stopAt) {
+      let i = 1;
+      let sib = node.previousElementSibling;
+      while (sib) {
+        if (sib.nodeName === node.nodeName) i++;
+        sib = sib.previousElementSibling;
+      }
+      parts.unshift(`${node.nodeName.toLowerCase()}[${i}]`);
+      node = node.parentElement;
+    }
+    return (root && root !== document ? './' : '/') + parts.join('/');
+  }
+
+  function getScopedXPath(container, el) {
+    if (el === container) return '.';
+    return getXPath(el, container);
+  }
+
+  function resolveXPath(expression, contextNode) {
+    const result = document.evaluate(
+      expression,
+      contextNode || document,
+      null,
+      XPathResult.FIRST_ORDERED_NODE_TYPE,
+      null
+    );
+    return result.singleNodeValue;
+  }
+
+  function extractValue(el, attribute) {
+    if (!el) return null;
+    if (!attribute || attribute === 'text') return el.textContent.trim();
+    if (attribute === 'html') return el.innerHTML;
+    return el.getAttribute(attribute);
+  }
+
+  global.IonScrape.Selector = {
+    getCssSelector,
+    getScopedCssSelector,
+    getXPath,
+    getScopedXPath,
+    resolveXPath,
+    extractValue,
+    isUnique,
+  };
+})(window);

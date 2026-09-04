@@ -1,0 +1,18 @@
+/* IonScrape — style overlaya trybu selekcji, wstrzykiwane przez chrome.scripting.insertCSS */
+
+#ionscrape-highlight-box {
+  position: fixed;
+  z-index: 2147483647;
+  pointer-events: none;
+  background: rgba(15, 110, 92, 0.18);
+  outline: 2px solid #0f6e5c;
+  outline-offset: -1px;
+  border-radius: 2px;
+  display: none;
+  transition: top 0.03s linear, left 0.03s linear, width 0.03s linear, height 0.03s linear;
+}
+
+body.ionscrape-picking,
+body.ionscrape-picking * {
+  cursor: crosshair !important;
+}

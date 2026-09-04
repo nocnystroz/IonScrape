@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IonScrape</title>
+  <link rel="icon" type="image/png" href="../icons/icon32.png" />
+  <link rel="stylesheet" href="../shared/layout.css" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <template id="app-template">
+    <div id="domain-banner"></div>
+    <div id="recipe-bar"></div>
+
+    <div class="ion-card" id="list-card">
+      <div class="ion-card-header"><strong>1. Kontener listy</strong></div>
+      <div id="list-summary" class="ion-muted">Nie wybrano jeszcze listy elementów do zebrania.</div>
+      <button id="btn-pick-container" class="ion-btn secondary" type="button">🖱️ Wskaż listę na stronie</button>
+    </div>
+
+    <div class="ion-card" id="fields-card" style="display:none;">
+      <div class="ion-card-header"><strong>2. Pola do zebrania</strong></div>
+      <ul id="fields-list"></ul>
+      <button id="btn-pick-field" class="ion-btn secondary" type="button">➕ Dodaj pole</button>
+    </div>
+
+    <div class="ion-card" id="pagination-card" style="display:none;">
+      <div class="ion-card-header"><strong>3. Paginacja (opcjonalnie)</strong></div>
+      <label><input type="checkbox" id="pagination-enabled" /> Automatycznie pobieraj kolejne strony</label>
+      <div id="pagination-options" style="display:none; margin-top:8px;">
+        <div class="ion-field-row">
+          <label><input type="radio" name="pagination-mode" value="click-next" checked /> Klikaj „Następna”</label>
+          <label><input type="radio" name="pagination-mode" value="infinite-scroll" /> Infinite scroll</label>
+        </div>
+        <div class="ion-field-row" id="pagination-next-row">
+          <button id="btn-pick-pagination" class="ion-btn secondary" type="button">🖱️ Wskaż przycisk „Następna”</button>
+          <span id="pagination-next-summary" class="ion-muted"></span>
+        </div>
+        <div class="ion-field-row">
+          <label>Maks. stron <input type="number" id="pagination-max" min="1" max="300" value="20" style="width:56px;" /></label>
+          <label>Opóźnienie (ms) <input type="number" id="pagination-delay" min="0" max="10000" step="100" value="800" style="width:70px;" /></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="ion-card" id="run-card" style="display:none;">
+      <div class="ion-card-header"><strong>4. Uruchomienie i eksport</strong></div>
+      <div class="ion-run-row">
+        <button id="btn-run" class="ion-btn" type="button">▶️ Rozpocznij scrapowanie</button>
+        <button id="btn-stop" class="ion-btn danger" type="button" style="display:none;">⏹ Zatrzymaj</button>
+      </div>
+      <div id="run-status" class="ion-muted"></div>
+      <div id="preview-table-wrap"></div>
+      <div class="ion-export-row" id="export-row" style="display:none;">
+        <button class="ion-btn secondary" id="btn-export-csv" type="button">Eksportuj CSV</button>
+        <button class="ion-btn secondary" id="btn-export-json" type="button">JSON</button>
+        <button class="ion-btn secondary" id="btn-export-xlsx" type="button">XLSX</button>
+      </div>
+      <div class="ion-save-recipe-row" id="save-recipe-row" style="display:none;">
+        <input type="text" id="recipe-name-input" placeholder="Nazwa przepisu (np. Listing produktów)" />
+        <button class="ion-btn secondary" id="btn-save-recipe" type="button">💾 Zapisz przepis</button>
+      </div>
+    </div>
+  </template>
+
+  <script src="../shared/messaging.js"></script>
+  <script src="../shared/permissions.js"></script>
+  <script src="../shared/storage.js"></script>
+  <script src="../shared/layout.js"></script>
+  <script src="../shared/export/download.js"></script>
+  <script src="../shared/export/csv.js"></script>
+  <script src="../shared/export/json.js"></script>
+  <script src="../lib/xlsx.full.min.js"></script>
+  <script src="../shared/export/xlsx.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

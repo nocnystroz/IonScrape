@@ -1,0 +1,61 @@
+/* IonScrape — style strony ustawień (poza wspólnym layout.css) */
+
+.ion-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0 0 10px;
+}
+
+.ion-domain-row,
+.ion-recipe-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ion-border);
+  font-size: 12.5px;
+}
+.ion-domain-row:last-child,
+.ion-recipe-row:last-child {
+  border-bottom: none;
+}
+
+.ion-badge {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  margin-left: 8px;
+}
+.ion-badge.active { background: #eaf7f0; color: #1a7d46; }
+.ion-badge.inactive { background: #f4f4f4; color: #888; }
+
+.ion-add-domain-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ion-add-domain-row input[type='text'] {
+  flex: 1;
+  border: 1px solid var(--ion-border);
+  border-radius: 6px;
+  padding: 7px 9px;
+  font-size: 12.5px;
+}
+
+.ion-empty-state {
+  color: var(--ion-text-muted);
+  font-size: 12.5px;
+  padding: 6px 0;
+}
+
+.ion-recipe-domain-group {
+  margin-bottom: 10px;
+}
+.ion-recipe-domain-group h4 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--ion-text-muted);
+}
