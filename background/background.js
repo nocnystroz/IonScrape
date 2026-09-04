@@ -9,11 +9,9 @@
  *     utracie fokusu, co zrywało tryb zaznaczania elementów w trakcie
  *     klikania na stronie) — jest osobnym oknem, znika dopiero gdy
  *     użytkownik sam je zamknie;
- * (2) menu kontekstowe na stronie (PPM na elemencie) jako skrót do
- *     wskazywania kontenera/pola/paginacji bez klikania w oknie narzędzia;
- * (3) proaktywne wstrzykiwanie content scriptu na już zatwierdzonych
+ * (2) proaktywne wstrzykiwanie content scriptu na już zatwierdzonych
  *     domenach, gdy strona się przeładuje;
- * (4) synchronizacja whitelisty w chrome.storage.local z rzeczywistymi
+ * (3) synchronizacja whitelisty w chrome.storage.local z rzeczywistymi
  *     uprawnieniami Chrome (np. gdy użytkownik cofnie dostęp w
  *     chrome://extensions zamiast w Ustawieniach IonScrape).
  * Nigdy nie łączy się z żadnym serwerem.
@@ -126,64 +124,4 @@ chrome.windows.onRemoved.addListener(async (closedId) => {
 
 chrome.action.onClicked.addListener((tab) => {
   openOrFocusToolWindow(tab.id);
-});
-
-// ---------------- Menu kontekstowe (PPM na elemencie strony) ----------------
-
-chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: 'ionscrape-root', title: 'IonScrape', contexts: ['all'] });
-    chrome.contextMenus.create({
-      id: 'ionscrape-pick-container',
-      parentId: 'ionscrape-root',
-      title: 'Ustaw jako kontener listy',
-      contexts: ['all'],
-    });
-    chrome.contextMenus.create({
-      id: 'ionscrape-pick-field',
-      parentId: 'ionscrape-root',
-      title: 'Dodaj jako pole',
-      contexts: ['all'],
-    });
-    chrome.contextMenus.create({
-      id: 'ionscrape-pick-pagination',
-      parentId: 'ionscrape-root',
-      title: 'Ustaw jako przycisk „Następna”',
-      contexts: ['all'],
-    });
-  });
-});
-
-const CONTEXT_KIND_BY_MENU_ID = {
-  'ionscrape-pick-container': 'container',
-  'ionscrape-pick-field': 'field',
-  'ionscrape-pick-pagination': 'pagination',
-};
-
-chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  const kind = CONTEXT_KIND_BY_MENU_ID[info.menuItemId];
-  if (!kind || !tab || !tab.url) return;
-
-  const origin = IonScrape.Permissions.originFromUrl(tab.url);
-  if (!origin) return;
-  const approved = await IonScrape.Permissions.contains([origin]);
-  if (!approved) {
-    // Brak zgody na domenę — otwórz/fokusuj okno narzędzia, żeby użytkownik
-    // mógł kliknąć "Zezwól"; nie próbujemy nic wstrzykiwać bez zgody.
-    openOrFocusToolWindow(tab.id);
-    return;
-  }
-
-  await injectIfApproved(tab.id, tab.url);
-
-  const draft = await IonScrape.Storage.getDraft(tab.id);
-  const list = kind === 'field' && draft ? draft.list : null;
-
-  const response = await new Promise((resolve) => {
-    IonScrape.sendToTab(tab.id, { type: MSG.APPLY_CONTEXT_PICK, kind, list }, (res) => resolve(res));
-  });
-  if (!response || response.error) return;
-
-  await IonScrape.Storage.setContextPick(tab.id, response);
-  await openOrFocusToolWindow(tab.id);
 });

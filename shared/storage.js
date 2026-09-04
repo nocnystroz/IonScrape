@@ -161,32 +161,6 @@
     await chrome.storage.session.remove([draftKey(tabId)]);
   }
 
-  // ---- Wynik akcji z menu kontekstowego strony (PPM na elemencie), per karta ----
-  // Most między background.js (obsługa chrome.contextMenus) a oknem narzędzia,
-  // odporny na race'y: okno narzędzia sprawdza tę wartość zarówno przy starcie,
-  // jak i reaguje na live zmiany przez chrome.storage.onChanged.
-
-  function ctxPickKey(tabId) {
-    return 'ionscrape_ctx_pick_' + tabId;
-  }
-
-  async function setContextPick(tabId, data) {
-    if (!chrome.storage.session) return;
-    await chrome.storage.session.set({ [ctxPickKey(tabId)]: { ...data, ts: Date.now() } });
-  }
-
-  async function getContextPick(tabId) {
-    if (!chrome.storage.session) return null;
-    return new Promise((resolve) => {
-      chrome.storage.session.get([ctxPickKey(tabId)], (res) => resolve(res[ctxPickKey(tabId)] || null));
-    });
-  }
-
-  async function clearContextPick(tabId) {
-    if (!chrome.storage.session) return;
-    await chrome.storage.session.remove([ctxPickKey(tabId)]);
-  }
-
   global.IonScrape.Storage = {
     KEYS,
     getDomains,
@@ -208,9 +182,5 @@
     getDraft,
     saveDraft,
     clearDraft,
-    ctxPickKey,
-    setContextPick,
-    getContextPick,
-    clearContextPick,
   };
 })(typeof window !== 'undefined' ? window : self);

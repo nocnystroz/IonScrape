@@ -23,7 +23,6 @@
     STOP_EXTRACTION: 'ionscrape/stop-extraction',
     GET_ACTIVE_JOB: 'ionscrape/get-active-job',
     REMOVE_FIELD: 'ionscrape/remove-field',
-    APPLY_CONTEXT_PICK: 'ionscrape/apply-context-pick',
     SET_TARGET_TAB: 'ionscrape/set-target-tab',
     COUNT_MATCHES: 'ionscrape/count-matches',
     VERIFY_FIELD: 'ionscrape/verify-field',

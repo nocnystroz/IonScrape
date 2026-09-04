@@ -121,7 +121,6 @@
     }
 
     await checkExistingJob();
-    await checkPendingContextPick();
   }
 
   function renderClosedTab() {
@@ -464,7 +463,7 @@
       selectorType: 'css',
       attribute: 'text',
       customAttribute: '',
-      snippetHtml: res.fieldSnippetHtml || res.snippetHtml || '',
+      snippetHtml: res.snippetHtml || '',
       verifiedUpTo: 1,
       verifyStatus: null,
       verifyWarning: null,
@@ -665,28 +664,6 @@
     els.paginationSelectorInput.value = paginationSelectorValue();
     els.btnPaginationToggleXpath.textContent = p.selectorType.toUpperCase();
     renderSnippet(els.paginationSnippetDetails, els.paginationSnippetCode, p.snippetHtml);
-  }
-
-  // ---------- Wyniki z menu kontekstowego strony (PPM na elemencie) ----------
-
-  async function checkPendingContextPick() {
-    const pending = await Storage.getContextPick(state.tab.id);
-    if (!pending) return;
-    applyContextPickResult(pending);
-    await Storage.clearContextPick(state.tab.id);
-  }
-
-  function applyContextPickResult(res) {
-    if (res.kind === 'container') {
-      applyContainerResult(res);
-    } else if (res.kind === 'pagination') {
-      applyPaginationResult(res);
-    } else if (res.kind === 'field') {
-      applyFieldResult(res);
-    } else if (res.kind === 'field-and-container') {
-      applyContainerResult(res);
-      applyFieldResult(res);
-    }
   }
 
   // ---------- Podgląd na żywo ----------

@@ -26,17 +26,6 @@
   let currentJob = null; // { jobId, status: 'running'|'done'|'stopped', rows, pagesDone }
   let stopRequested = false;
 
-  // Zapamiętujemy ostatni element kliknięty PPM, żeby menu kontekstowe
-  // ("IonScrape: ustaw jako...") mogło go użyć bez trybu overlay/klik LPM.
-  let lastContextMenuTarget = null;
-  document.addEventListener(
-    'contextmenu',
-    (e) => {
-      lastContextMenuTarget = e.target;
-    },
-    true
-  );
-
   function findSampleItem(listConfig) {
     const rows = Extractor.resolveList({ list: listConfig, fields: [] });
     return rows[0] || null;
@@ -218,85 +207,6 @@
     return true;
   }
 
-  // Odpowiednik handlePick* (kontener/pole/paginacja), ale bez overlaya —
-  // używa elementu ostatnio klikniętego PPM (menu kontekstowe strony).
-  function handleApplyContextPick(message, sendResponse) {
-    const el = lastContextMenuTarget;
-    if (!el || !document.contains(el)) {
-      sendResponse({ error: 'no-target' });
-      return;
-    }
-
-    if (message.kind === 'container') {
-      const { itemEl, matches } = ListDetector.inferContainer(el);
-      const { itemSelector, matchCount } = resolveContainerSelector(itemEl, matches);
-      sendResponse({
-        kind: 'container',
-        itemSelector,
-        itemSelectorXPath: Selector.getXPath(itemEl),
-        matchCount,
-        snippetHtml: Selector.buildHighlightedSnippet(itemEl),
-      });
-      return;
-    }
-
-    if (message.kind === 'pagination') {
-      sendResponse({
-        kind: 'pagination',
-        selector: Selector.getCssSelector(el),
-        selectorXPath: Selector.getXPath(el),
-        preview: (el.textContent || '').trim().slice(0, 40),
-        snippetHtml: Selector.buildHighlightedSnippet(el),
-      });
-      return;
-    }
-
-    if (message.kind === 'field') {
-      const list = message.list;
-      let containerEl = null;
-      if (list && list.itemSelector && list.selectorType !== 'xpath') {
-        try {
-          containerEl = el.closest(list.itemSelector);
-        } catch {
-          containerEl = null;
-        }
-      }
-      if (!containerEl && list && list.itemSelector) {
-        containerEl = findSampleItem(list);
-      }
-
-      if (containerEl) {
-        sendResponse({
-          kind: 'field',
-          selector: Selector.getScopedCssSelector(containerEl, el),
-          selectorXPath: Selector.getScopedXPath(containerEl, el),
-          previewValue: Selector.extractValue(el, 'text'),
-          snippetHtml: Selector.buildHighlightedSnippet(el),
-        });
-        return;
-      }
-
-      // Brak istniejącego kontenera listy w szkicu — bootstrapujemy go z
-      // tego samego elementu, tak jak przy kliknięciu "Wskaż listę".
-      const { itemEl, matches } = ListDetector.inferContainer(el);
-      const resolved = resolveContainerSelector(itemEl, matches);
-      sendResponse({
-        kind: 'field-and-container',
-        itemSelector: resolved.itemSelector,
-        itemSelectorXPath: Selector.getXPath(itemEl),
-        matchCount: resolved.matchCount,
-        snippetHtml: Selector.buildHighlightedSnippet(itemEl),
-        selector: Selector.getScopedCssSelector(itemEl, el),
-        selectorXPath: Selector.getScopedXPath(itemEl, el),
-        previewValue: Selector.extractValue(el, 'text'),
-        fieldSnippetHtml: Selector.buildHighlightedSnippet(el),
-      });
-      return;
-    }
-
-    sendResponse({ error: 'unknown-kind' });
-  }
-
   // Przelicza liczbę dopasowań dla ręcznie poprawionego selektora kontenera
   // listy (np. gdy użytkownik edytuje selektor bo strona jest dynamiczna).
   function handleCountMatches(message, sendResponse) {
@@ -398,9 +308,6 @@
         return false;
       case MSG.GET_ACTIVE_JOB:
         sendResponse({ job: currentJob });
-        return false;
-      case MSG.APPLY_CONTEXT_PICK:
-        handleApplyContextPick(message, sendResponse);
         return false;
       case MSG.COUNT_MATCHES:
         handleCountMatches(message, sendResponse);

@@ -16,7 +16,7 @@ Wizualna, w **100% lokalna** wtyczka Chrome (Manifest V3) do scrapowania danych 
 - Ekstrakcja tekstu, `href`, `src`, `innerHTML` lub dowolnego atrybutu `data-*`.
 - Generator selektorów **CSS i XPath** — pole można przełączyć na XPath, gdy struktura strony jest niestabilna.
 - **Automatyczna paginacja**: klikanie przycisku „Następna” lub tryb **infinite scroll**, z limitami bezpieczeństwa i deduplikacją wierszy.
-- **Trwałe okno narzędzia** (nie znika, gdy klikniesz na stronie) + **menu kontekstowe** (PPM na elemencie strony) jako skrót do wskazywania kontenera/pola/paginacji bez klikania w oknie.
+- **Trwałe okno narzędzia** (nie znika, gdy klikniesz na stronie) — dzięki temu można spokojnie klikać elementy na stronie podczas wskazywania kontenera/pól/paginacji.
 - **Zapisywane przepisy (recipes)** per domena — wczytujesz raz skonfigurowany zestaw selektorów bez ponownej selekcji.
 - Eksport lokalny do **CSV, JSON i XLSX** (biblioteka SheetJS zwendorowana w `/lib`, bez CDN).
 - Layout z możliwością powiększenia do pełnej karty przeglądarki (przycisk ⤢) i stopką z kontaktem autora.
@@ -32,9 +32,9 @@ Wizualna, w **100% lokalna** wtyczka Chrome (Manifest V3) do scrapowania danych 
 
 1. Wejdź na stronę, z której chcesz zebrać dane, i kliknij ikonę IonScrape — otworzy się **osobne okno narzędzia** (nie anchorowany popup, więc nie zniknie, gdy klikniesz na stronie).
 2. Jeśli domena nie jest jeszcze zatwierdzona, kliknij **„Zezwól”** — Chrome pokaże natywne okno zgody.
-3. Kliknij **„Wskaż listę na stronie”**, przełącz się na kartę ze stroną i zaznacz jeden z powtarzalnych elementów (np. kartę produktu, wiersz tabeli). Alternatywnie: kliknij PPM na elemencie i wybierz **„IonScrape → Ustaw jako kontener listy”**.
-4. Kliknij **„Dodaj pole”** dla każdej wartości, którą chcesz wyciągnąć (nazwa, cena, link, obrazek…) — nazwij pole i wybierz atrybut do ekstrakcji. Alternatywnie: PPM na wartości → **„Dodaj jako pole”**.
-5. (Opcjonalnie) Włącz automatyczną paginację — wskaż przycisk „Następna” (przyciskiem w oknie lub PPM → **„Ustaw jako przycisk «Następna»”**) lub wybierz tryb infinite scroll, ustaw limit stron.
+3. Kliknij **„Wskaż listę na stronie”**, przełącz się na kartę ze stroną i zaznacz jeden z powtarzalnych elementów (np. kartę produktu, wiersz tabeli).
+4. Kliknij **„Dodaj pole”** dla każdej wartości, którą chcesz wyciągnąć (nazwa, cena, link, obrazek…) — nazwij pole i wybierz atrybut do ekstrakcji. Selektor każdego pola możesz też poprawić ręcznie (np. gdy strona jest dynamiczna) i zweryfikować na kolejnym elemencie listy.
+5. (Opcjonalnie) Włącz automatyczną paginację — wskaż przycisk „Następna” lub wybierz tryb infinite scroll, ustaw limit stron i odstępy czasowe.
 6. Kliknij **„Rozpocznij scrapowanie”** — podgląd wyników pojawi się na żywo. Zadanie działa niezależnie od okna narzędzia, więc możesz je zamknąć bez przerywania paginacji.
 7. Wyeksportuj dane do CSV/JSON/XLSX i/lub zapisz konfigurację jako przepis do ponownego użycia na tej domenie.
 
