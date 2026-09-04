@@ -12,6 +12,20 @@
   transition: top 0.03s linear, left 0.03s linear, width 0.03s linear, height 0.03s linear;
 }
 
+/* Trwałe obramowanie (nie tylko na hover) pokazujące CAŁY dozwolony obszar
+   klikania w trybie wyboru pola (patrz overlay.js) — bez niego, gdy myszka
+   jest poza pierwszym elementem listy, podświetlenie po prostu znika bez
+   żadnej wskazówki, co wygląda jak awaria. */
+#ionscrape-scope-box {
+  position: fixed;
+  z-index: 2147483646;
+  pointer-events: none;
+  outline: 2px dashed #f0913d;
+  outline-offset: 2px;
+  border-radius: 2px;
+  display: none;
+}
+
 body.ionscrape-picking,
 body.ionscrape-picking * {
   cursor: crosshair !important;
