@@ -42,6 +42,24 @@
     return rows[0] || null;
   }
 
+  // Liczy selektor kontenera i WALIDUJE, że faktycznie pasuje do całej
+  // wykrytej listy (matches.length), a nie tylko do klikniętego elementu —
+  // to jest zabezpieczenie przed sytuacją, gdzie strona nadaje unikalne id
+  // każdej instancji i naiwny selektor złapałby tylko jeden element (patrz
+  // komentarz w selectorEngine.js przy getCssSelector). Zwraca faktyczną,
+  // zweryfikowaną liczbę dopasowań, nie ślepo matches.length.
+  function resolveContainerSelector(itemEl, matches) {
+    let itemSelector = Selector.getCssSelector(itemEl);
+    itemSelector = Selector.ensureRepeatableSelector(itemSelector, itemEl, matches.length);
+    let matchCount;
+    try {
+      matchCount = document.querySelectorAll(itemSelector).length;
+    } catch {
+      matchCount = matches.length;
+    }
+    return { itemSelector, matchCount };
+  }
+
   function handlePickContainer(sendResponse) {
     Overlay.start('container', {}, (el, mode, cancelled) => {
       Overlay.stop();
@@ -50,12 +68,12 @@
         return;
       }
       const { itemEl, matches } = ListDetector.inferContainer(el);
-      const itemSelector = Selector.getCssSelector(itemEl);
+      const { itemSelector, matchCount } = resolveContainerSelector(itemEl, matches);
       const itemSelectorXPath = Selector.getXPath(itemEl);
       sendResponse({
         itemSelector,
         itemSelectorXPath,
-        matchCount: matches.length,
+        matchCount,
         snippetHtml: Selector.buildHighlightedSnippet(itemEl),
       });
     });
@@ -119,11 +137,12 @@
 
     if (message.kind === 'container') {
       const { itemEl, matches } = ListDetector.inferContainer(el);
+      const { itemSelector, matchCount } = resolveContainerSelector(itemEl, matches);
       sendResponse({
         kind: 'container',
-        itemSelector: Selector.getCssSelector(itemEl),
+        itemSelector,
         itemSelectorXPath: Selector.getXPath(itemEl),
-        matchCount: matches.length,
+        matchCount,
         snippetHtml: Selector.buildHighlightedSnippet(itemEl),
       });
       return;
@@ -168,11 +187,12 @@
       // Brak istniejącego kontenera listy w szkicu — bootstrapujemy go z
       // tego samego elementu, tak jak przy kliknięciu "Wskaż listę".
       const { itemEl, matches } = ListDetector.inferContainer(el);
+      const resolved = resolveContainerSelector(itemEl, matches);
       sendResponse({
         kind: 'field-and-container',
-        itemSelector: Selector.getCssSelector(itemEl),
+        itemSelector: resolved.itemSelector,
         itemSelectorXPath: Selector.getXPath(itemEl),
-        matchCount: matches.length,
+        matchCount: resolved.matchCount,
         snippetHtml: Selector.buildHighlightedSnippet(itemEl),
         selector: Selector.getScopedCssSelector(itemEl, el),
         selectorXPath: Selector.getScopedXPath(itemEl, el),
@@ -212,6 +232,10 @@
     sendResponse({ started: true, jobId });
 
     let lastSaveAt = 0;
+    // Zwraca Promise — kluczowe dla ostatniego zapisu przed EXTRACTION_DONE
+    // (patrz niżej): bez await'owania go popup mógł odpytać storage o wynik
+    // ZANIM zapis faktycznie się zakończył, i po kliknięciu "Zatrzymaj"
+    // dostawał pustą/nieaktualną migawkę zamiast zebranych danych.
     const saveSnapshot = (status) => {
       const snapshot = {
         tabId: null,
@@ -221,7 +245,7 @@
         rows: currentJob.rows,
         startedAt: currentJob.startedAt,
       };
-      IonScrape.Storage.saveJobSnapshot(jobId, snapshot);
+      return IonScrape.Storage.saveJobSnapshot(jobId, snapshot);
     };
     currentJob.startedAt = Date.now();
 
@@ -247,7 +271,7 @@
       currentJob.status = 'error';
       currentJob.error = String(err);
     }
-    saveSnapshot(currentJob.status);
+    await saveSnapshot(currentJob.status);
     chrome.runtime.sendMessage(
       { type: MSG.EXTRACTION_DONE, jobId, rowCount: currentJob.rows.length, status: currentJob.status },
       () => void chrome.runtime.lastError

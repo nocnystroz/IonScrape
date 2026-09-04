@@ -30,7 +30,13 @@
   }
 
   function getCssSelector(el, root) {
-    if (el.id && isUnique(`#${CSS.escape(el.id)}`, root)) {
+    // Skrót przez #id TYLKO dla selektorów niescope'owanych (pojedynczy,
+    // "globalny" element, np. przycisk paginacji). Wewnątrz kontenera listy
+    // (root podany) strony bardzo często nadają unikalne id KAŻDEJ instancji
+    // (np. id="product-1234"), więc użycie id złapałoby tylko JEDEN element
+    // zamiast generalizować na całą listę — dlatego tu je pomijamy (tak samo
+    // jak od zawsze robi to getXPath poniżej).
+    if (!root && el.id && isUnique(`#${CSS.escape(el.id)}`)) {
       return `#${CSS.escape(el.id)}`;
     }
     const path = [];
@@ -57,6 +63,40 @@
       node = parent;
     }
     return path.join(' > ');
+  }
+
+  // Buduje selektor kontenera listy, który MUSI pasować dokładnie do
+  // `expectedCount` elementów (czyli do całej wykrytej listy, nie tylko do
+  // klikniętego elementu). Używane jako walidacja/fallback po getCssSelector,
+  // na wypadek gdyby ten złapał się na id unikalne per-instancja i dopasował
+  // tylko jeden element. Próbuje malejących podzbiorów stabilnych klas,
+  // zaczynając od wszystkich (najbardziej precyzyjnie) w dół do samego tagu.
+  function buildRepeatableSelector(el, expectedCount) {
+    const tag = el.tagName.toLowerCase();
+    const stable = [...(el.classList || [])].filter(isStableClassName);
+    for (let n = stable.length; n >= 0; n--) {
+      const sel = tag + stable.slice(0, n).map((c) => `.${CSS.escape(c)}`).join('');
+      try {
+        if (document.querySelectorAll(sel).length === expectedCount) return sel;
+      } catch {
+        /* ignoruj i próbuj krótszy wariant */
+      }
+    }
+    return tag;
+  }
+
+  // Jeśli selektor policzony normalnie nie pasuje do całej wykrytej listy
+  // (typowo: złapał się na id unikalne per-instancja), podmienia go na
+  // wariant zweryfikowany przez buildRepeatableSelector.
+  function ensureRepeatableSelector(selector, el, expectedCount) {
+    let count;
+    try {
+      count = document.querySelectorAll(selector).length;
+    } catch {
+      count = 0;
+    }
+    if (count === expectedCount) return selector;
+    return buildRepeatableSelector(el, expectedCount);
   }
 
   // Selektor CSS relatywny do kontenera (dla pól wewnątrz elementów listy) —
@@ -153,6 +193,8 @@
     resolveXPath,
     extractValue,
     buildHighlightedSnippet,
+    buildRepeatableSelector,
+    ensureRepeatableSelector,
     isUnique,
   };
 })(window);
