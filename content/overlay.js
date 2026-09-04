@@ -9,7 +9,8 @@
   let scopeBox = null;
   let active = false;
   let currentMode = null; // 'container' | 'field' | 'pagination'
-  let scopeEl = null; // ograniczenie trafień do wnętrza tego elementu (tryb 'field')
+  let scopeEl = null; // ograniczenie do JEDNEGO, konkretnego węzła (np. weryfikacja na N-tym elemencie)
+  let listMatch = null; // { itemSelector, selectorType } — ograniczenie do "którejkolwiek aktualnej instancji listy" (dodawanie pola)
   let onPickCallback = null;
   let lastHovered = null;
   let scopeReposition = null;
@@ -22,9 +23,9 @@
     return highlightBox;
   }
 
-  // Trwałe (nie tylko na hover) obramowanie pokazujące CAŁY dozwolony obszar
-  // klikania w trybie 'field' — bez tego, gdy myszka jest poza scopeEl,
-  // podświetlenie po prostu znika bez żadnej wskazówki, co wygląda jak awaria.
+  // Trwałe (nie tylko na hover) obramowanie pokazujące dozwolony obszar
+  // klikania — dla listMatch dynamicznie podąża za aktualnie hoverowaną
+  // instancją listy, dla scopeEl jest statyczne.
   function ensureScopeBox() {
     if (scopeBox) return scopeBox;
     scopeBox = document.createElement('div');
@@ -33,10 +34,13 @@
     return scopeBox;
   }
 
-  function positionScopeBox() {
-    if (!scopeEl) return;
+  function positionScopeBoxAround(el) {
+    if (!el) {
+      hideScopeBox();
+      return;
+    }
     const box = ensureScopeBox();
-    const rect = scopeEl.getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
     box.style.display = 'block';
     box.style.top = `${rect.top}px`;
     box.style.left = `${rect.left}px`;
@@ -62,25 +66,65 @@
     if (highlightBox) highlightBox.style.display = 'none';
   }
 
-  function isInScope(el) {
-    if (!scopeEl) return true;
-    return scopeEl === el || scopeEl.contains(el);
+  // Zwraca kontener listy, do którego należy `el` — liczone NA BIEŻĄCO
+  // (nigdy z zapamiętanego wcześniej węzła), więc jest odporne na to, że
+  // strona w międzyczasie przerysowała swój DOM (typowe dla stron
+  // renderowanych przez React/Vue itp. — stary, zapamiętany element mógłby
+  // już nie istnieć, przez co WSZYSTKO wyglądałoby jak "poza zasięgiem").
+  function resolveListContainer(el) {
+    if (!listMatch || !listMatch.itemSelector) return null;
+    if (listMatch.selectorType === 'xpath') {
+      const items = global.IonScrape.Extractor
+        ? global.IonScrape.Extractor.resolveList({ list: listMatch, fields: [] })
+        : [];
+      return items.find((it) => it === el || it.contains(el)) || null;
+    }
+    try {
+      return el.closest(listMatch.itemSelector);
+    } catch {
+      return null;
+    }
+  }
+
+  // Zwraca {inScope, container} — container jest ustawiony tylko gdy
+  // ograniczenie jest dynamiczne (listMatch); dla scopeEl (stały węzeł)
+  // kontenerem jest po prostu scopeEl.
+  function checkScope(el) {
+    if (scopeEl) {
+      return { inScope: scopeEl === el || scopeEl.contains(el), container: scopeEl };
+    }
+    if (listMatch) {
+      const container = resolveListContainer(el);
+      return { inScope: !!container, container };
+    }
+    return { inScope: true, container: null };
   }
 
   function isOverlayElement(el) {
     return el && (el.id === 'ionscrape-highlight-box' || el.id === 'ionscrape-scope-box');
   }
 
+  let lastScopeContainer = undefined; // żeby nie repozycjonować scope-boxa co pixel bez potrzeby
+
   function onMouseMove(e) {
     if (!active) return;
     const el = document.elementFromPoint(e.clientX, e.clientY);
-    if (!el || el === lastHovered) return;
+    if (!el) return;
     if (isOverlayElement(el)) return;
-    if (!isInScope(el)) {
+
+    const { inScope, container } = checkScope(el);
+
+    if (listMatch && container !== lastScopeContainer) {
+      lastScopeContainer = container;
+      positionScopeBoxAround(container);
+    }
+
+    if (!inScope) {
       hideBox();
       lastHovered = null;
       return;
     }
+    if (el === lastHovered) return;
     lastHovered = el;
     positionBox(el);
   }
@@ -89,13 +133,13 @@
     if (!active) return;
     const el = document.elementFromPoint(e.clientX, e.clientY);
     if (!el || isOverlayElement(el)) return;
-    if (!isInScope(el)) return;
+    const { inScope, container } = checkScope(el);
+    if (!inScope) return;
     e.preventDefault();
     e.stopPropagation();
     e.stopImmediatePropagation();
     const mode = currentMode;
-    const picked = el;
-    if (onPickCallback) onPickCallback(picked, mode);
+    if (onPickCallback) onPickCallback(el, mode, false, container);
   }
 
   function onKeyDown(e) {
@@ -110,28 +154,35 @@
     active = true;
     currentMode = mode;
     scopeEl = (options && options.scopeEl) || null;
+    listMatch = (options && options.listMatch) || null;
     onPickCallback = onPick;
+    lastHovered = null;
+    lastScopeContainer = undefined;
     document.addEventListener('mousemove', onMouseMove, true);
     document.addEventListener('click', onClick, true);
     document.addEventListener('keydown', onKeyDown, true);
     document.body.classList.add('ionscrape-picking');
 
     if (scopeEl) {
-      // Przewiń dozwolony obszar w widok — bez tego użytkownik może nigdy
-      // nie zobaczyć żadnego podświetlenia, jeśli element jest poza ekranem.
+      // Stały, konkretny cel (np. weryfikacja na N-tym elemencie) — od razu
+      // przewiń go w widok i pokaż jego granice na stałe.
       scopeEl.scrollIntoView({ block: 'center', behavior: 'auto' });
-      positionScopeBox();
-      scopeReposition = () => positionScopeBox();
+      positionScopeBoxAround(scopeEl);
+      scopeReposition = () => positionScopeBoxAround(scopeEl);
       window.addEventListener('scroll', scopeReposition, true);
       window.addEventListener('resize', scopeReposition, true);
     }
+    // Dla listMatch nic nie przewijamy z góry — DOWOLNA aktualnie widoczna
+    // instancja listy jest poprawnym celem, obramowanie podąża za kursorem.
   }
 
   function stop() {
     active = false;
     currentMode = null;
     scopeEl = null;
+    listMatch = null;
     lastHovered = null;
+    lastScopeContainer = undefined;
     hideBox();
     hideScopeBox();
     if (scopeReposition) {

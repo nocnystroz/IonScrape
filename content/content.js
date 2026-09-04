@@ -26,11 +26,6 @@
   let currentJob = null; // { jobId, status: 'running'|'done'|'stopped', rows, pagesDone }
   let stopRequested = false;
 
-  function findSampleItem(listConfig) {
-    const rows = Extractor.resolveList({ list: listConfig, fields: [] });
-    return rows[0] || null;
-  }
-
   // Liczy selektor kontenera i WALIDUJE, że faktycznie pasuje do całej
   // wykrytej listy (matches.length), a nie tylko do klikniętego elementu —
   // to jest zabezpieczenie przed sytuacją, gdzie strona nadaje unikalne id
@@ -71,18 +66,25 @@
 
   function handlePickField(message, sendResponse) {
     const listConfig = message.list;
-    const sampleItem = listConfig && listConfig.itemSelector ? findSampleItem(listConfig) : null;
-    Overlay.start('field', { scopeEl: sampleItem || undefined }, (el, mode, cancelled) => {
+    // listMatch = ograniczenie DYNAMICZNE ("dowolna aktualna instancja tej
+    // listy"), sprawdzane na bieżąco przy każdym ruchu myszy/kliknięciu —
+    // celowo NIE zapamiętujemy tu jednego konkretnego węzła DOM z góry: na
+    // stronach, które w międzyczasie przerysowują swój DOM (typowe dla
+    // React/Vue), stary zapamiętany element mógłby już nie istnieć, przez co
+    // WSZYSTKO wyglądałoby jak "poza zasięgiem" (brak podświetlenia, klik
+    // przechodziłby np. w link zamiast być przechwycony).
+    const hasList = listConfig && listConfig.itemSelector;
+    Overlay.start('field', { listMatch: hasList ? listConfig : null }, (el, mode, cancelled, containerEl) => {
       Overlay.stop();
       if (cancelled || !el) {
         sendResponse({ cancelled: true });
         return;
       }
       const snippetHtml = Selector.buildHighlightedSnippet(el);
-      if (sampleItem) {
+      if (containerEl) {
         sendResponse({
-          selector: Selector.getScopedCssSelector(sampleItem, el),
-          selectorXPath: Selector.getScopedXPath(sampleItem, el),
+          selector: Selector.getScopedCssSelector(containerEl, el),
+          selectorXPath: Selector.getScopedXPath(containerEl, el),
           previewValue: Selector.extractValue(el, 'text'),
           snippetHtml,
         });
