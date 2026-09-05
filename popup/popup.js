@@ -38,7 +38,10 @@
       list: null, // { itemSelector, itemSelectorXPath, selectorType, matchCount }
       fields: [],
       pagination: { enabled: false, mode: 'click-next', selector: null, selectorType: 'css', maxPages: 20, delayMs: 800, stepTimeoutMs: 4000 },
-      dedupe: { enabled: false, keyFields: [] },
+      // enabled domyślnie true: patrz komentarz w paginator.js — przy
+      // paginacji "Pokaż więcej" bez deduplikacji wiersze z wcześniejszych
+      // kroków zbierane są w kółko.
+      dedupe: { enabled: true, keyFields: [] },
       detail: { enabled: false, linkFieldName: null, fields: [] },
     };
   }
@@ -171,6 +174,7 @@
       paginationMax: qs('#pagination-max'),
       paginationDelay: qs('#pagination-delay'),
       paginationTimeout: qs('#pagination-timeout'),
+      dedupeEnabled: qs('#dedupe-enabled'),
       runCard: qs('#run-card'),
       btnRun: qs('#btn-run'),
       btnStop: qs('#btn-stop'),
@@ -399,6 +403,10 @@
     });
     els.paginationTimeout.addEventListener('input', () => {
       state.recipe.pagination.stepTimeoutMs = clampInt(els.paginationTimeout.value, 500, 30000, 4000);
+      saveDraft();
+    });
+    els.dedupeEnabled.addEventListener('change', () => {
+      state.recipe.dedupe.enabled = els.dedupeEnabled.checked;
       saveDraft();
     });
     els.btnRun.addEventListener('click', onRun);
@@ -1188,6 +1196,9 @@
     els.paginationMax.value = state.recipe.pagination.maxPages;
     els.paginationDelay.value = state.recipe.pagination.delayMs;
     els.paginationTimeout.value = state.recipe.pagination.stepTimeoutMs;
+    // Wstecznie kompatybilne z przepisami zapisanymi przed dodaniem UI dedupe.
+    state.recipe.dedupe = state.recipe.dedupe || { enabled: true, keyFields: [] };
+    els.dedupeEnabled.checked = state.recipe.dedupe.enabled !== false;
     document.querySelectorAll('input[name="pagination-mode"]').forEach((r) => {
       r.checked = r.value === state.recipe.pagination.mode;
     });

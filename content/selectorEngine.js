@@ -185,10 +185,26 @@
     return result.singleNodeValue;
   }
 
+  // Atrybuty niosące URL — dla nich zwracamy wersję ROZWIĄZANĄ do adresu
+  // absolutnego (właściwość DOM), a nie surowy atrybut. Strony masowo używają
+  // linków względnych (np. href="/pl/produkt/123"), które w eksporcie są
+  // bezużyteczne, a w dociąganiu podstron (chrome.tabs.create) wręcz nie
+  // działają. el.href/el.src rozwiązują je względem <base>/adresu strony.
+  const URL_ATTRIBUTES = { href: 'href', src: 'src', action: 'action', poster: 'poster' };
+
   function extractValue(el, attribute) {
     if (!el) return null;
     if (!attribute || attribute === 'text') return el.textContent.trim();
     if (attribute === 'html') return el.innerHTML;
+
+    const urlProp = URL_ATTRIBUTES[attribute];
+    if (urlProp && el.hasAttribute(attribute)) {
+      const resolved = el[urlProp];
+      // Właściwość istnieje tylko na elementach, dla których dany atrybut ma
+      // sens (np. .href na <a>/<link>, .src na <img>/<script>); w pozostałych
+      // przypadkach spadamy do surowego atrybutu.
+      if (typeof resolved === 'string' && resolved) return resolved;
+    }
     return el.getAttribute(attribute);
   }
 

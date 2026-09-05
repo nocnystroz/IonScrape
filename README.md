@@ -13,9 +13,9 @@ Wizualna, w **100% lokalna** wtyczka Chrome (Manifest V3) do scrapowania danych 
 
 - Wizualny wybór elementów na stronie (overlay z podświetleniem pod kursorem).
 - Wykrywanie list i relacji rodzic-dziecko (kontener + pola potomne).
-- Ekstrakcja tekstu, `href`, `src`, `innerHTML` lub dowolnego atrybutu `data-*`.
+- Ekstrakcja tekstu, `href`, `src`, `innerHTML` lub dowolnego atrybutu `data-*` — adresy URL zwracane są zawsze w postaci **absolutnej**, nawet gdy strona używa linków względnych.
 - Generator selektorów **CSS i XPath** — pole można przełączyć na XPath, gdy struktura strony jest niestabilna.
-- **Automatyczna paginacja**: klikanie przycisku „Następna” lub tryb **infinite scroll**, z limitami bezpieczeństwa i deduplikacją wierszy.
+- **Automatyczna paginacja**: klikanie przycisku „Następna” / „Pokaż więcej” lub tryb **infinite scroll**, z limitami bezpieczeństwa, konfigurowalnymi odstępami czasowymi i deduplikacją wierszy (domyślnie włączoną).
 - **Trwałe okno narzędzia** (nie znika, gdy klikniesz na stronie) — dzięki temu można spokojnie klikać elementy na stronie podczas wskazywania kontenera/pól/paginacji.
 - **Zapisywane przepisy (recipes)** per domena — wczytujesz raz skonfigurowany zestaw selektorów bez ponownej selekcji.
 - Eksport lokalny do **CSV, JSON i XLSX** (biblioteka SheetJS zwendorowana w `/lib`, bez CDN).

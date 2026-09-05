@@ -57,57 +57,56 @@
     return false;
   }
 
-  // shouldStop jest odpytywane co STOP_POLL_MS — kliknięcie "Zatrzymaj" w
-  // trakcie czekania na nowe elementy przerywa oczekiwanie niemal od razu,
-  // zamiast czekać do pełnego timeoutMs (do 4s domyślnie).
-  function waitForCountChange(itemSelector, itemSelectorType, beforeCount, timeoutMs, shouldStop) {
+  // Czeka, aż `hasChanged()` zwróci true (nowe dane doszły), maksymalnie
+  // timeoutMs. shouldStop jest odpytywane co STOP_POLL_MS — kliknięcie
+  // "Zatrzymaj" przerywa oczekiwanie niemal od razu, zamiast czekać do
+  // pełnego timeoutu (do 4s domyślnie).
+  //
+  // KLUCZOWE: warunek jest sprawdzany NATYCHMIAST przy wejściu, jeszcze przed
+  // podłączeniem MutationObserver. Powód: tę funkcję wołamy dopiero PO
+  // kliknięciu "Następna"/scrollu, a wiele stron aktualizuje DOM
+  // synchronicznie w handlerze kliknięcia (np. "Pokaż więcej" renderujące
+  // dane już pobrane wcześniej). Wtedy mutacja następuje ZANIM observer
+  // zdąży się podłączyć — sam observer nigdy by nie wystrzelił, funkcja
+  // czekałaby do timeoutu i zwróciła false, a paginacja kończyłaby się po
+  // pierwszej stronie. Dodatkowy polling jest siatką bezpieczeństwa na
+  // zmiany, których observer na <body> nie widzi (np. w innym poddrzewie).
+  function waitForCondition(hasChanged, timeoutMs, shouldStop) {
     return new Promise((resolve) => {
+      if (hasChanged()) return resolve(true);
+
       let done = false;
       const finish = (result) => {
         if (done) return;
         done = true;
         obs.disconnect();
         clearTimeout(timer);
-        clearInterval(stopPoll);
+        clearInterval(poll);
         resolve(result);
       };
-      const countNow = () =>
-        global.IonScrape.Extractor.resolveList({ list: { itemSelector, selectorType: itemSelectorType } }).length;
-      const obs = new MutationObserver(() => {
-        if (countNow() !== beforeCount) finish(true);
-      });
+      const check = () => {
+        if (hasChanged()) finish(true);
+        else if (shouldStop && shouldStop()) finish(false);
+      };
+      const obs = new MutationObserver(check);
       obs.observe(document.body, { childList: true, subtree: true });
       const timer = setTimeout(() => finish(false), timeoutMs);
-      const stopPoll = shouldStop
-        ? setInterval(() => {
-            if (shouldStop()) finish(false);
-          }, STOP_POLL_MS)
-        : null;
+      const poll = setInterval(check, STOP_POLL_MS);
     });
   }
 
+  function waitForCountChange(itemSelector, itemSelectorType, beforeCount, timeoutMs, shouldStop) {
+    const countNow = () =>
+      global.IonScrape.Extractor.resolveList({ list: { itemSelector, selectorType: itemSelectorType } }).length;
+    return waitForCondition(() => countNow() !== beforeCount, timeoutMs, shouldStop);
+  }
+
   function waitForHeightChange(beforeHeight, timeoutMs, shouldStop) {
-    return new Promise((resolve) => {
-      let done = false;
-      const finish = (result) => {
-        if (done) return;
-        done = true;
-        obs.disconnect();
-        clearTimeout(timer);
-        clearInterval(stopPoll);
-        resolve(result);
-      };
-      const obs = new MutationObserver(() => {
-        if (document.documentElement.scrollHeight !== beforeHeight) finish(true);
-      });
-      obs.observe(document.body, { childList: true, subtree: true });
-      const timer = setTimeout(() => finish(false), timeoutMs);
-      const stopPoll = shouldStop
-        ? setInterval(() => {
-            if (shouldStop()) finish(false);
-          }, STOP_POLL_MS)
-        : null;
-    });
+    return waitForCondition(
+      () => document.documentElement.scrollHeight !== beforeHeight,
+      timeoutMs,
+      shouldStop
+    );
   }
 
   // onPage(rows, pageIndex) wywoływane po każdej stronie/iteracji.
@@ -161,13 +160,27 @@
   async function run(recipe, { onProgress, shouldStop }) {
     const seen = new Set();
     const allRows = [];
-    const dedupeEnabled = recipe.dedupe && recipe.dedupe.enabled;
+
+    // Deduplikacja jest domyślnie WŁĄCZONA dla paginacji typu "klikaj
+    // Następna". Powód: bardzo częsty wariant tej paginacji to przycisk
+    // "Pokaż więcej", który DOPISUJE kolejne elementy do tej samej listy
+    // zamiast podmieniać stronę. Ponieważ po każdym kroku odczytujemy CAŁĄ
+    // aktualną listę (extractCurrentPage), bez deduplikacji wiersze z
+    // wcześniejszych kroków byłyby zbierane w kółko — przy 10 krokach
+    // pierwsza porcja trafiłaby do wyniku 10 razy. Użytkownik może to
+    // wyłączyć w UI, jeśli faktycznie potrzebuje duplikatów.
+    const paginationMode = (recipe.pagination && recipe.pagination.mode) || 'click-next';
+    const dedupeEnabled =
+      recipe.dedupe && recipe.dedupe.enabled !== undefined
+        ? recipe.dedupe.enabled
+        : paginationMode === 'click-next';
+    const keyFields = (recipe.dedupe && recipe.dedupe.keyFields) || [];
 
     const collect = (rows, stepIndex) => {
       let added = 0;
       for (const row of rows) {
         if (dedupeEnabled) {
-          const fp = global.IonScrape.Extractor.rowFingerprint(row, recipe.dedupe.keyFields);
+          const fp = global.IonScrape.Extractor.rowFingerprint(row, keyFields);
           if (seen.has(fp)) continue;
           seen.add(fp);
         }
