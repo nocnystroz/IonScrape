@@ -1,5 +1,5 @@
 /*
- * IonScrape — punkt wejścia okna narzędzia: bootstrap, cache elementów DOM,
+ * IonScrape — punkt wejścia panelu narzędzia: bootstrap, cache elementów DOM,
  * podpięcie zdarzeń i obsługa zgody na domenę.
  *
  * Logika poszczególnych kroków mieszka w popup/modules/* (wspólna przestrzeń
@@ -12,37 +12,68 @@
 
   // ---------- Bootstrap ----------
   //
-  // To okno jest trwałym oknem narzędzia (chrome.windows.create), otwieranym
-  // przez background.js po kliknięciu ikony — NIE jest anchorowanym
-  // default_popup, więc nie znika, gdy klikniesz na stronie docelowej.
-  // "Karta docelowa" (ta, którą scrapujemy) jest przekazywana jako ?tabId=...
-  // w URL, a nie ustalana przez "aktywną kartę" (bo aktywną kartą, gdy to
-  // okno ma fokus, jest samo to okno).
+  // To UI działa jako PANEL BOCZNY (Side Panel API) zadokowany w oknie
+  // przeglądarki. W przeciwieństwie do anchorowanego default_popup panel nie
+  // zamyka się przy kliknięciu na stronie, co jest warunkiem działania trybu
+  // wskazywania elementów.
+  //
+  // Panel jest związany z OKNEM, nie z kartą, więc sam ustala kartę docelową
+  // (aktywna karta) i podąża za nią: background.js przysyła SET_TARGET_TAB
+  // przy przełączeniu karty i po nawigacji. Szkice są zapisywane per karta,
+  // więc powrót do poprzedniej karty przywraca dotychczasowy postęp.
+  //
+  // Ten sam plik obsługuje też otwarcie w pełnej karcie (przycisk ⤢ w
+  // nagłówku) — wtedy karta docelowa jest przekazana jako ?tabId=... i
+  // celowo NIE zmienia się przy przełączaniu kart, bo pełna karta sama jest
+  // kartą aktywną.
+
+  const pinnedTabId = (() => {
+    const raw = new URLSearchParams(location.search).get('tabId');
+    return raw ? parseInt(raw, 10) : null;
+  })();
 
   document.addEventListener('DOMContentLoaded', async () => {
-    const mainSlot = IonLayout.init({ title: 'IonScrape' });
+    const mainSlot = IonLayout.init({
+      title: 'IonScrape',
+      // Przy otwieraniu w pełnej karcie przypinamy AKTUALNĄ kartę docelową —
+      // inaczej nowo otwarta karta narzędzia stałaby się kartą aktywną
+      // i narzędzie celowałoby samo w siebie.
+      fullscreenSearch: () => (state.tab ? `?tabId=${state.tab.id}` : ''),
+    });
     mainSlot.appendChild(document.getElementById('app-template').content.cloneNode(true));
     cacheElements();
     bindStaticEvents();
 
-    // Gdy okno narzędzia jest już otwarte, background.js informuje je o nowym
-    // celu zamiast otwierać kolejne okno.
     chrome.runtime.onMessage.addListener((message) => {
-      if (message && message.type === MSG.SET_TARGET_TAB) loadForTab(message.tabId);
+      // W trybie przypiętym (pełna karta) ignorujemy zmiany aktywnej karty.
+      if (message && message.type === MSG.SET_TARGET_TAB && !pinnedTabId) {
+        loadForTab(message.tabId);
+      }
     });
 
-    const tabIdParam = new URLSearchParams(location.search).get('tabId');
-    if (tabIdParam) {
-      await loadForTab(parseInt(tabIdParam, 10));
-    } else {
-      // Uruchomiono bez parametru (np. otwarcie pliku wprost) — użyj aktywnej karty.
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (tab) await loadForTab(tab.id);
-      else renderUnsupportedPage();
+    if (pinnedTabId) {
+      await loadForTab(pinnedTabId);
+      return;
     }
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tab) await loadForTab(tab.id);
+    else renderUnsupportedPage();
   });
 
   async function loadForTab(tabId) {
+    // Przełączenie na inną kartę = inny cel: porzucamy stan poprzedniej karty,
+    // żeby przepis jednej strony nie "wyciekł" na drugą. Szkic poprzedniej
+    // karty pozostaje w storage i wróci przy powrocie na nią.
+    if (state.tab && state.tab.id !== tabId) {
+      state.recipe = P.emptyRecipe();
+      state.job = null;
+      state.recipes = [];
+      els.recipeHealth.textContent = '';
+      els.autoDetectResults.style.display = 'none';
+      els.autoDetectResults.innerHTML = '';
+      P.renderAll();
+    }
+
     let tab;
     try {
       tab = await chrome.tabs.get(tabId);

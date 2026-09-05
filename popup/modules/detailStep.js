@@ -2,10 +2,10 @@
  * IonScrape — krok 4: dane z podstron (opcjonalnie).
  *
  * Dla każdego elementu listy wtyczka może wejść w jego link i dociągnąć
- * dodatkowe pola z podstrony. To CELOWO osobny etap, uruchamiany z okna
- * narzędzia po zakończeniu podstawowej ekstrakcji: wymaga chrome.tabs,
- * niedostępnego w content scriptach. Wymaga też, żeby okno narzędzia
- * pozostało otwarte przez cały czas jego trwania.
+ * dodatkowe pola z podstrony. To CELOWO osobny etap, uruchamiany z panelu
+ * po zakończeniu podstawowej ekstrakcji: wymaga chrome.tabs, niedostępnego
+ * w content scriptach. Wymaga też, żeby panel pozostał otwarty przez cały
+ * czas jego trwania.
  */
 (function () {
   const P = window.IonPopup;

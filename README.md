@@ -16,7 +16,7 @@ Wizualna, w **100% lokalna** wtyczka Chrome (Manifest V3) do scrapowania danych 
 - Ekstrakcja tekstu, `href`, `src`, `innerHTML` lub dowolnego atrybutu `data-*` — adresy URL zwracane są zawsze w postaci **absolutnej**, nawet gdy strona używa linków względnych.
 - Generator selektorów **CSS i XPath** — pole można przełączyć na XPath, gdy struktura strony jest niestabilna.
 - **Automatyczna paginacja**: klikanie przycisku „Następna” / „Pokaż więcej” lub tryb **infinite scroll**, z limitami bezpieczeństwa, konfigurowalnymi odstępami czasowymi i deduplikacją wierszy (domyślnie włączoną).
-- **Trwałe okno narzędzia** (nie znika, gdy klikniesz na stronie) — dzięki temu można spokojnie klikać elementy na stronie podczas wskazywania kontenera/pól/paginacji.
+- **Zadokowany panel boczny** (Side Panel API) — nie znika, gdy klikniesz na stronie, więc można spokojnie wskazywać elementy; podąża za aktywną kartą, a szkice zapisywane są per karta.
 - **Zapisywane przepisy (recipes)** per domena — wczytujesz raz skonfigurowany zestaw selektorów bez ponownej selekcji.
 - Eksport lokalny do **CSV, JSON i XLSX** (biblioteka SheetJS zwendorowana w `/lib`, bez CDN).
 - Layout z możliwością powiększenia do pełnej karty przeglądarki (przycisk ⤢) i stopką z kontaktem autora.
@@ -35,15 +35,15 @@ Wizualna, w **100% lokalna** wtyczka Chrome (Manifest V3) do scrapowania danych 
 
 ## 📖 Jak używać
 
-1. Wejdź na stronę, z której chcesz zebrać dane, i kliknij ikonę IonScrape — otworzy się **osobne okno narzędzia** (nie anchorowany popup, więc nie zniknie, gdy klikniesz na stronie).
+1. Wejdź na stronę, z której chcesz zebrać dane, i kliknij ikonę IonScrape — otworzy się **panel boczny zadokowany w przeglądarce** (nie znika przy kliknięciu na stronie). Panel podąża za aktywną kartą; przyciskiem ⤢ możesz otworzyć narzędzie w pełnej karcie, gdy potrzebujesz więcej miejsca.
 2. Jeśli domena nie jest jeszcze zatwierdzona, kliknij **„Zezwól”** — Chrome pokaże natywne okno zgody.
 3. Kliknij **„Wskaż listę na stronie”**, przełącz się na kartę ze stroną i zaznacz jeden z powtarzalnych elementów (np. kartę produktu, wiersz tabeli).
 4. Kliknij **„Dodaj pole”** dla każdej wartości, którą chcesz wyciągnąć (nazwa, cena, link, obrazek…) — nazwij pole i wybierz atrybut do ekstrakcji. Selektor każdego pola możesz też poprawić ręcznie (np. gdy strona jest dynamiczna) i zweryfikować na kolejnym elemencie listy.
 5. (Opcjonalnie) Włącz automatyczną paginację — wskaż przycisk „Następna” lub wybierz tryb infinite scroll, ustaw limit stron i odstępy czasowe.
-6. Kliknij **„Rozpocznij scrapowanie”** — podgląd wyników pojawi się na żywo. Zadanie działa niezależnie od okna narzędzia, więc możesz je zamknąć bez przerywania paginacji.
+6. Kliknij **„Rozpocznij scrapowanie”** — podgląd wyników pojawi się na żywo. Zadanie działa niezależnie od panelu, więc możesz go zamknąć bez przerywania paginacji.
 7. Wyeksportuj dane do CSV/JSON/XLSX i/lub zapisz konfigurację jako przepis do ponownego użycia na tej domenie.
 
-Okno narzędzia zamyka się dopiero, gdy klikniesz jego przycisk zamknięcia — kliknięcie ikony IonScrape ponownie tylko je aktywuje/przełącza na aktualną kartę.
+Panel pozostaje otwarty, dopóki sam go nie zamkniesz — kliknięcie na stronie go nie zamyka. Po przełączeniu karty panel przełącza się na nową stronę, a Twój dotychczasowy postęp na poprzedniej karcie zostaje zapisany i wraca po powrocie na nią.
 
 Domenami i zapisanymi przepisami zarządzasz w **Ustawieniach** wtyczki (prawy klik na ikonę → Opcje, lub `chrome://extensions` → Szczegóły → Opcje rozszerzenia).
 
@@ -52,12 +52,12 @@ Domenami i zapisanymi przepisami zarządzasz w **Ustawieniach** wtyczki (prawy k
 ```
 IonScrape/
   manifest.json
-  background/background.js        # service worker: okno narzędzia, proaktywny wstrzyk, sync uprawnień
+  background/background.js        # service worker: panel boczny, proaktywny wstrzyk, sync uprawnień
   content/                        # silnik selekcji, ekstrakcji i paginacji (wstrzykiwany dynamicznie)
     selectorEngine.js             #   generowanie i walidacja selektorów CSS/XPath
     overlay.js  listDetector.js   #   wskazywanie elementów, wykrywanie list
     extractor.js  paginator.js    #   ekstrakcja wartości, paginacja/infinite scroll
-  popup/                          # UI okna narzędzia
+  popup/                          # UI panelu bocznego (i trybu pełnej karty)
     popup.js                      #   bootstrap + podpięcie zdarzeń (cienkie)
     modules/                      #   logika kroków (core, recipes, list/fields/pagination/detail/run)
   options/                        # Whitelist Manager + zarządzanie przepisami
@@ -78,15 +78,16 @@ Testy ładują **prawdziwe pliki wtyczki** do jsdom — tą samą metodą, któr
 `chrome.scripting.executeScript` wstrzykuje je na stronę — więc sprawdzają kod
 produkcyjny, a nie jego kopię. Pokrywają m.in. wszystkie błędy, które
 wystąpiły w praktyce (kruche selektory, urwana paginacja, duplikaty wierszy,
-względne adresy URL), oraz smoke test całego UI okna narzędzia na
-zamockowanym API Chrome. Same testy nie wymagają przeglądarki ani sieci.
+względne adresy URL), oraz smoke test całego UI panelu na zamockowanym API
+Chrome. Same testy nie wymagają przeglądarki ani sieci.
 
 ## ⚠️ Znane ograniczenia (v1)
 
 - Brak wsparcia dla treści wewnątrz Shadow DOM.
 - Działa tylko w głównej ramce strony (bez `allFrames`, np. treści w `<iframe>` nie są obsługiwane).
 - Silnie wirtualizowane listy (np. nieskończone listy renderujące tylko widoczne elementy) mogą wymagać ręcznego dostrojenia pól deduplikacji.
-- **Dane z podstron** wymagają, żeby okno narzędzia zostało otwarte przez cały czas trwania tego etapu (w przeciwieństwie do podstawowej ekstrakcji/paginacji, która działa autonomicznie w tle nawet po zamknięciu okna) — to z natury wolniejszy etap (jedna nawigacja na wiersz), więc dla dużych list może potrwać długo.
+- **Dane z podstron** wymagają, żeby panel pozostał otwarty przez cały czas trwania tego etapu (w przeciwieństwie do podstawowej ekstrakcji/paginacji, która działa autonomicznie w tle nawet po zamknięciu panelu) — to z natury wolniejszy etap (jedna nawigacja na wiersz), więc dla dużych list może potrwać długo.
+- **Panel boczny wymaga Chrome 114+** (API `chrome.sidePanel`). We wcześniejszych wersjach przeglądarki wtyczka się nie uruchomi.
 
 ## 📜 Licencja
 

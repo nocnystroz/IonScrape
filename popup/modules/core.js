@@ -1,5 +1,5 @@
 /*
- * IonScrape — rdzeń okna narzędzia: współdzielony stan, cache elementów DOM
+ * IonScrape — rdzeń panelu narzędzia: współdzielony stan, cache elementów DOM
  * i drobne narzędzia używane przez wszystkie moduły kroków.
  *
  * Wszystkie moduły popupu to klasyczne skrypty dopisujące się do jednej

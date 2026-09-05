@@ -1,5 +1,5 @@
 /*
- * Test "smoke" okna narzędzia: ładuje PRAWDZIWY popup.html wraz ze wszystkimi
+ * Test "smoke" panelu narzędzia: ładuje PRAWDZIWY popup.html wraz ze wszystkimi
  * modułami do jsdom, na zamockowanym API Chrome, i sprawdza że aplikacja
  * startuje oraz że interakcje z UI poprawnie zmieniają stan.
  *
@@ -18,20 +18,34 @@ const ROOT = path.join(__dirname, '..');
 function makeChromeMock(overrides = {}) {
   const sentToTab = [];
   const storage = { local: {}, session: {} };
+  const tabsById = overrides.tabsById || null;
+  const messageListeners = [];
+  let activeTabId = tabsById ? Number(Object.keys(tabsById)[0]) : 1;
+  const currentTab = () =>
+    tabsById ? tabsById[activeTabId] : { id: 1, url: 'https://przyklad.test/lista' };
+
   return {
     sentToTab,
     storage,
+    messageListeners,
+    setActiveTab: (id) => { activeTabId = id; },
     api: {
       runtime: {
-        onMessage: { addListener() {} },
+        onMessage: { addListener: (fn) => messageListeners.push(fn) },
         lastError: null,
         getManifest: () => ({ version: '0.0.0-test' }),
         getURL: (p) => `chrome-extension://test/${p}`,
         sendMessage: (msg, cb) => cb && cb(),
       },
       tabs: {
-        get: async (id) => ({ id, url: 'https://przyklad.test/lista' }),
-        query: async () => [{ id: 1, url: 'https://przyklad.test/lista' }],
+        get: async (id) => {
+          if (tabsById) {
+            if (!tabsById[id]) throw new Error('brak karty');
+            return tabsById[id];
+          }
+          return { id, url: 'https://przyklad.test/lista' };
+        },
+        query: async () => [currentTab()],
         create: async () => ({ id: 99 }),
         remove: async () => {},
         sendMessage: (tabId, msg, cb) => {
@@ -67,6 +81,7 @@ function makeChromeMock(overrides = {}) {
       downloads: { download: () => {} },
       windows: { create: async () => ({ id: 1, tabs: [{ id: 2 }] }), get: async () => ({}), update: async () => {}, onRemoved: { addListener() {} } },
       action: { onClicked: { addListener() {} } },
+      sidePanel: { setPanelBehavior: async () => {}, open: async () => {} },
     },
   };
 }
@@ -76,10 +91,12 @@ function makeChromeMock(overrides = {}) {
 // przeglądarka.
 async function bootPopup(overrides) {
   const html = fs.readFileSync(path.join(ROOT, 'popup/popup.html'), 'utf8');
+  // Bez ?tabId= — czyli tak, jak działa panel boczny: sam ustala kartę
+  // docelową jako aktualnie aktywną.
   const dom = new JSDOM(html, {
     runScripts: 'outside-only',
     pretendToBeVisual: true,
-    url: 'chrome-extension://test/popup/popup.html?tabId=1',
+    url: (overrides && overrides.url) || 'chrome-extension://test/popup/popup.html',
   });
   const { window } = dom;
   const mock = makeChromeMock(overrides || {});
@@ -132,7 +149,16 @@ async function bootPopup(overrides) {
       else globalThis[name] = saved[name];
     }
   };
-  return { dom, window, mock, P: window.IonPopup, cleanup };
+  // Symuluje to, co robi background.js przy przełączeniu aktywnej karty.
+  const switchToTab = async (tabId) => {
+    mock.setActiveTab(tabId);
+    for (const fn of mock.messageListeners) {
+      fn({ type: window.IonScrape.MSG.SET_TARGET_TAB, tabId });
+    }
+    await new Promise((r) => setTimeout(r, 60));
+  };
+
+  return { dom, window, mock, P: window.IonPopup, cleanup, switchToTab };
 }
 
 module.exports = async function run() {
@@ -256,4 +282,36 @@ module.exports = async function run() {
   }
 
   ctx.cleanup();
+
+  // ---------- Panel boczny: podążanie za aktywną kartą ----------
+
+  suite('popup (panel boczny) — przełączanie kart');
+
+  {
+    const tabs = {
+      1: { id: 1, url: 'https://pierwsza.test/lista' },
+      2: { id: 2, url: 'https://druga.test/inna' },
+    };
+    const ctx2 = await bootPopup({ tabsById: tabs });
+    const P2 = ctx2.P;
+
+    assertEqual(P2.state.hostname, 'pierwsza.test', 'panel startuje na aktywnej karcie');
+
+    // Zbuduj przepis na pierwszej karcie…
+    P2.applyContainerResult({ itemSelector: 'li.a', itemSelectorXPath: '//li', matchCount: 3, snippetHtml: '' });
+    P2.applyFieldResult({ selector: 'span', selectorXPath: './/span', snippetHtml: '' });
+    assertEqual(P2.state.recipe.fields.length, 1, 'przepis zbudowany na pierwszej karcie');
+
+    // …a potem przełącz kartę tak, jak zrobi to background.js.
+    await ctx2.switchToTab(2);
+    assertEqual(P2.state.hostname, 'druga.test', 'panel podąża za nową aktywną kartą');
+    assertEqual(
+      P2.state.recipe.fields.length,
+      0,
+      'przepis poprzedniej karty NIE przenosi się na nową (brak wycieku między stronami)'
+    );
+    assertEqual(P2.state.recipe.list, null, 'kontener listy jest zresetowany po zmianie karty');
+
+    ctx2.cleanup();
+  }
 };

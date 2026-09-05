@@ -23,19 +23,21 @@ html, body {
   background: var(--ion-bg);
 }
 
+/* Panel boczny sam narzuca swoją szerokość (użytkownik może go rozciągnąć),
+   więc wypełniamy dostępne miejsce zamiast wymuszać stałą szerokość jak
+   dawniej robił to popup/osobne okno. min-width chroni layout przed
+   rozjechaniem, gdy panel zostanie zwężony do minimum. */
 body {
-  width: 440px;
-  min-height: 520px;
+  width: 100%;
+  min-width: 320px;
+  min-height: 100vh;
 }
 
 /* Gdy popup.html jest otwarty jako pełna karta (chrome.tabs.create), okno jest
-   szersze niż typowy popup — przełączamy na tryb "strony". Ten sam próg
+   znacznie szersze niż panel — przełączamy na tryb "strony". Ten sam próg
    (650px) jest sprawdzany w JS w layout.js (IonLayout.init) do sterowania
    widocznością przycisku fullscreen. */
 @media (min-width: 650px) {
-  body {
-    width: 100%;
-  }
   .ion-tab-mode {
     background: #eef1f0;
   }

@@ -10,7 +10,7 @@
 
   const TAB_MODE_BREAKPOINT = 650; // musi być zgodne z @media (min-width:650px) w layout.css
 
-  function buildHeader(title, isTab) {
+  function buildHeader(title, isTab, fullscreenSearch) {
     const header = document.createElement('header');
     header.className = 'ion-header';
 
@@ -25,9 +25,13 @@
       btn.title = 'Otwórz w pełnej karcie';
       btn.setAttribute('aria-label', 'Otwórz w pełnej karcie');
       btn.textContent = '⤢';
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const path = location.pathname.replace(/^\//, '');
-        chrome.tabs.create({ url: chrome.runtime.getURL(path) + location.search });
+        // Strona może dostarczyć własne parametry (panel boczny przekazuje tu
+        // ?tabId= karty docelowej). Bez tego nowo otwarta karta narzędzia
+        // sama stałaby się kartą aktywną i narzędzie celowałoby w siebie.
+        const search = fullscreenSearch ? await fullscreenSearch() : location.search;
+        chrome.tabs.create({ url: chrome.runtime.getURL(path) + (search || '') });
       });
       header.appendChild(btn);
     }
@@ -48,16 +52,18 @@
     return footer;
   }
 
-  // IonLayout.init({title}) -> zwraca element <main>, do którego strona
-  // wstawia swoją właściwą treść (odpowiednik `children` w Layout.tsx).
+  // IonLayout.init({title, fullscreenSearch}) -> zwraca element <main>, do
+  // którego strona wstawia swoją właściwą treść (odpowiednik `children`
+  // w Layout.tsx). `fullscreenSearch` to opcjonalna funkcja (może być async)
+  // zwracająca query string dla przycisku "otwórz w pełnej karcie".
   global.IonLayout = {
-    init({ title = 'IonScrape' } = {}) {
+    init({ title = 'IonScrape', fullscreenSearch = null } = {}) {
       const isTab = window.innerWidth > TAB_MODE_BREAKPOINT;
       document.body.classList.toggle('ion-tab-mode', isTab);
 
       const page = document.createElement('div');
       page.className = 'ion-page';
-      page.appendChild(buildHeader(title, isTab));
+      page.appendChild(buildHeader(title, isTab, fullscreenSearch));
 
       const main = document.createElement('main');
       main.id = 'ion-main-slot';

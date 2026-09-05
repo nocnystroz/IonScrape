@@ -100,7 +100,7 @@
   P.onStop = async function onStop() {
     if (!state.job) return;
     // Zatrzymanie musi działać także w trakcie dociągania podstron — to
-    // osobna pętla w oknie narzędzia, nie w content scripcie.
+    // osobna pętla w panelu, nie w content scripcie.
     state.detailStopRequested = true;
     if (state.job.status !== 'running') return;
     // Feedback natychmiast — silnik w content scripcie zatrzyma się w ciągu
@@ -142,8 +142,8 @@
     }
   }
 
-  // Po ponownym otwarciu okna narzędzia: pokaż job, który mógł się wykonywać
-  // (albo zakończyć) gdy okno było zamknięte.
+  // Po ponownym otwarciu panelu: pokaż job, który mógł się wykonywać
+  // (albo zakończyć) gdy panel był zamknięty.
   P.checkExistingJob = async function checkExistingJob() {
     const jobId = await Storage.getActiveJobId(state.tab.id);
     if (!jobId) return;
