@@ -67,14 +67,21 @@
 
   // Buduje selektor kontenera listy, który MUSI pasować dokładnie do
   // `expectedCount` elementów (czyli do całej wykrytej listy, nie tylko do
-  // klikniętego elementu). Używane jako walidacja/fallback po getCssSelector,
-  // na wypadek gdyby ten złapał się na id unikalne per-instancja i dopasował
-  // tylko jeden element. Próbuje malejących podzbiorów stabilnych klas,
-  // zaczynając od wszystkich (najbardziej precyzyjnie) w dół do samego tagu.
+  // klikniętego elementu). Trzy próby, od najbardziej przenośnej:
+  //   1) krótka kombinacja stabilnych klas, zwalidowana GLOBALNIE — najlepsza,
+  //      bo przetrwa nawet przebudowę okalającej struktury strony;
+  //   2) ta sama kombinacja klas, ale zwalidowana W OBRĘBIE RODZICA
+  //      (parent > dziecko) — broni przed sytuacją częstą na stronach
+  //      CSS-in-JS, gdzie TEN SAM hash klasy bywa przydzielony zupełnie
+  //      niepowiązanym elementom gdzie indziej na stronie (bo hash zależy od
+  //      wyliczonych reguł stylu, nie od tożsamości komponentu) — walidacja
+  //      globalna fałszywie odrzuciłaby wtedy dobry, krótki selektor;
+  //   3) czysto pozycyjny fallback (sam tag), też scope'owany do rodzica.
   function buildRepeatableSelector(el, expectedCount) {
     const tag = el.tagName.toLowerCase();
     const stable = [...(el.classList || [])].filter(isStableClassName);
-    for (let n = stable.length; n >= 0; n--) {
+
+    for (let n = stable.length; n >= 1; n--) {
       const sel = tag + stable.slice(0, n).map((c) => `.${CSS.escape(c)}`).join('');
       try {
         if (document.querySelectorAll(sel).length === expectedCount) return sel;
@@ -82,12 +89,29 @@
         /* ignoruj i próbuj krótszy wariant */
       }
     }
+
+    const parent = el.parentElement;
+    if (parent) {
+      const parentSelector = getCssSelector(parent);
+      for (let n = stable.length; n >= 0; n--) {
+        const childPart = tag + stable.slice(0, n).map((c) => `.${CSS.escape(c)}`).join('');
+        const full = `${parentSelector} > ${childPart}`;
+        try {
+          if (document.querySelectorAll(full).length === expectedCount) return full;
+        } catch {
+          /* ignoruj i próbuj krótszy wariant */
+        }
+      }
+      return `${parentSelector} > ${tag}`;
+    }
+
     return tag;
   }
 
   // Jeśli selektor policzony normalnie nie pasuje do całej wykrytej listy
-  // (typowo: złapał się na id unikalne per-instancja), podmienia go na
-  // wariant zweryfikowany przez buildRepeatableSelector.
+  // (typowo: złapał się na id unikalne per-instancja, albo na hash klasy
+  // kolidujący z niepowiązanymi elementami gdzie indziej na stronie),
+  // podmienia go na wariant zweryfikowany przez buildRepeatableSelector.
   function ensureRepeatableSelector(selector, el, expectedCount) {
     let count;
     try {

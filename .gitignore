@@ -5,3 +5,6 @@
 .DS_Store
 Thumbs.db
 *.log
+
+# Artefakty z sesji debugowania na żywej stronie (Playwright MCP)
+/.playwright-mcp/
