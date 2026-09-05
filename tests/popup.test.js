@@ -344,6 +344,84 @@ module.exports = async function run() {
     ctx4.cleanup();
   }
 
+  // ---------- Weryfikacja pola na kolejnych elementach listy ----------
+
+  suite('popup — weryfikacja selektora na kolejnych elementach');
+
+  {
+    // Odpowiedzi content scriptu na VERIFY_FIELD sterujemy z testu.
+    let verifyResponse = null;
+    const ctxV = await bootPopup({
+      onTabMessage: (msg) => {
+        if (msg.type === 'ionscrape/verify-field') return verifyResponse;
+        if (msg.type === 'ionscrape/count-matches') return { count: 5 };
+        return { ok: true, rows: [] };
+      },
+    });
+    const PV = ctxV.P;
+
+    PV.applyContainerResult({ itemSelector: 'li.p', itemSelectorXPath: '//li', matchCount: 5, snippetHtml: '' });
+    PV.applyFieldResult({ selector: 'span.a', selectorXPath: './/span', snippetHtml: '' });
+
+    const row = PV.els.fieldsList.querySelector('.ion-field-row');
+    const verifyBtn = row.querySelector('.field-verify');
+    const verifyStatus = row.querySelector('.field-verify-status');
+
+    assertTrue(verifyBtn && verifyBtn.style.display !== 'none', 'przycisk weryfikacji jest widoczny, gdy lista ma >1 element');
+    assertTrue(verifyBtn.textContent.includes('1/3'), 'przycisk pokazuje postęp weryfikacji (1/3)');
+
+    // Przypadek 1: selektor potwierdzony na kolejnym elemencie bez zmian.
+    verifyResponse = { verified: true, generalized: false, selectorType: 'css', selector: 'span.a', snippetHtml: '' };
+    verifyBtn.onclick();
+    await new Promise((r) => setTimeout(r, 40));
+
+    assertEqual(PV.state.recipe.fields[0].verifiedUpTo, 2, 'potwierdzenie zwiększa licznik zweryfikowanych elementów');
+    assertEqual(PV.state.recipe.fields[0].verifyStatus, 'ok', 'status pola to "potwierdzone"');
+    assertTrue(verifyStatus.textContent.includes('Potwierdzono na 2'), 'UI pokazuje potwierdzenie');
+    assertEqual(PV.state.recipe.fields[0].selector, 'span.a', 'potwierdzony selektor pozostaje bez zmian');
+
+    // Przypadek 2: selektor NIE generalizuje się — mechanizm go uogólnia.
+    verifyResponse = {
+      verified: true,
+      generalized: true,
+      selectorType: 'css',
+      selector: 'span:nth-of-type(2)',
+      snippetHtml: '',
+    };
+    row.querySelector('.field-verify').onclick();
+    await new Promise((r) => setTimeout(r, 40));
+
+    assertEqual(
+      PV.state.recipe.fields[0].selector,
+      'span:nth-of-type(2)',
+      'selektor jest UOGÓLNIONY, gdy pierwotny nie pasował do kolejnego elementu'
+    );
+    assertEqual(PV.state.recipe.fields[0].verifiedUpTo, 3, 'licznik rośnie po drugiej weryfikacji');
+    assertEqual(
+      row.querySelector('.field-selector').value,
+      'span:nth-of-type(2)',
+      'pole edycji selektora pokazuje nową, uogólnioną wartość'
+    );
+
+    // Po osiągnięciu limitu próbek przycisk znika.
+    assertEqual(row.querySelector('.field-verify').style.display, 'none', 'po 3 potwierdzeniach przycisk weryfikacji znika');
+
+    // Przypadek 3: kliknięcie tego samego elementu co źródłowy.
+    PV.state.recipe.fields[0].verifiedUpTo = 1;
+    PV.renderFieldsList();
+    const row2 = PV.els.fieldsList.querySelector('.ion-field-row');
+    verifyResponse = { sameAsOriginal: true };
+    row2.querySelector('.field-verify').onclick();
+    await new Promise((r) => setTimeout(r, 40));
+    assertTrue(
+      row2.querySelector('.field-verify-status').textContent.includes('ten sam element'),
+      'kliknięcie tego samego elementu daje czytelny komunikat zamiast fałszywego potwierdzenia'
+    );
+    assertEqual(PV.state.recipe.fields[0].verifiedUpTo, 1, 'kliknięcie tego samego elementu NIE zwiększa licznika');
+
+    ctxV.cleanup();
+  }
+
   // ---------- Przycisk "Zacznij od nowa" ----------
 
   suite('popup — reset konfiguracji');
