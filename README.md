@@ -52,14 +52,34 @@ Domenami i zapisanymi przepisami zarządzasz w **Ustawieniach** wtyczki (prawy k
 ```
 IonScrape/
   manifest.json
-  background/background.js        # service worker: proaktywny wstrzyk + sync uprawnień
+  background/background.js        # service worker: okno narzędzia, proaktywny wstrzyk, sync uprawnień
   content/                        # silnik selekcji, ekstrakcji i paginacji (wstrzykiwany dynamicznie)
-  popup/                          # UI popupu
+    selectorEngine.js             #   generowanie i walidacja selektorów CSS/XPath
+    overlay.js  listDetector.js   #   wskazywanie elementów, wykrywanie list
+    extractor.js  paginator.js    #   ekstrakcja wartości, paginacja/infinite scroll
+  popup/                          # UI okna narzędzia
+    popup.js                      #   bootstrap + podpięcie zdarzeń (cienkie)
+    modules/                      #   logika kroków (core, recipes, list/fields/pagination/detail/run)
   options/                        # Whitelist Manager + zarządzanie przepisami
   shared/                         # kod współdzielony (storage, permissions, layout, eksport)
   lib/xlsx.full.min.js            # zwendorowany SheetJS (eksport XLSX)
+  tests/                          # testy jednostkowe (jsdom) — `npm test`
   icons/ assets/
 ```
+
+## 🧪 Testy
+
+```bash
+npm install   # jednorazowo (tylko jsdom, wyłącznie do testów)
+npm test
+```
+
+Testy ładują **prawdziwe pliki wtyczki** do jsdom — tą samą metodą, którą
+`chrome.scripting.executeScript` wstrzykuje je na stronę — więc sprawdzają kod
+produkcyjny, a nie jego kopię. Pokrywają m.in. wszystkie błędy, które
+wystąpiły w praktyce (kruche selektory, urwana paginacja, duplikaty wierszy,
+względne adresy URL), oraz smoke test całego UI okna narzędzia na
+zamockowanym API Chrome. Same testy nie wymagają przeglądarki ani sieci.
 
 ## ⚠️ Znane ograniczenia (v1)
 

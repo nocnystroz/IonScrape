@@ -1,0 +1,259 @@
+/*
+ * Test "smoke" okna narzędzia: ładuje PRAWDZIWY popup.html wraz ze wszystkimi
+ * modułami do jsdom, na zamockowanym API Chrome, i sprawdza że aplikacja
+ * startuje oraz że interakcje z UI poprawnie zmieniają stan.
+ *
+ * Nie zastępuje testu w prawdziwej przeglądarce, ale wyłapuje to, czego nie
+ * wykryje sprawdzenie składni: literówki w nazwach funkcji między modułami,
+ * brakujące elementy DOM, zerwane referencje po refaktoryzacji.
+ */
+const fs = require('fs');
+const path = require('path');
+const { JSDOM } = require('jsdom');
+const { suite, assertEqual, assertTrue, check } = require('./helpers');
+
+const ROOT = path.join(__dirname, '..');
+
+// Minimalna atrapa API Chrome — tylko to, czego popup faktycznie używa.
+function makeChromeMock(overrides = {}) {
+  const sentToTab = [];
+  const storage = { local: {}, session: {} };
+  return {
+    sentToTab,
+    storage,
+    api: {
+      runtime: {
+        onMessage: { addListener() {} },
+        lastError: null,
+        getManifest: () => ({ version: '0.0.0-test' }),
+        getURL: (p) => `chrome-extension://test/${p}`,
+        sendMessage: (msg, cb) => cb && cb(),
+      },
+      tabs: {
+        get: async (id) => ({ id, url: 'https://przyklad.test/lista' }),
+        query: async () => [{ id: 1, url: 'https://przyklad.test/lista' }],
+        create: async () => ({ id: 99 }),
+        remove: async () => {},
+        sendMessage: (tabId, msg, cb) => {
+          sentToTab.push({ tabId, msg });
+          const responder = overrides.onTabMessage || (() => ({ ok: true }));
+          const res = responder(msg);
+          if (cb) cb(res);
+        },
+        onUpdated: { addListener() {}, removeListener() {} },
+      },
+      scripting: { insertCSS: async () => {}, executeScript: async () => {} },
+      permissions: {
+        contains: (perms, cb) => cb(overrides.approved !== false),
+        request: (perms, cb) => cb(true),
+        remove: (perms, cb) => cb(true),
+        getAll: (cb) => cb({ origins: [] }),
+        onAdded: { addListener() {} },
+        onRemoved: { addListener() {} },
+      },
+      storage: {
+        local: {
+          get: (keys, cb) => cb(storage.local),
+          set: (obj, cb) => { Object.assign(storage.local, obj); cb && cb(); },
+          remove: (keys, cb) => cb && cb(),
+        },
+        session: {
+          get: (keys, cb) => cb(storage.session),
+          set: async (obj) => { Object.assign(storage.session, obj); },
+          remove: async () => {},
+        },
+        onChanged: { addListener() {} },
+      },
+      downloads: { download: () => {} },
+      windows: { create: async () => ({ id: 1, tabs: [{ id: 2 }] }), get: async () => ({}), update: async () => {}, onRemoved: { addListener() {} } },
+      action: { onClicked: { addListener() {} } },
+    },
+  };
+}
+
+// Ładuje popup.html i wszystkie jego skrypty (poza ciężką biblioteką XLSX)
+// w kolejności zadeklarowanej w HTML — czyli dokładnie tak, jak zrobi to
+// przeglądarka.
+async function bootPopup(overrides) {
+  const html = fs.readFileSync(path.join(ROOT, 'popup/popup.html'), 'utf8');
+  const dom = new JSDOM(html, {
+    runScripts: 'outside-only',
+    pretendToBeVisual: true,
+    url: 'chrome-extension://test/popup/popup.html?tabId=1',
+  });
+  const { window } = dom;
+  const mock = makeChromeMock(overrides || {});
+  window.chrome = mock.api;
+
+  const scriptPaths = [...window.document.querySelectorAll('script')]
+    .map((s) => s.getAttribute('src'))
+    .filter((src) => src && !src.includes('xlsx.full.min.js'));
+
+  // Atrapa XLSX (prawdziwa biblioteka to ~900 KB, nieistotna dla tego testu).
+  window.XLSX = { utils: { json_to_sheet: () => ({}), book_new: () => ({}), book_append_sheet: () => {} }, write: () => new ArrayBuffer(0) };
+
+  // Skrypty wtyczki odwołują się do globalnych identyfikatorów (`window`,
+  // `document`, `chrome`, a moduły popupu także do `IonScrape`/`IonLayout`,
+  // które wcześniejsze skrypty dopisały do `window`). W przeglądarce
+  // rozwiązują się one przez obiekt globalny, więc tutaj też musimy wystawić
+  // je na obiekt globalny procesu — inaczej dostalibyśmy ReferenceError.
+  const injected = ['window', 'document', 'chrome', 'XLSX', 'location', 'URLSearchParams', 'Event', 'MutationObserver', 'CSS'];
+  const saved = {};
+  for (const name of injected) saved[name] = globalThis[name];
+  globalThis.window = window;
+  globalThis.document = window.document;
+  globalThis.chrome = mock.api;
+  globalThis.XLSX = window.XLSX;
+  globalThis.location = window.location;
+  globalThis.URLSearchParams = window.URLSearchParams;
+  globalThis.Event = window.Event;
+  globalThis.MutationObserver = window.MutationObserver;
+  globalThis.CSS = window.CSS || { escape: (s) => String(s) };
+
+  for (const src of scriptPaths) {
+    const code = fs.readFileSync(path.resolve(path.join(ROOT, 'popup'), src), 'utf8');
+    // Po każdym skrypcie przenosimy świeżo utworzone przestrzenie nazw na
+    // obiekt globalny, żeby kolejne skrypty widziały je "gołym" nazwiskiem.
+    new Function(code)();
+    for (const ns of ['IonScrape', 'IonLayout', 'IonPopup']) {
+      if (window[ns]) globalThis[ns] = window[ns];
+    }
+  }
+
+  // Odpal DOMContentLoaded i poczekaj na asynchroniczny bootstrap.
+  window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+  await new Promise((r) => setTimeout(r, 80));
+
+  // Globalne zostają zainstalowane, dopóki test ich używa (kod modułów woła
+  // `document` przy każdej interakcji) — sprzątamy dopiero przez cleanup().
+  const cleanup = () => {
+    for (const name of [...injected, 'IonScrape', 'IonLayout', 'IonPopup']) {
+      if (saved[name] === undefined) delete globalThis[name];
+      else globalThis[name] = saved[name];
+    }
+  };
+  return { dom, window, mock, P: window.IonPopup, cleanup };
+}
+
+module.exports = async function run() {
+  suite('popup — start aplikacji i spójność modułów');
+
+  let ctx;
+  try {
+    ctx = await bootPopup();
+    check(true, 'aplikacja startuje bez wyjątku');
+  } catch (err) {
+    check(false, 'aplikacja startuje bez wyjątku', err.message);
+    return;
+  }
+
+  const { window, P } = ctx;
+
+  // Wszystkie funkcje, które popup.js i moduły wołają nawzajem przez IonPopup.
+  const EXPECTED_API = [
+    'emptyRecipe', 'normalizeRecipe', 'saveDraft', 'sendToTab', 'sendToSpecificTab',
+    'ensureContentInjected', 'ensureContentInjectedOnTab', 'waitForTabComplete',
+    'listSelectorValue', 'fieldSelectorValue', 'paginationSelectorValue',
+    'buildRecipeForRun', 'cloneRecipeForSave', 'setPicking', 'clearPicking',
+    'loadRecipes', 'renderRecipeBar', 'onLoadRecipe', 'checkRecipeHealth', 'onDeleteRecipe', 'onSaveRecipe',
+    'onPickContainer', 'onAutoDetect', 'renderAutoDetectResults', 'applyContainerResult',
+    'renderListSummary', 'recountListMatches',
+    'onPickField', 'applyFieldResult', 'renderFieldsList',
+    'onPickPagination', 'applyPaginationResult', 'renderPaginationSelectorRow',
+    'renderDetailCardVisibility', 'renderDetailFieldsList', 'onAddDetailField',
+    'onCloseDetailPreview', 'runDetailEnrichment',
+    'schedulePreview', 'renderPreviewTable', 'onRun', 'renderRunStatus', 'onStop',
+    'checkExistingJob', 'exportRows', 'renderAll',
+  ];
+  const missing = EXPECTED_API.filter((name) => typeof P[name] !== 'function');
+  check(missing.length === 0, 'wszystkie funkcje współdzielone między modułami są zdefiniowane', missing.join(', '));
+
+  // Każdy element z cache musi faktycznie istnieć w popup.html — literówka
+  // w selektorze dawałaby tu null i wysypywała UI dopiero w trakcie użycia.
+  const nullEls = Object.keys(P.els).filter((k) => !P.els[k]);
+  check(nullEls.length === 0, 'wszystkie elementy DOM z cache istnieją w popup.html', nullEls.join(', '));
+
+  assertTrue(P.state.domainApproved, 'zatwierdzona domena jest rozpoznana przy starcie');
+  assertEqual(P.state.hostname, 'przyklad.test', 'nazwa hosta karty docelowej jest odczytana');
+
+  suite('popup — interakcje z UI zmieniają stan przepisu');
+
+  {
+    // Wybór kontenera listy odsłania kolejne kroki.
+    P.applyContainerResult({ itemSelector: 'li.p', itemSelectorXPath: '//li', matchCount: 7, snippetHtml: '' });
+    assertEqual(P.state.recipe.list.itemSelector, 'li.p', 'wybór kontenera zapisuje selektor');
+    assertEqual(P.els.fieldsCard.style.display, '', 'wybór kontenera odsłania krok "pola"');
+    assertTrue(P.els.listMatchCount.textContent.includes('7'), 'liczba dopasowań jest pokazana');
+  }
+
+  {
+    P.applyFieldResult({ selector: 'span.t', selectorXPath: './/span', snippetHtml: '' });
+    assertEqual(P.state.recipe.fields.length, 1, 'dodanie pola trafia do przepisu');
+    assertEqual(P.els.fieldsList.children.length, 1, 'dodane pole jest wyrenderowane na liście');
+
+    // Zmiana nazwy pola w UI musi zmienić stan.
+    const nameInput = P.els.fieldsList.querySelector('.field-name');
+    nameInput.value = 'tytul';
+    nameInput.dispatchEvent(new window.Event('input'));
+    assertEqual(P.state.recipe.fields[0].name, 'tytul', 'edycja nazwy pola aktualizuje przepis');
+
+    // Przełącznik CSS/XPath.
+    P.els.fieldsList.querySelector('.field-toggle-xpath').dispatchEvent(new window.Event('click'));
+    assertEqual(P.state.recipe.fields[0].selectorType, 'xpath', 'przełącznik CSS/XPath działa');
+    assertEqual(P.els.fieldsList.querySelector('.field-selector').value, './/span', 'pole selektora pokazuje wariant XPath');
+  }
+
+  {
+    // Krok "dane z podstron" pojawia się dopiero, gdy istnieje pole typu href.
+    assertEqual(P.els.detailCard.style.display, 'none', 'krok "dane z podstron" ukryty bez pola z linkiem');
+    P.state.recipe.fields[0].attribute = 'href';
+    P.renderDetailCardVisibility();
+    assertEqual(P.els.detailCard.style.display, '', 'krok "dane z podstron" pojawia się po dodaniu pola href');
+    assertEqual(P.state.recipe.detail.linkFieldName, 'tytul', 'pole z linkiem jest wybrane automatycznie');
+  }
+
+  {
+    // Deduplikacja: checkbox musi realnie zmieniać przepis (wcześniej była
+    // martwym kodem bez UI).
+    P.els.dedupeEnabled.checked = false;
+    P.els.dedupeEnabled.dispatchEvent(new window.Event('change'));
+    assertEqual(P.state.recipe.dedupe.enabled, false, 'checkbox deduplikacji zmienia przepis');
+  }
+
+  {
+    // Limity paginacji muszą być przycinane do dozwolonego zakresu.
+    P.els.paginationMax.value = '99999';
+    P.els.paginationMax.dispatchEvent(new window.Event('input'));
+    assertEqual(P.state.recipe.pagination.maxPages, 300, 'zbyt duży limit stron jest przycinany');
+  }
+
+  {
+    // buildRecipeForRun spłaszcza selektory do aktywnego wariantu.
+    P.state.recipe.fields[0].selectorType = 'css';
+    const forRun = P.buildRecipeForRun();
+    assertEqual(forRun.fields[0].selector, 'span.t', 'przepis do uruchomienia zawiera aktywny selektor');
+    assertTrue(forRun.fields[0].selectorXPath === undefined, 'przepis do uruchomienia nie zawiera nieaktywnego wariantu');
+
+    // cloneRecipeForSave zachowuje OBA warianty (regresja: ginął nieaktywny).
+    const forSave = P.cloneRecipeForSave();
+    assertEqual(forSave.fields[0].selector, 'span.t', 'zapis przepisu zachowuje selektor CSS');
+    assertEqual(forSave.fields[0].selectorXPath, './/span', 'zapis przepisu zachowuje też wariant XPath');
+  }
+
+  suite('popup — eksport');
+
+  {
+    // Regresja: kolumny brane tylko z pierwszego wiersza gubiły pola obecne
+    // wyłącznie w dalszych wierszach (np. dociągnięte z podstrony).
+    const captured = [];
+    window.IonScrape.Export.exportCsv = (rows, cols) => captured.push(cols);
+    P.state.job = { jobId: 'x', rows: [{ a: '1' }, { a: '2', zPodstrony: 'X' }] };
+    P.exportRows('csv');
+    assertTrue(
+      captured[0] && captured[0].includes('zPodstrony'),
+      'eksport uwzględnia kolumny występujące dopiero w dalszych wierszach'
+    );
+  }
+
+  ctx.cleanup();
+};

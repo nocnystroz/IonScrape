@@ -1,0 +1,14 @@
+{
+  "name": "ionscrape",
+  "version": "0.1.19",
+  "private": true,
+  "description": "Wizualny, w 100% lokalny scraper danych ze stron WWW (rozszerzenie Chrome, Manifest V3).",
+  "license": "MIT",
+  "author": "Michael Slawinski",
+  "scripts": {
+    "test": "node tests/run.js"
+  },
+  "devDependencies": {
+    "jsdom": "^26.0.0"
+  }
+}

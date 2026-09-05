@@ -8,3 +8,7 @@ Thumbs.db
 
 # Artefakty z sesji debugowania na żywej stronie (Playwright MCP)
 /.playwright-mcp/
+
+# Zależności testowe (jsdom) — nie są częścią wtyczki
+/node_modules/
+package-lock.json

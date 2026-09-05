@@ -115,6 +115,17 @@
   <script src="../shared/export/json.js"></script>
   <script src="../lib/xlsx.full.min.js"></script>
   <script src="../shared/export/xlsx.js"></script>
+
+  <!-- core.js musi być pierwszy: tworzy przestrzeń window.IonPopup, do której
+       dopisują się pozostałe moduły. Kolejność reszty jest dowolna — moduły
+       wołają się nawzajem dopiero po starcie aplikacji. -->
+  <script src="modules/core.js"></script>
+  <script src="modules/recipes.js"></script>
+  <script src="modules/listStep.js"></script>
+  <script src="modules/fieldsStep.js"></script>
+  <script src="modules/paginationStep.js"></script>
+  <script src="modules/detailStep.js"></script>
+  <script src="modules/runStep.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

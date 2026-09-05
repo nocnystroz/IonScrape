@@ -1,0 +1,256 @@
+/*
+ * IonScrape — rdzeń okna narzędzia: współdzielony stan, cache elementów DOM
+ * i drobne narzędzia używane przez wszystkie moduły kroków.
+ *
+ * Wszystkie moduły popupu to klasyczne skrypty dopisujące się do jednej
+ * przestrzeni `window.IonPopup` (ten sam wzorzec co `window.IonScrape`
+ * w content scriptach). Dzięki temu nie potrzebujemy bundlera, a moduły
+ * mogą wołać się nawzajem przez `IonPopup.*` niezależnie od kolejności
+ * ładowania — wywołania i tak następują dopiero po starcie aplikacji.
+ */
+(function (global) {
+  const MSG = IonScrape.MSG;
+  const Storage = IonScrape.Storage;
+
+  const P = {
+    MSG,
+    Storage,
+    Permissions: IonScrape.Permissions,
+
+    // Pliki content scriptu wstrzykiwane na kartę docelową. Kolejność ma
+    // znaczenie: moduły niżej w liście korzystają z tych wyżej.
+    CONTENT_FILES: [
+      'shared/messaging.js',
+      'shared/storage.js',
+      'content/selectorEngine.js',
+      'content/overlay.js',
+      'content/listDetector.js',
+      'content/extractor.js',
+      'content/paginator.js',
+      'content/content.js',
+    ],
+
+    state: {
+      tab: null,
+      hostname: null,
+      origin: null,
+      domainApproved: false,
+      contentReady: false,
+      recipes: [],
+      recipe: null, // ustawiane niżej przez emptyRecipe()
+      picking: null, // 'container' | 'field' | 'pagination' | null
+      job: null, // { jobId, status, rowCount, pagesDone, rows }
+      detailPreviewTabId: null, // tymczasowa karta z przykładową podstroną
+      detailStopRequested: false, // "Zatrzymaj" wciśnięte w trakcie dociągania podstron
+    },
+
+    // Cache elementów DOM. Celowo JEDEN obiekt, wypełniany przez
+    // Object.assign w cacheElements() — nigdy nie podmieniany na nowy, żeby
+    // referencje trzymane przez moduły pozostały ważne.
+    els: {},
+  };
+
+  P.emptyRecipe = function emptyRecipe() {
+    return {
+      id: Storage.genId(),
+      name: '',
+      list: null, // { itemSelector, itemSelectorXPath, selectorType, matchCount }
+      fields: [],
+      pagination: {
+        enabled: false,
+        mode: 'click-next',
+        selector: null,
+        selectorType: 'css',
+        maxPages: 20,
+        delayMs: 800,
+        stepTimeoutMs: 4000,
+      },
+      // enabled domyślnie true: patrz komentarz w paginator.js — przy
+      // paginacji "Pokaż więcej" bez deduplikacji wiersze z wcześniejszych
+      // kroków zbierane są w kółko.
+      dedupe: { enabled: true, keyFields: [] },
+      detail: { enabled: false, linkFieldName: null, fields: [] },
+    };
+  };
+
+  P.state.recipe = P.emptyRecipe();
+
+  // Uzupełnia pola, których mogło nie być w przepisach/szkicach zapisanych
+  // przez wcześniejsze wersje wtyczki. Wołane wszędzie, gdzie wczytujemy
+  // przepis z dysku.
+  P.normalizeRecipe = function normalizeRecipe(recipe) {
+    recipe.detail = recipe.detail || { enabled: false, linkFieldName: null, fields: [] };
+    recipe.dedupe = recipe.dedupe || { enabled: true, keyFields: [] };
+    return recipe;
+  };
+
+  // ---------- Drobne narzędzia ----------
+
+  P.qs = (sel) => document.querySelector(sel);
+
+  P.escapeHtml = (str) =>
+    String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  P.escapeAttr = (str) => P.escapeHtml(str);
+
+  P.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  P.clampInt = function clampInt(value, min, max, fallback) {
+    const n = parseInt(value, 10);
+    if (Number.isNaN(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  };
+
+  // Pokazuje/ukrywa <details> z podglądem HTML wskazanego elementu (z <mark>
+  // podświetleniem id/class — patrz selectorEngine.js). `html` jest już
+  // bezpiecznie zbudowane po stronie content scriptu (escapeHtml + literalny
+  // <mark>), więc wstawienie przez innerHTML jest tu w porządku.
+  P.renderSnippet = function renderSnippet(detailsEl, codeEl, html) {
+    if (!html) {
+      detailsEl.style.display = 'none';
+      codeEl.innerHTML = '';
+      return;
+    }
+    detailsEl.style.display = '';
+    codeEl.innerHTML = html;
+  };
+
+  P.saveDraft = function saveDraft() {
+    if (P.state.tab) Storage.saveDraft(P.state.tab.id, P.state.recipe);
+  };
+
+  // ---------- Komunikacja z kartą docelową ----------
+
+  P.sendToTab = function sendToTab(message) {
+    return new Promise((resolve) => {
+      IonScrape.sendToTab(P.state.tab.id, message, (res) => resolve(res));
+    });
+  };
+
+  P.sendToSpecificTab = function sendToSpecificTab(tabId, message) {
+    return new Promise((resolve) => {
+      IonScrape.sendToTab(tabId, message, (res) => resolve(res));
+    });
+  };
+
+  P.ensureContentInjectedOnTab = async function ensureContentInjectedOnTab(tabId) {
+    try {
+      await chrome.scripting.insertCSS({ target: { tabId }, files: ['content/contentStyles.css'] });
+      await chrome.scripting.executeScript({ target: { tabId }, files: P.CONTENT_FILES });
+    } catch {
+      return false;
+    }
+    for (let i = 0; i < 5; i++) {
+      const res = await P.sendToSpecificTab(tabId, { type: MSG.PING });
+      if (res && res.ok) return true;
+      await P.sleep(150);
+    }
+    return false;
+  };
+
+  P.ensureContentInjected = async function ensureContentInjected() {
+    P.state.contentReady = await P.ensureContentInjectedOnTab(P.state.tab.id);
+  };
+
+  P.waitForTabComplete = function waitForTabComplete(tabId, timeoutMs) {
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        chrome.tabs.onUpdated.removeListener(listener);
+        clearTimeout(timer);
+        resolve();
+      };
+      const listener = (id, info) => {
+        if (id === tabId && info.status === 'complete') finish();
+      };
+      chrome.tabs.onUpdated.addListener(listener);
+      const timer = setTimeout(finish, timeoutMs);
+    });
+  };
+
+  // ---------- Odczyt aktywnego wariantu selektora (CSS albo XPath) ----------
+
+  P.listSelectorValue = function listSelectorValue() {
+    const l = P.state.recipe.list;
+    return l.selectorType === 'xpath' ? l.itemSelectorXPath : l.itemSelector;
+  };
+
+  P.fieldSelectorValue = function fieldSelectorValue(field) {
+    return field.selectorType === 'xpath' ? field.selectorXPath : field.selector;
+  };
+
+  P.paginationSelectorValue = function paginationSelectorValue() {
+    const p = P.state.recipe.pagination;
+    return p.selectorType === 'xpath' ? p.selectorXPath : p.selector;
+  };
+
+  // ---------- Budowanie przepisu do uruchomienia / zapisu ----------
+
+  // Postać "spłaszczona" dla silnika: każde pole ma JEDEN aktywny selektor.
+  P.buildRecipeForRun = function buildRecipeForRun() {
+    const s = P.state.recipe;
+    return {
+      id: s.id,
+      name: s.name,
+      list: s.list,
+      fields: s.fields.map((f) => ({
+        name: f.name,
+        selector: P.fieldSelectorValue(f),
+        selectorType: f.selectorType,
+        attribute: f.attribute,
+        transform: f.transform,
+      })),
+      pagination: {
+        enabled: s.pagination.enabled,
+        mode: s.pagination.mode,
+        selector:
+          s.pagination.mode === 'click-next'
+            ? s.pagination.selectorType === 'xpath'
+              ? s.pagination.selectorXPath
+              : s.pagination.selector
+            : null,
+        selectorType: s.pagination.selectorType,
+        maxPages: s.pagination.maxPages,
+        delayMs: s.pagination.delayMs,
+        stepTimeoutMs: s.pagination.stepTimeoutMs,
+      },
+      dedupe: s.dedupe,
+    };
+  };
+
+  // Do zapisu na stałe (przepisy) używamy PEŁNEGO kształtu edycyjnego
+  // (selector + selectorXPath + selectorType dla każdego pola/paginacji),
+  // a nie spłaszczonego buildRecipeForRun() — inaczej po wczytaniu przepisu
+  // drugi wariant selektora (ten nieaktywny w momencie zapisu) byłby
+  // bezpowrotnie utracony. Podglądy HTML pomijamy: to duże stringi, które
+  // i tak trzeba przeliczyć na aktualnej stronie.
+  P.cloneRecipeForSave = function cloneRecipeForSave() {
+    const clone = JSON.parse(JSON.stringify(P.state.recipe));
+    delete clone.list?.snippetHtml;
+    delete clone.pagination?.snippetHtml;
+    (clone.fields || []).forEach((f) => delete f.snippetHtml);
+    return clone;
+  };
+
+  // ---------- Tryb wskazywania elementu na stronie ----------
+
+  P.setPicking = function setPicking(mode, btn) {
+    P.state.picking = mode;
+    btn.dataset.originalLabel = btn.textContent;
+    btn.textContent = 'Kliknij element na stronie… (Esc = anuluj)';
+    btn.disabled = true;
+  };
+
+  P.clearPicking = function clearPicking(btn) {
+    P.state.picking = null;
+    btn.disabled = false;
+    if (btn.dataset.originalLabel) {
+      btn.textContent = btn.dataset.originalLabel;
+      delete btn.dataset.originalLabel;
+    }
+  };
+
+  global.IonPopup = P;
+})(window);
