@@ -63,15 +63,10 @@
   async function loadForTab(tabId) {
     // Przełączenie na inną kartę = inny cel: porzucamy stan poprzedniej karty,
     // żeby przepis jednej strony nie "wyciekł" na drugą. Szkic poprzedniej
-    // karty pozostaje w storage i wróci przy powrocie na nią.
+    // karty ZOSTAJE w storage i wróci przy powrocie na nią.
     if (state.tab && state.tab.id !== tabId) {
-      state.recipe = P.emptyRecipe();
-      state.job = null;
       state.recipes = [];
-      els.recipeHealth.textContent = '';
-      els.autoDetectResults.style.display = 'none';
-      els.autoDetectResults.innerHTML = '';
-      P.renderAll();
+      await P.resetWorkspace();
     }
 
     let tab;
@@ -82,7 +77,21 @@
       return;
     }
     state.tab = tab;
-    if (!tab || !tab.url) return renderUnsupportedPage();
+
+    // Brak `tab.url` NIE znaczy, że strona jest niewspierana — znaczy, że nie
+    // mamy jeszcze prawa odczytać jej adresu. Chrome udostępnia URL tylko przy
+    // host permission dla tej domeny albo przy świeżym grancie `activeTab`
+    // (kliknięcie ikony). Przy przełączaniu kart panel nie dostaje takiego
+    // grantu, więc dla domen jeszcze niezatwierdzonych trzeba poprosić
+    // użytkownika o kliknięcie ikony.
+    if (!tab || !tab.url) {
+      renderBanner(
+        'warn',
+        'Kliknij ikonę IonScrape na pasku narzędzi, aby użyć wtyczki na tej stronie.<br />' +
+          '<span class="ion-muted">Wtyczka celowo nie ma dostępu do adresów kart, dopóki jej o to nie poprosisz.</span>'
+      );
+      return;
+    }
 
     state.origin = Permissions.originFromUrl(tab.url);
     if (!state.origin) return renderUnsupportedPage();
@@ -112,6 +121,7 @@
       domainBanner: P.qs('#domain-banner'),
       recipeBar: P.qs('#recipe-bar'),
       recipeHealth: P.qs('#recipe-health'),
+      btnReset: P.qs('#btn-reset'),
       listCard: P.qs('#list-card'),
       listSummary: P.qs('#list-summary'),
       listSelectorRow: P.qs('#list-selector-row'),
@@ -164,6 +174,10 @@
   }
 
   function bindStaticEvents() {
+    // "Zacznij od nowa" — czyści konfigurację i zapisany szkic tej karty.
+    // Zapisane przepisy zostają nietknięte (usuwa się je w Ustawieniach).
+    els.btnReset.addEventListener('click', () => P.resetWorkspace({ clearStoredDraft: true }));
+
     // Krok 1: kontener listy
     els.btnPickContainer.addEventListener('click', P.onPickContainer);
     els.btnAutoDetect.addEventListener('click', P.onAutoDetect);

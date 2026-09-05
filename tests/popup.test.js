@@ -314,4 +314,59 @@ module.exports = async function run() {
 
     ctx2.cleanup();
   }
+
+  // ---------- Strona, której adresu jeszcze nie wolno nam odczytać ----------
+
+  suite('popup — brak dostępu do adresu karty');
+
+  {
+    // Chrome ukrywa tab.url, dopóki nie mamy host permission ani świeżego
+    // grantu activeTab. To NIE znaczy "strona niewspierana" — użytkownik ma
+    // po prostu kliknąć ikonę. Regresja: pokazywaliśmy tu mylący komunikat
+    // "Ta strona (np. chrome://, Web Store) nie obsługuje scrapowania".
+    const ctx3 = await bootPopup({ tabsById: { 1: { id: 1 } } }); // brak pola url
+    const banner = ctx3.P.els.domainBanner.textContent;
+    assertTrue(
+      banner.includes('Kliknij ikonę IonScrape'),
+      'brak dostępu do adresu prosi o kliknięcie ikony, zamiast twierdzić że strona jest niewspierana'
+    );
+    assertTrue(!banner.includes('nie obsługuje scrapowania'), 'nie pokazuje mylącego komunikatu o niewspieranej stronie');
+    ctx3.cleanup();
+  }
+
+  {
+    // Strona faktycznie niewspierana (chrome://) nadal ma swój komunikat.
+    const ctx4 = await bootPopup({ tabsById: { 1: { id: 1, url: 'chrome://extensions' } } });
+    assertTrue(
+      ctx4.P.els.domainBanner.textContent.includes('nie obsługuje scrapowania'),
+      'chrome:// nadal jest rozpoznawane jako strona niewspierana'
+    );
+    ctx4.cleanup();
+  }
+
+  // ---------- Przycisk "Zacznij od nowa" ----------
+
+  suite('popup — reset konfiguracji');
+
+  {
+    const ctx5 = await bootPopup();
+    const P5 = ctx5.P;
+
+    P5.applyContainerResult({ itemSelector: 'li.x', itemSelectorXPath: '//li', matchCount: 5, snippetHtml: '' });
+    P5.applyFieldResult({ selector: 'span', selectorXPath: './/span', snippetHtml: '' });
+    P5.state.job = { jobId: 'j1', rows: [{ a: '1' }], status: 'done' };
+    const recipeIdBefore = P5.state.recipe.id;
+
+    P5.els.btnReset.dispatchEvent(new ctx5.window.Event('click'));
+    await new Promise((r) => setTimeout(r, 30));
+
+    assertEqual(P5.state.recipe.list, null, 'reset czyści kontener listy');
+    assertEqual(P5.state.recipe.fields.length, 0, 'reset czyści pola');
+    assertEqual(P5.state.job, null, 'reset czyści wyniki poprzedniego uruchomienia');
+    assertTrue(P5.state.recipe.id !== recipeIdBefore, 'reset tworzy nowy przepis (nowe id)');
+    assertEqual(P5.els.exportRow.style.display, 'none', 'reset ukrywa przyciski eksportu');
+    assertEqual(P5.els.previewWrap.innerHTML, '', 'reset czyści podgląd wyników');
+
+    ctx5.cleanup();
+  }
 };

@@ -42,8 +42,11 @@ Wizualna, w **100% lokalna** wtyczka Chrome (Manifest V3) do scrapowania danych 
 5. (Opcjonalnie) Włącz automatyczną paginację — wskaż przycisk „Następna” lub wybierz tryb infinite scroll, ustaw limit stron i odstępy czasowe.
 6. Kliknij **„Rozpocznij scrapowanie”** — podgląd wyników pojawi się na żywo. Zadanie działa niezależnie od panelu, więc możesz go zamknąć bez przerywania paginacji.
 7. Wyeksportuj dane do CSV/JSON/XLSX i/lub zapisz konfigurację jako przepis do ponownego użycia na tej domenie.
+8. Chcesz zebrać coś innego? Kliknij **„🆕 Zacznij od nowa”** — czyści bieżącą konfigurację i wyniki (zapisane przepisy zostają nietknięte).
 
 Panel pozostaje otwarty, dopóki sam go nie zamkniesz — kliknięcie na stronie go nie zamyka. Po przełączeniu karty panel przełącza się na nową stronę, a Twój dotychczasowy postęp na poprzedniej karcie zostaje zapisany i wraca po powrocie na nią.
+
+Jeśli panel poprosi o kliknięcie ikony IonScrape, to znaczy, że wtyczka nie ma jeszcze prawa odczytać adresu tej karty — to celowe: dopóki jej o to nie poprosisz, nie widzi nawet URL-i Twoich kart. Po jednym kliknięciu ikony (i ewentualnym zatwierdzeniu domeny) działa już normalnie, także przy przełączaniu kart.
 
 Domenami i zapisanymi przepisami zarządzasz w **Ustawieniach** wtyczki (prawy klik na ikonę → Opcje, lub `chrome://extensions` → Szczegóły → Opcje rozszerzenia).
 

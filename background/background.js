@@ -50,12 +50,33 @@ async function injectIfApproved(tabId, url) {
 
 // ---------------- Panel boczny (zadokowane UI narzędzia) ----------------
 
-// Kliknięcie ikony ma otwierać panel boczny. Ustawiamy to raz przy starcie
-// service workera — Chrome sam otworzy panel, bez pośrednictwa naszego kodu
-// (dzięki temu nie tracimy wymaganego "user gesture").
+// Panel otwieramy WŁASNYM handlerem kliknięcia ikony, a nie przez
+// setPanelBehavior({openPanelOnActionClick:true}).
+//
+// Powód jest istotny: przy openPanelOnActionClick Chrome sam konsumuje
+// kliknięcie i chrome.action.onClicked w ogóle nie wystrzeliwuje — a wraz
+// z nim NIE dostajemy grantu `activeTab`. Bez niego `tab.url` jest ukryte
+// dla stron, do których nie mamy jeszcze host permission, więc panel nie
+// potrafiłby nawet ustalić, o zgodę na jaką domenę zapytać (objawiało się
+// to komunikatem "ta strona nie obsługuje scrapowania" na zwykłych
+// stronach). Własny handler zachowuje grant activeTab, a kliknięcie ikony
+// jest wystarczającym gestem użytkownika dla chrome.sidePanel.open().
 chrome.sidePanel
-  .setPanelBehavior({ openPanelOnActionClick: true })
+  .setPanelBehavior({ openPanelOnActionClick: false })
   .catch((err) => console.debug('IonScrape: nie udało się ustawić zachowania panelu:', err.message));
+
+chrome.action.onClicked.addListener(async (tab) => {
+  try {
+    await chrome.sidePanel.open({ windowId: tab.windowId });
+  } catch (err) {
+    console.debug('IonScrape: nie udało się otworzyć panelu:', err.message);
+    return;
+  }
+  // Panel mógł być już otwarty na innej karcie — powiedz mu, że celem jest
+  // ta, na której użytkownik właśnie kliknął ikonę (i dla której dostaliśmy
+  // świeży grant activeTab).
+  notifyPanelAboutTab(tab.id);
+});
 
 // Panel jest związany z OKNEM, nie z kartą — sam musi więc wiedzieć, którą
 // kartę aktualnie obsługuje. Informujemy go przy każdej zmianie aktywnej

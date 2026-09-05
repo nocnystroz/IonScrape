@@ -234,6 +234,37 @@
     return clone;
   };
 
+  // Czyści bieżącą konfigurację i wyniki, wracając do stanu "pusty przepis".
+  // Używane w dwóch miejscach: przycisk "Zacznij od nowa" (wtedy kasujemy też
+  // zapisany szkic tej karty) oraz przełączenie na inną kartę (wtedy szkic
+  // poprzedniej karty ZOSTAJE w storage, żeby wrócić po powrocie na nią).
+  P.resetWorkspace = async function resetWorkspace({ clearStoredDraft = false } = {}) {
+    if (clearStoredDraft && P.state.tab) {
+      await Storage.clearDraft(P.state.tab.id);
+      await Storage.clearActiveJob(P.state.tab.id);
+    }
+    P.state.recipe = P.emptyRecipe();
+    P.state.job = null;
+    P.state.detailStopRequested = false;
+
+    const els = P.els;
+    if (els.recipeHealth) els.recipeHealth.textContent = '';
+    if (els.autoDetectResults) {
+      els.autoDetectResults.style.display = 'none';
+      els.autoDetectResults.innerHTML = '';
+    }
+    if (els.previewWrap) els.previewWrap.innerHTML = '';
+    if (els.runStatus) els.runStatus.textContent = '';
+    if (els.detailStatus) els.detailStatus.textContent = '';
+    if (els.exportRow) els.exportRow.style.display = 'none';
+    if (els.saveRecipeRow) els.saveRecipeRow.style.display = 'none';
+    if (els.recipeNameInput) els.recipeNameInput.value = '';
+    if (els.paginationNextSummary) els.paginationNextSummary.textContent = '';
+    if (els.btnRun) els.btnRun.style.display = '';
+    if (els.btnStop) els.btnStop.style.display = 'none';
+    if (P.renderAll) P.renderAll();
+  };
+
   // ---------- Tryb wskazywania elementu na stronie ----------
 
   P.setPicking = function setPicking(mode, btn) {

@@ -182,6 +182,12 @@
   white-space: nowrap;
 }
 
+.ion-reset-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
 .ion-recipe-health-bad {
   color: var(--ion-danger);
   font-weight: 600;
