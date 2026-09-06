@@ -39,6 +39,7 @@ function makeChromeMock(overrides = {}) {
     setActiveTab: (id) => { activeTabId = id; },
     zoom,
     tabsOnRemovedListeners,
+    createdTabs,
     fireTabRemoved: (tabId) => { for (const fn of tabsOnRemovedListeners) fn(tabId); },
     api: {
       runtime: {
@@ -824,5 +825,74 @@ module.exports = async function run() {
     );
 
     ctxT.cleanup();
+  }
+
+  // ---------- Dociąganie podstron obejmuje WSZYSTKIE strony paginacji ----------
+  //
+  // Pytanie użytkownika: "czy przy pobieraniu z paginacji da się też pobrać
+  // rzeczy z podstron?" Ten test dowodzi END-TO-END (przez prawdziwy
+  // onRun -> EXTRACTION_DONE -> finishRun -> runDetailEnrichment), że TAK:
+  // enrichment działa na PEŁNYM zbiorze wierszy zebranym przez paginator
+  // (tu: 3 wiersze "z 2 stron"), nie tylko na pierwszej stronie/wierszu.
+
+  suite('popup — dociąganie podstron obejmuje wszystkie strony z paginacji');
+
+  {
+    let detailFetchCount = 0;
+    const detailDescriptions = { 'https://przyklad.test/a1': 'Opis A', 'https://przyklad.test/a2': 'Opis B', 'https://przyklad.test/a3': 'Opis C' };
+    let lastCreatedUrl = null;
+
+    const ctxP = await bootPopup({
+      onTabMessage: (msg, tabId) => {
+        if (msg.type === 'ionscrape/preview-request' && msg.recipe && msg.recipe.list && msg.recipe.list.itemSelector === ':root') {
+          // To jest fetchDetailFields — jedno wywołanie na wiersz. Odpowiedź
+          // dobieramy po URL-u karty, którą sami przed chwilą utworzyliśmy
+          // (createdTabs), żeby udowodnić że KAŻDY wiersz dostaje WŁASNE dane
+          // z WŁAŚCIWEJ podstrony, a nie te same dane powielone.
+          detailFetchCount++;
+          const url = ctxP.mock.createdTabs[tabId] && ctxP.mock.createdTabs[tabId].url;
+          return { rows: [{ opis: detailDescriptions[url] || '???' }] };
+        }
+        return { ok: true };
+      },
+    });
+    const PP = ctxP.P;
+
+    PP.applyContainerResult({ itemSelector: 'li.p', itemSelectorXPath: '//li', matchCount: 3, snippetHtml: '' });
+    PP.applyFieldResult({ selector: 'a', selectorXPath: './/a', snippetHtml: '', suggestedAttribute: 'href' });
+    PP.state.recipe.fields[0].name = 'link';
+    PP.state.recipe.detail = {
+      enabled: true,
+      linkFieldName: 'link',
+      fields: [{ name: 'opis', selector: 'article', selectorType: 'css', attribute: 'text', transform: PP.defaultTransform() }],
+    };
+
+    await PP.onRun();
+    const jobId = PP.state.job.jobId;
+
+    // Zasiej WYNIK PAGINACJI: 3 wiersze zebrane z 2 "stron" — dokładnie to,
+    // co realnie zapisałby content script po zakończeniu Paginator.run().
+    ctxP.mock.storage.local['ionscrape_job_' + jobId] = {
+      status: 'done',
+      pagesDone: 2,
+      rows: [
+        { link: 'https://przyklad.test/a1' },
+        { link: 'https://przyklad.test/a2' },
+        { link: 'https://przyklad.test/a3' },
+      ],
+    };
+
+    for (const fn of ctxP.mock.messageListeners) {
+      fn({ type: 'ionscrape/extraction-done', jobId, rowCount: 3, status: 'done' });
+    }
+    await new Promise((r) => setTimeout(r, 300));
+
+    assertEqual(detailFetchCount, 3, 'dociągnięto podstronę dla KAŻDEGO z 3 wierszy (obu stron paginacji), nie tylko pierwszego');
+    assertEqual(PP.state.job.rows[0].opis, 'Opis A', 'wiersz z 1. strony dostał WŁASNY opis z podstrony');
+    assertEqual(PP.state.job.rows[1].opis, 'Opis B', 'wiersz z 2. strony dostał WŁASNY opis z podstrony');
+    assertEqual(PP.state.job.rows[2].opis, 'Opis C', 'trzeci wiersz też poprawnie dociągnięty');
+    assertTrue(PP.els.runStatus.textContent.includes('z danymi z podstron'), 'status końcowy potwierdza dociągnięcie danych z podstron');
+
+    ctxP.cleanup();
   }
 };
