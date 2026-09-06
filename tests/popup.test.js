@@ -19,6 +19,7 @@ function makeChromeMock(overrides = {}) {
   const sentToTab = [];
   const storage = { local: {}, session: {} };
   const tabsById = overrides.tabsById || null;
+  const zoom = { factor: 1 };
   const messageListeners = [];
   let activeTabId = tabsById ? Number(Object.keys(tabsById)[0]) : 1;
   const currentTab = () =>
@@ -29,6 +30,7 @@ function makeChromeMock(overrides = {}) {
     storage,
     messageListeners,
     setActiveTab: (id) => { activeTabId = id; },
+    zoom,
     api: {
       runtime: {
         onMessage: { addListener: (fn) => messageListeners.push(fn) },
@@ -55,6 +57,8 @@ function makeChromeMock(overrides = {}) {
           if (cb) cb(res);
         },
         onUpdated: { addListener() {}, removeListener() {} },
+        setZoom: async (tabId, factor) => { zoom.factor = factor; },
+        getZoom: async () => zoom.factor,
       },
       scripting: { insertCSS: async () => {}, executeScript: async () => {} },
       permissions: {
@@ -189,7 +193,8 @@ module.exports = async function run() {
     'renderDetailCardVisibility', 'renderDetailFieldsList', 'onAddDetailField',
     'onCloseDetailPreview', 'runDetailEnrichment',
     'schedulePreview', 'renderPreviewTable', 'onRun', 'renderRunStatus', 'onStop',
-    'refreshListHighlight', 'resetWorkspace',
+    'refreshListHighlight', 'resetWorkspace', 'previewListHighlight', 'endPreviewListHighlight',
+    'setPageZoom', 'readPageZoom',
     'checkExistingJob', 'exportRows', 'renderAll',
   ];
   const missing = EXPECTED_API.filter((name) => typeof P[name] !== 'function');
@@ -466,6 +471,83 @@ module.exports = async function run() {
     assertEqual(highlightCalls.at(-1), null, '"Zacznij od nowa" gasi podświetlenie na stronie');
 
     ctxH.cleanup();
+  }
+
+  // ---------- Podgląd kandydata z auto-wykrywania + zoom ----------
+
+  suite('popup — podgląd kandydata z auto-wykrywania na żywo');
+
+  {
+    const highlightCalls = [];
+    const candidates = [
+      { itemSelector: 'div.card', matchCount: 12, sampleText: 'Produkt A' },
+      { itemSelector: 'li.row', matchCount: 4, sampleText: 'Wiersz 1' },
+    ];
+    const ctxA = await bootPopup({
+      onTabMessage: (msg) => {
+        if (msg.type === 'ionscrape/set-list-highlight') {
+          highlightCalls.push(msg.list ? msg.list.itemSelector : null);
+          return { shown: 1 };
+        }
+        if (msg.type === 'ionscrape/auto-detect-lists') return { candidates };
+        if (msg.type === 'ionscrape/count-matches') return { count: 12 };
+        return { ok: true, rows: [] };
+      },
+    });
+    const PA = ctxA.P;
+
+    await PA.onAutoDetect();
+    const buttons = PA.els.autoDetectResults.querySelectorAll('.ion-auto-detect-candidate');
+    assertEqual(buttons.length, 2, 'auto-wykrywanie pokazuje listę kandydatów');
+
+    // Najechanie na kandydata podświetla go na stronie przed kliknięciem.
+    buttons[1].dispatchEvent(new ctxA.window.Event('mouseenter'));
+    await new Promise((r) => setTimeout(r, 20));
+    assertEqual(highlightCalls.at(-1), 'li.row', 'najechanie na kandydata podświetla WŁAŚNIE JEGO na stronie');
+
+    buttons[0].dispatchEvent(new ctxA.window.Event('mouseenter'));
+    await new Promise((r) => setTimeout(r, 20));
+    assertEqual(highlightCalls.at(-1), 'div.card', 'najechanie na innego kandydata przełącza podświetlenie');
+
+    // Zjechanie myszą przywraca stan faktycznie wybrany (tu: brak listy).
+    buttons[0].dispatchEvent(new ctxA.window.Event('mouseleave'));
+    await new Promise((r) => setTimeout(r, 20));
+    assertEqual(highlightCalls.at(-1), null, 'zjechanie myszą przywraca podświetlenie faktycznego wyboru');
+
+    // Kliknięcie wybiera kandydata i podświetla go już na stałe.
+    buttons[0].dispatchEvent(new ctxA.window.Event('click'));
+    await new Promise((r) => setTimeout(r, 30));
+    assertEqual(PA.state.recipe.list.itemSelector, 'div.card', 'kliknięcie kandydata ustawia go jako kontener listy');
+    assertEqual(highlightCalls.at(-1), 'div.card', 'po wyborze podświetlenie zostaje na wybranej liście');
+
+    ctxA.cleanup();
+  }
+
+  suite('popup — suwak powiększenia strony');
+
+  {
+    const ctxZ = await bootPopup();
+    const PZ = ctxZ.P;
+
+    assertEqual(PZ.els.zoomValue.textContent, '100%', 'suwak startuje ze rzeczywistym powiększeniem karty');
+
+    PZ.els.zoomSlider.value = '150';
+    PZ.els.zoomSlider.dispatchEvent(new ctxZ.window.Event('input'));
+    await new Promise((r) => setTimeout(r, 20));
+    assertEqual(ctxZ.mock.zoom.factor, 1.5, 'przesunięcie suwaka zmienia powiększenie karty');
+    assertEqual(PZ.els.zoomValue.textContent, '150%', 'etykieta pokazuje aktualną wartość');
+
+    PZ.els.btnZoomReset.dispatchEvent(new ctxZ.window.Event('click'));
+    await new Promise((r) => setTimeout(r, 20));
+    assertEqual(ctxZ.mock.zoom.factor, 1, 'przycisk ⟲ przywraca 100%');
+
+    // Wartości spoza zakresu muszą być przycięte, nie przekazane wprost.
+    await PZ.setPageZoom(9999);
+    assertEqual(ctxZ.mock.zoom.factor, 2, 'zbyt duże powiększenie jest przycinane do maksimum');
+    await PZ.setPageZoom(1);
+    assertEqual(ctxZ.mock.zoom.factor, 0.25, 'zbyt małe powiększenie jest przycinane do minimum');
+
+    ctxZ.cleanup();
   }
 
   // ---------- Przycisk "Zacznij od nowa" ----------

@@ -15,6 +15,7 @@
   };
 
   P.onAutoDetect = async function onAutoDetect() {
+    P.endPreviewListHighlight({ silent: true });
     els.btnAutoDetect.disabled = true;
     els.btnAutoDetect.textContent = 'Skanowanie strony…';
     const res = await P.sendToTab({ type: MSG.AUTO_DETECT_LISTS });
@@ -40,7 +41,22 @@
       )
       .join('');
     els.autoDetectResults.querySelectorAll('.ion-auto-detect-candidate').forEach((btn, i) => {
+      // Podgląd na żywo: najechanie na kandydata podświetla go na stronie,
+      // żeby było widać, co się właśnie wybiera, JESZCZE PRZED kliknięciem.
+      btn.addEventListener('mouseenter', () => {
+        P.previewListHighlight({
+          itemSelector: candidates[i].itemSelector,
+          selectorType: 'css',
+        });
+      });
+      btn.addEventListener('focus', () => {
+        P.previewListHighlight({ itemSelector: candidates[i].itemSelector, selectorType: 'css' });
+      });
+      btn.addEventListener('mouseleave', () => P.endPreviewListHighlight());
+      btn.addEventListener('blur', () => P.endPreviewListHighlight());
+
       btn.addEventListener('click', () => {
+        P.endPreviewListHighlight({ silent: true });
         P.applyContainerResult(candidates[i]);
         els.autoDetectResults.style.display = 'none';
         els.autoDetectResults.innerHTML = '';

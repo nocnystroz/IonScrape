@@ -43,6 +43,7 @@
       detailPreviewTabId: null, // tymczasowa karta z przykładową podstroną
       detailStopRequested: false, // "Zatrzymaj" wciśnięte w trakcie dociągania podstron
       highlightList: true, // czy delikatnie podświetlać wybraną listę na stronie
+      previewingHighlight: false, // trwa podgląd kandydata z auto-wykrywania
     },
 
     // Cache elementów DOM. Celowo JEDEN obiekt, wypełniany przez
@@ -245,6 +246,53 @@
         ? { itemSelector: P.listSelectorValue(), selectorType: P.state.recipe.list.selectorType }
         : null;
     P.sendToTab({ type: MSG.SET_LIST_HIGHLIGHT, list: wanted });
+  };
+
+  // Tymczasowo podświetla INNĄ listę niż aktualnie wybrana (podgląd
+  // kandydata z auto-wykrywania przy najechaniu myszą). Nie rusza stanu
+  // przepisu — endPreviewListHighlight() przywraca widok do tego, co
+  // faktycznie jest wybrane.
+  P.previewListHighlight = function previewListHighlight(listConfig) {
+    if (!P.state.tab || P.state.highlightList === false) return;
+    P.state.previewingHighlight = true;
+    P.sendToTab({ type: MSG.SET_LIST_HIGHLIGHT, list: listConfig });
+  };
+
+  P.endPreviewListHighlight = function endPreviewListHighlight({ silent = false } = {}) {
+    if (!P.state.previewingHighlight) return;
+    P.state.previewingHighlight = false;
+    if (!silent) P.refreshListHighlight();
+  };
+
+  // ---------- Powiększenie strony docelowej ----------
+
+  P.ZOOM_MIN = 25;
+  P.ZOOM_MAX = 200;
+
+  // Ustawia powiększenie karty docelowej. Wymaga jedynie host permission,
+  // którą i tak mamy dla zatwierdzonych domen — żadnego dodatkowego
+  // uprawnienia w manifeście.
+  P.setPageZoom = async function setPageZoom(percent) {
+    if (!P.state.tab) return;
+    const clamped = P.clampInt(percent, P.ZOOM_MIN, P.ZOOM_MAX, 100);
+    try {
+      await chrome.tabs.setZoom(P.state.tab.id, clamped / 100);
+    } catch {
+      return; // np. strona wewnętrzna przeglądarki
+    }
+    // Zmiana powiększenia przesuwa cały layout, więc ramki podświetlenia
+    // trzeba przerysować — samo zdarzenie zoomu nie wywołuje MutationObserver.
+    P.refreshListHighlight();
+  };
+
+  P.readPageZoom = async function readPageZoom() {
+    if (!P.state.tab) return 100;
+    try {
+      const factor = await chrome.tabs.getZoom(P.state.tab.id);
+      return Math.round(factor * 100);
+    } catch {
+      return 100;
+    }
   };
 
   // Czyści bieżącą konfigurację i wyniki, wracając do stanu "pusty przepis".

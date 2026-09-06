@@ -113,6 +113,15 @@
     }
 
     await P.checkExistingJob();
+    await syncZoomSlider();
+  }
+
+  // Suwak ma pokazywać RZECZYWISTE powiększenie karty (użytkownik mógł je
+  // zmienić sam, np. Ctrl+/-), a nie zawsze 100%.
+  async function syncZoomSlider() {
+    const percent = await P.readPageZoom();
+    els.zoomSlider.value = String(percent);
+    els.zoomValue.textContent = `${percent}%`;
   }
 
   function cacheElements() {
@@ -123,6 +132,9 @@
       recipeBar: P.qs('#recipe-bar'),
       recipeHealth: P.qs('#recipe-health'),
       btnReset: P.qs('#btn-reset'),
+      zoomSlider: P.qs('#zoom-slider'),
+      zoomValue: P.qs('#zoom-value'),
+      btnZoomReset: P.qs('#btn-zoom-reset'),
       listCard: P.qs('#list-card'),
       listSummary: P.qs('#list-summary'),
       listSelectorRow: P.qs('#list-selector-row'),
@@ -179,6 +191,18 @@
     // "Zacznij od nowa" — czyści konfigurację i zapisany szkic tej karty.
     // Zapisane przepisy zostają nietknięte (usuwa się je w Ustawieniach).
     els.btnReset.addEventListener('click', () => P.resetWorkspace({ clearStoredDraft: true }));
+
+    // Suwak powiększenia strony docelowej.
+    els.zoomSlider.addEventListener('input', () => {
+      const percent = parseInt(els.zoomSlider.value, 10);
+      els.zoomValue.textContent = `${percent}%`;
+      P.setPageZoom(percent);
+    });
+    els.btnZoomReset.addEventListener('click', () => {
+      els.zoomSlider.value = '100';
+      els.zoomValue.textContent = '100%';
+      P.setPageZoom(100);
+    });
 
     // Krok 1: kontener listy
     els.btnPickContainer.addEventListener('click', P.onPickContainer);

@@ -189,10 +189,46 @@
   margin: 6px 0 8px;
 }
 
-.ion-reset-row {
+.ion-toolbar-row {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.ion-zoom {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--ion-text-muted);
+}
+
+.ion-zoom input[type='range'] {
+  width: 92px;
+  accent-color: var(--ion-primary);
+}
+
+#zoom-value {
+  min-width: 34px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ion-zoom-reset {
+  border: 1px solid var(--ion-border);
+  background: #fff;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 5px;
+  color: var(--ion-text-muted);
+}
+.ion-zoom-reset:hover {
+  border-color: var(--ion-primary);
+  color: var(--ion-primary);
 }
 
 .ion-recipe-health-bad {
