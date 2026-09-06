@@ -13,6 +13,7 @@ const SUITES = [
   './listDetector.test.js',
   './extractor.test.js',
   './paginator.test.js',
+  './listHighlight.test.js',
   './export.test.js',
   './permissions.test.js',
   './popup.test.js',

@@ -34,10 +34,12 @@ body.ionscrape-picking * {
 /* Trwałe, delikatne podświetlenie aktualnie wybranej listy. Celowo dużo
    subtelniejsze niż podświetlenie trybu wskazywania (to ma przypominać, co
    jest wybrane, a nie zasłaniać treść) i w innym kolorze niż zielony hover
-   oraz pomarańczowy obszar wyboru pola. Warstwa jest pozycjonowana w
-   układzie dokumentu, więc przewija się razem ze stroną. */
+   oraz pomarańczowy obszar wyboru pola. Ramki są pozycjonowane względem
+   VIEWPORTU i aktualizowane przy przewijaniu (patrz overlay.js) — dzięki
+   temu trzymają się elementów niezależnie od tego, co się przewija:
+   okno czy wewnętrzny kontener strony. */
 #ionscrape-list-layer {
-  position: absolute;
+  position: fixed;
   top: 0;
   left: 0;
   width: 0;
@@ -50,7 +52,7 @@ body.ionscrape-picking * {
 }
 
 .ionscrape-list-box {
-  position: absolute;
+  position: fixed;
   pointer-events: none;
   background: rgba(99, 102, 241, 0.05);
   outline: 1px dashed rgba(99, 102, 241, 0.42);

@@ -66,6 +66,8 @@ function loadContentScripts(html, files, url = 'https://przyklad.test/katalog/st
     XPathResult: window.XPathResult,
     MutationObserver: window.MutationObserver,
     Node: window.Node,
+    requestAnimationFrame: window.requestAnimationFrame || ((cb) => window.setTimeout(cb, 0)),
+    cancelAnimationFrame: window.cancelAnimationFrame || ((id) => window.clearTimeout(id)),
   };
   const names = Object.keys(globals);
   const values = names.map((n) => globals[n]);
@@ -77,8 +79,11 @@ function loadContentScripts(html, files, url = 'https://przyklad.test/katalog/st
   return { dom, window, IonScrape: window.IonScrape };
 }
 
+// Kolejność jak w prawdziwym wstrzyknięciu (patrz CONTENT_FILES w
+// background.js i popup/modules/core.js).
 const CONTENT_FILES = [
   'content/selectorEngine.js',
+  'content/overlay.js',
   'content/listDetector.js',
   'content/extractor.js',
   'content/paginator.js',
