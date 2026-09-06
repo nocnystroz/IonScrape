@@ -10,6 +10,7 @@
     DOMAINS: 'ionscrape_domains',
     RECIPES: 'ionscrape_recipes',
     JOB_PREFIX: 'ionscrape_job_',
+    PRIVACY_ACCEPTED: 'ionscrape_privacy_accepted',
   };
 
   function get(key, fallback) {
@@ -22,6 +23,19 @@
     return new Promise((resolve) => {
       chrome.storage.local.set({ [key]: value }, () => resolve());
     });
+  }
+
+  // ---- Akceptacja zasad prywatności (jednorazowo, po instalacji) ----
+  // Osobne od zgody na konkretną domenę (Permissions/addDomain) — to jest
+  // ogólna informacja o tym, jak działa wtyczka (zero sieci, zgoda per
+  // domena, dane tylko lokalnie), pokazywana raz przy pierwszym użyciu.
+
+  async function isPrivacyAccepted() {
+    return get(KEYS.PRIVACY_ACCEPTED, false);
+  }
+
+  async function setPrivacyAccepted() {
+    await set(KEYS.PRIVACY_ACCEPTED, true);
   }
 
   // ---- Domeny (whitelist) ----
@@ -163,6 +177,8 @@
 
   global.IonScrape.Storage = {
     KEYS,
+    isPrivacyAccepted,
+    setPrivacyAccepted,
     getDomains,
     addDomain,
     deactivateDomain,

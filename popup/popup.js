@@ -40,6 +40,21 @@
       // i narzędzie celowałoby samo w siebie.
       fullscreenSearch: () => (state.tab ? `?tabId=${state.tab.id}` : ''),
     });
+
+    // Jednorazowa bramka: zasady prywatności trzeba zaakceptować, zanim
+    // wtyczka zacznie cokolwiek robić. To NIE jest formalny regulamin
+    // (wtyczka nie ma kont ani usługi, więc nie ma czego regulować) — to
+    // jasne przedstawienie, jak działa: zero sieci, zgoda per domena, dane
+    // tylko lokalnie. Niezależne od zgody na KONKRETNĄ domenę (banner niżej).
+    if (await Storage.isPrivacyAccepted()) {
+      startApp(mainSlot);
+    } else {
+      renderPrivacyGate(mainSlot, () => startApp(mainSlot));
+    }
+  });
+
+  async function startApp(mainSlot) {
+    mainSlot.innerHTML = '';
     mainSlot.appendChild(document.getElementById('app-template').content.cloneNode(true));
     cacheElements();
     bindStaticEvents();
@@ -58,7 +73,27 @@
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (tab) await loadForTab(tab.id);
     else renderUnsupportedPage();
-  });
+  }
+
+  function renderPrivacyGate(mainSlot, onAccept) {
+    mainSlot.innerHTML = `
+      <div class="ion-privacy-gate">
+        <h2>Zanim zaczniesz</h2>
+        <p>IonScrape działa w <strong>100% lokalnie</strong> — to informacja o zasadach, nie regulamin usługi (nie ma tu kont ani usługi, którą można by regulować):</p>
+        <ul>
+          <li>🔒 <strong>Zero komunikacji z jakimkolwiek serwerem.</strong> Cała logika, dane i eksporty działają wyłącznie w Twojej przeglądarce.</li>
+          <li>🌐 <strong>Żadna domena nie ma domyślnego dostępu.</strong> Zanim wtyczka dotknie danej strony, musisz jawnie zezwolić przez natywne okno zgody Chrome — jedna domena na raz.</li>
+          <li>💾 <strong>Dane żyją tylko lokalnie</strong> (<code>chrome.storage</code>) — zebrane rekordy, zapisane przepisy i whitelist domen nigdzie nie są wysyłane.</li>
+          <li>↩️ <strong>Pełna kontrola.</strong> Dostęp do każdej domeny możesz cofnąć w dowolnej chwili w Ustawieniach wtyczki.</li>
+        </ul>
+        <p class="ion-muted">Szczegóły: sekcja „Prywatność i bezpieczeństwo” w README projektu.</p>
+        <button id="btn-privacy-accept" class="ion-btn" type="button">Rozumiem i akceptuję</button>
+      </div>`;
+    mainSlot.querySelector('#btn-privacy-accept').addEventListener('click', async () => {
+      await Storage.setPrivacyAccepted();
+      onAccept();
+    });
+  }
 
   async function loadForTab(tabId) {
     // Przełączenie na inną kartę = inny cel: porzucamy stan poprzedniej karty,

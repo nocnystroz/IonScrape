@@ -17,7 +17,10 @@ const ROOT = path.join(__dirname, '..');
 // Minimalna atrapa API Chrome — tylko to, czego popup faktycznie używa.
 function makeChromeMock(overrides = {}) {
   const sentToTab = [];
-  const storage = { local: {}, session: {} };
+  const storage = {
+    local: { ionscrape_privacy_accepted: true, ...(overrides.initialLocalStorage || {}) },
+    session: {},
+  };
   const tabsById = overrides.tabsById || null;
   const zoom = { factor: 1 };
   const messageListeners = [];
@@ -141,8 +144,20 @@ async function bootPopup(overrides) {
     }
   }
 
-  // Odpal DOMContentLoaded i poczekaj na asynchroniczny bootstrap.
-  window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+  // NIE odpalamy ręcznie 'DOMContentLoaded' — jsdom robi to samo, dokładnie
+  // raz, w trakcie parsowania dokumentu (potwierdzone eksperymentalnie).
+  // Ręczny dispatch + naturalne odpalenie jsdom razem powodowały PODWÓJNĄ
+  // inicjalizację aplikacji (dwa równoległe drzewa DOM w jednym dokumencie:
+  // jedno od dispatcha ręcznego, drugie od natywnego, oba złapane przez ten
+  // sam listener zarejestrowany synchronicznie w pętli ładowania skryptów
+  // powyżej — synchroniczna pętla gwarantuje rejestrację PRZED jakimkolwiek
+  // yield, więc żadne odpalenie nie mogło zostać przegapione). Było to
+  // niegroźne dla większości asercji (zawsze operowały na tym samym,
+  // "drugim" zestawie elementów, bo P.els jest nadpisywane przy każdej
+  // inicjalizacji), ale ujawniło się jako fałszywy brak zniknięcia bramki
+  // prywatności — osierocone PIERWSZE drzewo nigdy nie było czyszczone przez
+  // startApp() wywołane na DRUGIM mainSlot. Samo czekanie wystarcza, bo
+  // natywne odpalenie kończy się w praktyce w ciągu pojedynczych ms.
   await new Promise((r) => setTimeout(r, 80));
 
   // Globalne zostają zainstalowane, dopóki test ich używa (kod modułów woła
@@ -574,5 +589,43 @@ module.exports = async function run() {
     assertEqual(P5.els.previewWrap.innerHTML, '', 'reset czyści podgląd wyników');
 
     ctx5.cleanup();
+  }
+
+  // ---------- Bramka akceptacji zasad prywatności ----------
+
+  suite('popup — bramka akceptacji zasad prywatności');
+
+  {
+    const ctxG = await bootPopup({ initialLocalStorage: { ionscrape_privacy_accepted: false } });
+    const doc = ctxG.window.document;
+
+    const gate = doc.querySelector('.ion-privacy-gate');
+    assertTrue(!!gate, 'bez wcześniejszej akceptacji pokazuje się bramka zamiast głównego UI');
+    assertTrue(!doc.querySelector('#list-card'), 'główne UI nie jest zamontowane, dopóki zasady nie zostaną zaakceptowane');
+    assertTrue(gate.textContent.includes('lokalnie'), 'bramka wyjaśnia zasadę działania w 100% lokalnie');
+    assertTrue(gate.textContent.includes('domena'), 'bramka wspomina o zgodzie per domena');
+
+    const acceptBtn = doc.querySelector('#btn-privacy-accept');
+    assertTrue(!!acceptBtn, 'przycisk akceptacji jest obecny');
+
+    acceptBtn.dispatchEvent(new ctxG.window.Event('click'));
+    await new Promise((r) => setTimeout(r, 60));
+
+    assertEqual(ctxG.mock.storage.local.ionscrape_privacy_accepted, true, 'kliknięcie akceptacji trwale zapisuje zgodę');
+    assertTrue(!doc.querySelector('.ion-privacy-gate'), 'po akceptacji bramka znika');
+    assertTrue(!!doc.querySelector('#list-card'), 'po akceptacji montuje się główne UI');
+
+    ctxG.cleanup();
+  }
+
+  {
+    // Druga wizyta: akceptacja już zapisana -> bramka w ogóle się nie pojawia.
+    const ctxG2 = await bootPopup({ initialLocalStorage: { ionscrape_privacy_accepted: true } });
+    assertTrue(
+      !ctxG2.window.document.querySelector('.ion-privacy-gate'),
+      'przy wcześniej zapisanej akceptacji bramka nie pojawia się ponownie'
+    );
+    assertTrue(!!ctxG2.window.document.querySelector('#list-card'), 'główne UI startuje od razu');
+    ctxG2.cleanup();
   }
 };

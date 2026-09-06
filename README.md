@@ -38,13 +38,14 @@ Wizualna, w **100% lokalna** wtyczka Chrome (Manifest V3) do scrapowania danych 
 ## 📖 Jak używać
 
 1. Wejdź na stronę, z której chcesz zebrać dane, i kliknij ikonę IonScrape — otworzy się **panel boczny zadokowany w przeglądarce** (nie znika przy kliknięciu na stronie). Panel podąża za aktywną kartą; przyciskiem ⤢ możesz otworzyć narzędzie w pełnej karcie, gdy potrzebujesz więcej miejsca.
-2. Jeśli domena nie jest jeszcze zatwierdzona, kliknij **„Zezwól”** — Chrome pokaże natywne okno zgody.
-3. Kliknij **„Wskaż listę na stronie”**, przełącz się na kartę ze stroną i zaznacz jeden z powtarzalnych elementów (np. kartę produktu, wiersz tabeli).
-4. Kliknij **„Dodaj pole”** dla każdej wartości, którą chcesz wyciągnąć (nazwa, cena, link, obrazek…) — nazwij pole i wybierz atrybut do ekstrakcji. Selektor każdego pola możesz też poprawić ręcznie (np. gdy strona jest dynamiczna) i zweryfikować na kolejnym elemencie listy.
-5. (Opcjonalnie) Włącz automatyczną paginację — wskaż przycisk „Następna” lub wybierz tryb infinite scroll, ustaw limit stron i odstępy czasowe.
-6. Kliknij **„Rozpocznij scrapowanie”** — podgląd wyników pojawi się na żywo. Zadanie działa niezależnie od panelu, więc możesz go zamknąć bez przerywania paginacji.
-7. Wyeksportuj dane do CSV/JSON/XLSX i/lub zapisz konfigurację jako przepis do ponownego użycia na tej domenie.
-8. Chcesz zebrać coś innego? Kliknij **„🆕 Zacznij od nowa”** — czyści bieżącą konfigurację i wyniki (zapisane przepisy zostają nietknięte).
+2. **Przy pierwszym uruchomieniu** panel pokaże krótkie zasady prywatności (zero sieci, zgoda per domena, dane tylko lokalnie) — to nie jest regulamin usługi (wtyczka nie ma kont ani usługi), tylko jasne przedstawienie, jak wtyczka działa. Kliknij **„Rozumiem i akceptuję”**, żeby przejść dalej; ten krok pojawia się tylko raz.
+3. Jeśli domena nie jest jeszcze zatwierdzona, kliknij **„Zezwól”** — Chrome pokaże natywne okno zgody.
+4. Kliknij **„Wskaż listę na stronie”**, przełącz się na kartę ze stroną i zaznacz jeden z powtarzalnych elementów (np. kartę produktu, wiersz tabeli).
+5. Kliknij **„Dodaj pole”** dla każdej wartości, którą chcesz wyciągnąć (nazwa, cena, link, obrazek…) — nazwij pole i wybierz atrybut do ekstrakcji. Selektor każdego pola możesz też poprawić ręcznie (np. gdy strona jest dynamiczna) i zweryfikować na kolejnym elemencie listy.
+6. (Opcjonalnie) Włącz automatyczną paginację — wskaż przycisk „Następna” lub wybierz tryb infinite scroll, ustaw limit stron i odstępy czasowe.
+7. Kliknij **„Rozpocznij scrapowanie”** — podgląd wyników pojawi się na żywo. Zadanie działa niezależnie od panelu, więc możesz go zamknąć bez przerywania paginacji.
+8. Wyeksportuj dane do CSV/JSON/XLSX i/lub zapisz konfigurację jako przepis do ponownego użycia na tej domenie.
+9. Chcesz zebrać coś innego? Kliknij **„🆕 Zacznij od nowa”** — czyści bieżącą konfigurację i wyniki (zapisane przepisy zostają nietknięte).
 
 Panel pozostaje otwarty, dopóki sam go nie zamkniesz — kliknięcie na stronie go nie zamyka. Po przełączeniu karty panel przełącza się na nową stronę, a Twój dotychczasowy postęp na poprzedniej karcie zostaje zapisany i wraca po powrocie na nią.
 

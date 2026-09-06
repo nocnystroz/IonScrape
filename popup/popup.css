@@ -241,3 +241,36 @@
   color: var(--ion-primary);
   font-weight: 600;
 }
+
+/* Jednorazowa bramka akceptacji zasad prywatności (patrz popup.js:
+   renderPrivacyGate). Pokazywana zamiast całego UI, dopóki nie zostanie
+   zaakceptowana. */
+.ion-privacy-gate {
+  padding: 4px 2px 8px;
+}
+
+.ion-privacy-gate h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.ion-privacy-gate p {
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin: 0 0 10px;
+}
+
+.ion-privacy-gate ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ion-privacy-gate ul li {
+  margin-bottom: 6px;
+}
+
+.ion-privacy-gate #btn-privacy-accept {
+  width: 100%;
+}
