@@ -1,7 +1,10 @@
 /*
  * IonScrape — eksport do XLSX. Cienki wrapper nad zwendorowaną biblioteką
- * SheetJS (lib/xlsx.full.min.js, licencja Apache-2.0, MIT-compatible,
- * pobrana raz w trakcie budowy — zero wywołań sieciowych w runtime).
+ * SheetJS (lib/xlsx.full.min.js). Biblioteka jest na licencji Apache-2.0 —
+ * jej pełny tekst leży obok, w lib/XLSX-LICENSE (pakiet npm nie zawiera
+ * pliku NOTICE, więc nie ma czego dołączać ponad samą licencję). Kod naszej
+ * wtyczki pozostaje na MIT. Bibliotekę pobrano raz w trakcie budowy i
+ * zwendorowano — w runtime nie ma żadnych wywołań sieciowych.
  */
 (function (global) {
   global.IonScrape = global.IonScrape || {};
