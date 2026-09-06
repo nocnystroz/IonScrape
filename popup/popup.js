@@ -109,6 +109,7 @@
       state.recipe = P.normalizeRecipe(draft);
       P.renderAll();
       P.schedulePreview();
+      P.refreshListHighlight();
     }
 
     await P.checkExistingJob();
@@ -132,6 +133,7 @@
       listSnippetCode: P.qs('#list-snippet-code'),
       btnPickContainer: P.qs('#btn-pick-container'),
       btnAutoDetect: P.qs('#btn-auto-detect'),
+      highlightList: P.qs('#highlight-list'),
       autoDetectResults: P.qs('#auto-detect-results'),
       fieldsCard: P.qs('#fields-card'),
       fieldsList: P.qs('#fields-list'),
@@ -180,6 +182,10 @@
 
     // Krok 1: kontener listy
     els.btnPickContainer.addEventListener('click', P.onPickContainer);
+    els.highlightList.addEventListener('change', () => {
+      state.highlightList = els.highlightList.checked;
+      P.refreshListHighlight();
+    });
     els.btnAutoDetect.addEventListener('click', P.onAutoDetect);
 
     let listSelectorTimer = null;
@@ -336,5 +342,6 @@
     });
     els.btnPickPagination.style.display = p.mode === 'click-next' ? '' : 'none';
     P.renderPaginationSelectorRow();
+    els.highlightList.checked = state.highlightList !== false;
   };
 })();

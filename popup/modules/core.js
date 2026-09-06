@@ -42,6 +42,7 @@
       job: null, // { jobId, status, rowCount, pagesDone, rows }
       detailPreviewTabId: null, // tymczasowa karta z przykładową podstroną
       detailStopRequested: false, // "Zatrzymaj" wciśnięte w trakcie dociągania podstron
+      highlightList: true, // czy delikatnie podświetlać wybraną listę na stronie
     },
 
     // Cache elementów DOM. Celowo JEDEN obiekt, wypełniany przez
@@ -234,6 +235,18 @@
     return clone;
   };
 
+  // Włącza/odświeża delikatne podświetlenie wybranej listy na stronie
+  // (albo je chowa, gdy nie ma listy lub użytkownik wyłączył tę opcję).
+  // Wywoływane po każdej zmianie selektora kontenera.
+  P.refreshListHighlight = function refreshListHighlight() {
+    if (!P.state.tab) return;
+    const wanted =
+      P.state.highlightList !== false && P.state.recipe.list && P.state.recipe.list.itemSelector
+        ? { itemSelector: P.listSelectorValue(), selectorType: P.state.recipe.list.selectorType }
+        : null;
+    P.sendToTab({ type: MSG.SET_LIST_HIGHLIGHT, list: wanted });
+  };
+
   // Czyści bieżącą konfigurację i wyniki, wracając do stanu "pusty przepis".
   // Używane w dwóch miejscach: przycisk "Zacznij od nowa" (wtedy kasujemy też
   // zapisany szkic tej karty) oraz przełączenie na inną kartę (wtedy szkic
@@ -263,6 +276,7 @@
     if (els.btnRun) els.btnRun.style.display = '';
     if (els.btnStop) els.btnStop.style.display = 'none';
     if (P.renderAll) P.renderAll();
+    if (P.refreshListHighlight) P.refreshListHighlight();
   };
 
   // ---------- Tryb wskazywania elementu na stronie ----------

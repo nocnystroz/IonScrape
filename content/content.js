@@ -402,6 +402,10 @@
         return false;
       case MSG.VERIFY_FIELD:
         return handleVerifyField(message, sendResponse);
+      case MSG.SET_LIST_HIGHLIGHT:
+        // message.list === null => schowaj podświetlenie
+        sendResponse({ shown: Overlay.showListHighlight(message.list) });
+        return false;
       case MSG.AUTO_DETECT_LISTS:
         handleAutoDetectLists(sendResponse);
         return false;

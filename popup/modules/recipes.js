@@ -39,6 +39,7 @@
     P.renderAll();
     P.schedulePreview();
     P.saveDraft();
+    P.refreshListHighlight();
     P.checkRecipeHealth(expectedCount);
   };
 

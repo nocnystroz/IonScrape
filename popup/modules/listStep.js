@@ -62,6 +62,7 @@
     els.paginationCard.style.display = '';
     els.runCard.style.display = '';
     P.saveDraft();
+    P.refreshListHighlight();
   };
 
   P.renderListSummary = function renderListSummary() {
@@ -92,5 +93,6 @@
     l.matchCount = res && !res.error ? res.count : 0;
     els.listMatchCount.textContent = res && res.error ? 'Nieprawidłowy selektor' : `Dopasowań: ${l.matchCount}`;
     els.listSelectorInput.classList.toggle('ion-selector-invalid', !!(res && res.error));
+    P.refreshListHighlight();
   };
 })();

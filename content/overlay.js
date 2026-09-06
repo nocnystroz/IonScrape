@@ -1,6 +1,8 @@
 /*
- * IonScrape — nakładka wizualna do wskazywania elementów na stronie
- * (highlight na hover + przechwycenie kliknięcia w trybie selekcji).
+ * IonScrape — nakładki wizualne na stronie:
+ *  - tryb wskazywania: highlight pod kursorem + przechwycenie kliknięcia,
+ *  - trwałe, delikatne podświetlenie aktualnie wybranej listy (żeby cały
+ *    czas było widać, co dokładnie zostanie zebrane).
  */
 (function (global) {
   global.IonScrape = global.IonScrape || {};
@@ -101,7 +103,13 @@
   }
 
   function isOverlayElement(el) {
-    return el && (el.id === 'ionscrape-highlight-box' || el.id === 'ionscrape-scope-box');
+    if (!el) return false;
+    return (
+      el.id === 'ionscrape-highlight-box' ||
+      el.id === 'ionscrape-scope-box' ||
+      el.id === 'ionscrape-list-layer' ||
+      (el.classList && el.classList.contains('ionscrape-list-box'))
+    );
   }
 
   let lastScopeContainer = undefined; // żeby nie repozycjonować scope-boxa co pixel bez potrzeby
@@ -147,6 +155,100 @@
     if (e.key === 'Escape') {
       global.IonScrape.Overlay.stop();
       if (onPickCallback) onPickCallback(null, currentMode, true);
+    }
+  }
+
+  // ---------- Trwałe podświetlenie wybranej listy ----------
+  //
+  // Celowo dużo subtelniejsze niż podświetlenie trybu wskazywania: ma
+  // przypominać, co jest wybrane, a nie zasłaniać treści strony. Inny kolor
+  // (chłodny fiolet) odróżnia je od zielonego "kursor jest tutaj" i
+  // pomarańczowego "tu wolno kliknąć".
+  //
+  // Ramki pozycjonujemy w układzie DOKUMENTU (position:absolute + scrollX/Y),
+  // nie viewportu — dzięki temu przewijanie strony nie wymaga przeliczania
+  // czegokolwiek, a to przy setkach elementów listy ma realne znaczenie.
+
+  let listHighlightLayer = null;
+  let listHighlightConfig = null;
+  let listHighlightObserver = null;
+  let listHighlightRedrawTimer = null;
+
+  function ensureListHighlightLayer() {
+    if (listHighlightLayer && listHighlightLayer.isConnected) return listHighlightLayer;
+    listHighlightLayer = document.createElement('div');
+    listHighlightLayer.id = 'ionscrape-list-layer';
+    document.documentElement.appendChild(listHighlightLayer);
+    return listHighlightLayer;
+  }
+
+  function drawListHighlight() {
+    if (!listHighlightConfig) return;
+    const layer = ensureListHighlightLayer();
+    layer.textContent = '';
+
+    let items = [];
+    try {
+      items = global.IonScrape.Extractor.resolveList({ list: listHighlightConfig, fields: [] });
+    } catch {
+      items = [];
+    }
+    // Twardy limit: przy bardzo długich listach rysowanie tysięcy ramek
+    // spowolniłoby stronę bardziej, niż jest to warte.
+    const MAX_BOXES = 500;
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+
+    for (const el of items.slice(0, MAX_BOXES)) {
+      const rect = el.getBoundingClientRect();
+      if (!rect.width && !rect.height) continue;
+      const box = document.createElement('div');
+      box.className = 'ionscrape-list-box';
+      box.style.top = `${rect.top + scrollY}px`;
+      box.style.left = `${rect.left + scrollX}px`;
+      box.style.width = `${rect.width}px`;
+      box.style.height = `${rect.height}px`;
+      layer.appendChild(box);
+    }
+  }
+
+  function scheduleListHighlightRedraw() {
+    clearTimeout(listHighlightRedrawTimer);
+    listHighlightRedrawTimer = setTimeout(drawListHighlight, 120);
+  }
+
+  // Pokazuje podświetlenie dla podanej konfiguracji listy; wywołane bez
+  // argumentu (albo z pustym selektorem) — chowa je.
+  function showListHighlight(listConfig) {
+    if (!listConfig || !listConfig.itemSelector) {
+      hideListHighlight();
+      return 0;
+    }
+    listHighlightConfig = listConfig;
+    drawListHighlight();
+
+    if (!listHighlightObserver) {
+      // Strony dynamiczne przebudowują DOM (paginacja, lazy-loading), więc
+      // ramki trzeba przerysować — z throttlingiem, żeby nie reagować na
+      // każdą mikro-zmianę z osobna.
+      listHighlightObserver = new MutationObserver(scheduleListHighlightRedraw);
+      listHighlightObserver.observe(document.body, { childList: true, subtree: true });
+      window.addEventListener('resize', scheduleListHighlightRedraw, true);
+    }
+    return listHighlightLayer ? listHighlightLayer.childElementCount : 0;
+  }
+
+  function hideListHighlight() {
+    listHighlightConfig = null;
+    clearTimeout(listHighlightRedrawTimer);
+    if (listHighlightObserver) {
+      listHighlightObserver.disconnect();
+      listHighlightObserver = null;
+      window.removeEventListener('resize', scheduleListHighlightRedraw, true);
+    }
+    if (listHighlightLayer) {
+      listHighlightLayer.remove();
+      listHighlightLayer = null;
     }
   }
 
@@ -200,5 +302,5 @@
     return active;
   }
 
-  global.IonScrape.Overlay = { start, stop, isActive };
+  global.IonScrape.Overlay = { start, stop, isActive, showListHighlight, hideListHighlight };
 })(window);

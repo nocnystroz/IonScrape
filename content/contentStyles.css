@@ -30,3 +30,30 @@ body.ionscrape-picking,
 body.ionscrape-picking * {
   cursor: crosshair !important;
 }
+
+/* Trwałe, delikatne podświetlenie aktualnie wybranej listy. Celowo dużo
+   subtelniejsze niż podświetlenie trybu wskazywania (to ma przypominać, co
+   jest wybrane, a nie zasłaniać treść) i w innym kolorze niż zielony hover
+   oraz pomarańczowy obszar wyboru pola. Warstwa jest pozycjonowana w
+   układzie dokumentu, więc przewija się razem ze stroną. */
+#ionscrape-list-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  z-index: 2147483640;
+  pointer-events: none;
+}
+
+.ionscrape-list-box {
+  position: absolute;
+  pointer-events: none;
+  background: rgba(99, 102, 241, 0.05);
+  outline: 1px dashed rgba(99, 102, 241, 0.42);
+  outline-offset: 1px;
+  border-radius: 2px;
+}

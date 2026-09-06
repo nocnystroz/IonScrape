@@ -189,6 +189,7 @@ module.exports = async function run() {
     'renderDetailCardVisibility', 'renderDetailFieldsList', 'onAddDetailField',
     'onCloseDetailPreview', 'runDetailEnrichment',
     'schedulePreview', 'renderPreviewTable', 'onRun', 'renderRunStatus', 'onStop',
+    'refreshListHighlight', 'resetWorkspace',
     'checkExistingJob', 'exportRows', 'renderAll',
   ];
   const missing = EXPECTED_API.filter((name) => typeof P[name] !== 'function');
@@ -420,6 +421,51 @@ module.exports = async function run() {
     assertEqual(PV.state.recipe.fields[0].verifiedUpTo, 1, 'kliknięcie tego samego elementu NIE zwiększa licznika');
 
     ctxV.cleanup();
+  }
+
+  // ---------- Trwałe podświetlenie wybranej listy ----------
+
+  suite('popup — podświetlenie wybranej listy na stronie');
+
+  {
+    const highlightCalls = [];
+    const ctxH = await bootPopup({
+      onTabMessage: (msg) => {
+        if (msg.type === 'ionscrape/set-list-highlight') {
+          highlightCalls.push(msg.list);
+          return { shown: msg.list ? 3 : 0 };
+        }
+        if (msg.type === 'ionscrape/count-matches') return { count: 3 };
+        return { ok: true, rows: [] };
+      },
+    });
+    const PH = ctxH.P;
+
+    PH.applyContainerResult({ itemSelector: 'li.p', itemSelectorXPath: '//li', matchCount: 3, snippetHtml: '' });
+    await new Promise((r) => setTimeout(r, 20));
+    assertTrue(
+      highlightCalls.length > 0 && highlightCalls.at(-1) && highlightCalls.at(-1).itemSelector === 'li.p',
+      'wybranie listy włącza jej podświetlenie na stronie'
+    );
+
+    // Wyłączenie checkboxem musi zgasić podświetlenie.
+    PH.els.highlightList.checked = false;
+    PH.els.highlightList.dispatchEvent(new ctxH.window.Event('change'));
+    await new Promise((r) => setTimeout(r, 20));
+    assertEqual(highlightCalls.at(-1), null, 'odznaczenie opcji gasi podświetlenie');
+
+    // Ponowne włączenie przywraca je.
+    PH.els.highlightList.checked = true;
+    PH.els.highlightList.dispatchEvent(new ctxH.window.Event('change'));
+    await new Promise((r) => setTimeout(r, 20));
+    assertTrue(highlightCalls.at(-1) && highlightCalls.at(-1).itemSelector === 'li.p', 'ponowne zaznaczenie przywraca podświetlenie');
+
+    // Reset musi je zgasić (inaczej ramki zostałyby na stronie po wyczyszczeniu).
+    PH.els.btnReset.dispatchEvent(new ctxH.window.Event('click'));
+    await new Promise((r) => setTimeout(r, 40));
+    assertEqual(highlightCalls.at(-1), null, '"Zacznij od nowa" gasi podświetlenie na stronie');
+
+    ctxH.cleanup();
   }
 
   // ---------- Przycisk "Zacznij od nowa" ----------
