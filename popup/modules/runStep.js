@@ -56,6 +56,11 @@
     } else if (message.type === MSG.EXTRACTION_DONE) {
       state.job.status = message.status;
       state.job.rowCount = message.rowCount;
+      // Job "osierocony" przez prawdziwą nawigację strony (np. paginacja
+      // klikająca zwykły <a href>, nie SPA) — patrz recoverOrphanedJob w
+      // background.js. Bez tego komunikatu wygląda jak samowolne
+      // zatrzymanie, mylące użytkownika, który niczego nie kliknął.
+      state.job.interruptedByNavigation = !!message.interruptedByNavigation;
       finishRun();
     }
   }
@@ -92,7 +97,14 @@
       stopped: 'Zatrzymano ⏹',
       error: 'Błąd ⚠️',
     };
-    els.runStatus.textContent = `${labels[state.job.status] || ''} Zebrano ${state.job.rowCount || 0} rekordów (kroków: ${
+    let label = labels[state.job.status] || '';
+    if (state.job.interruptedByNavigation) {
+      // "Następna" spowodowała pełne przeładowanie strony (nie płynną
+      // aktualizację SPA), co przerwało zbieranie w połowie — wyjaśniamy to
+      // wprost, żeby nie wyglądało na samowolne zatrzymanie.
+      label = '⚠️ Przerwano — paginacja spowodowała przeładowanie strony (nie da się kontynuować w tym trybie).';
+    }
+    els.runStatus.textContent = `${label} Zebrano ${state.job.rowCount || 0} rekordów (kroków: ${
       state.job.pagesDone || 0
     }).`;
   };

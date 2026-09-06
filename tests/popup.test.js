@@ -628,4 +628,35 @@ module.exports = async function run() {
     assertTrue(!!ctxG2.window.document.querySelector('#list-card'), 'główne UI startuje od razu');
     ctxG2.cleanup();
   }
+
+  // ---------- Komunikat o przerwaniu przez nawigację ----------
+
+  suite('popup — komunikat gdy job przerwany przez nawigację strony');
+
+  {
+    const ctxN = await bootPopup();
+    const PN = ctxN.P;
+    PN.state.job = { jobId: 'j-nav', status: 'running', rowCount: 5, pagesDone: 2 };
+
+    // Zasymuluj wiadomość EXTRACTION_DONE z flagą interruptedByNavigation —
+    // dokładnie taką, jaką wysyła background.js (recoverOrphanedJob).
+    for (const fn of ctxN.mock.messageListeners) {
+      fn({
+        type: 'ionscrape/extraction-done',
+        jobId: 'j-nav',
+        rowCount: 5,
+        status: 'stopped',
+        interruptedByNavigation: true,
+      });
+    }
+    await new Promise((r) => setTimeout(r, 30));
+
+    assertTrue(
+      PN.els.runStatus.textContent.includes('przeładowanie strony'),
+      'status wyjaśnia, że paginacja spowodowała przeładowanie strony, a nie że użytkownik zatrzymał ręcznie'
+    );
+    assertTrue(PN.els.runStatus.textContent.includes('5'), 'status nadal pokazuje liczbę zebranych rekordów mimo przerwania');
+
+    ctxN.cleanup();
+  }
 };

@@ -27,7 +27,7 @@
       selector: res.selector,
       selectorXPath: res.selectorXPath,
       selectorType: 'css',
-      attribute: 'text',
+      attribute: res.suggestedAttribute || 'text',
       customAttribute: '',
       snippetHtml: res.snippetHtml || '',
       verifiedUpTo: 1,

@@ -1,6 +1,6 @@
 {
   "name": "ionscrape",
-  "version": "0.1.27",
+  "version": "0.1.28",
   "private": true,
   "description": "Wizualny, w 100% lokalny scraper danych ze stron WWW (rozszerzenie Chrome, Manifest V3).",
   "license": "MIT",

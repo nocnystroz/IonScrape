@@ -94,6 +94,7 @@ Chrome. Same testy nie wymagają przeglądarki ani sieci.
 - Silnie wirtualizowane listy (np. nieskończone listy renderujące tylko widoczne elementy) mogą wymagać ręcznego dostrojenia pól deduplikacji.
 - **Dane z podstron** wymagają, żeby panel pozostał otwarty przez cały czas trwania tego etapu (w przeciwieństwie do podstawowej ekstrakcji/paginacji, która działa autonomicznie w tle nawet po zamknięciu panelu) — to z natury wolniejszy etap (jedna nawigacja na wiersz), więc dla dużych list może potrwać długo.
 - **Panel boczny wymaga Chrome 114+** (API `chrome.sidePanel`). We wcześniejszych wersjach przeglądarki wtyczka się nie uruchomi.
+- **Paginacja „klikaj Następna” zakłada, że klik aktualizuje listę w miejscu** (typowe SPA/AJAX). Jeśli przycisk „Następna” powoduje PRAWDZIWĄ nawigację (zwykły `<a href>`, pełne przeładowanie strony), zbieranie zatrzyma się na tej stronie — wtyczka to wykrywa i jasno to zgłasza („⚠️ Przerwano — paginacja spowodowała przeładowanie strony”) zamiast wisieć bez końca na „Trwa scrapowanie…”, ale nie potrafi automatycznie kontynuować przez kolejne przeładowania. Dla takich stron użyj trybu **infinite scroll**, jeśli strona go wspiera, albo zbieraj strona po stronie ręcznie.
 
 ## 📜 Licencja
 

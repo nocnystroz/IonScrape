@@ -118,7 +118,7 @@
       name: 'podstrona' + (state.recipe.detail.fields.length + 1),
       selector: res.selector,
       selectorType: 'css',
-      attribute: 'text',
+      attribute: res.suggestedAttribute || 'text',
     });
     P.renderDetailFieldsList();
     P.saveDraft();

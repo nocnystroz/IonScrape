@@ -95,10 +95,56 @@ chrome.tabs.onActivated.addListener(({ tabId }) => {
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   if (changeInfo.status !== 'complete' || !tab.url) return;
   await injectIfApproved(tabId, tab.url);
+  await recoverOrphanedJob(tabId);
   // Przeładowanie/nawigacja aktywnej karty: panel musi odświeżyć stan
   // (np. zmieniła się domena, więc i status zgody).
   if (tab.active) notifyPanelAboutTab(tabId);
 });
+
+// ---------------- Odzyskiwanie po przerwaniu przez nawigację ----------------
+//
+// Paginacja typu "klikaj Następna" zakłada, że klik zmienia DOM w miejscu
+// (SPA/AJAX) — ale sporo stron implementuje "Następna" jako zwykły <a href>,
+// który powoduje PRAWDZIWĄ nawigację/przeładowanie. To niszczy CAŁY kontekst
+// JS content scriptu w trakcie zbierania danych: świeżo wstrzyknięty skrypt
+// zaczyna z czystym stanem (currentJob=null), nie ma pojęcia o wcześniej
+// trwającym jobie. Bez tej detekcji zapisany w storage status zostawałby
+// "running" NA ZAWSZE — panel pokazywałby "Trwa scrapowanie..." w
+// nieskończoność, a przycisk "Zatrzymaj" nie miałby czego zatrzymać (wysyłał
+// STOP_EXTRACTION do świeżego skryptu, który i tak nic nie wykonuje).
+//
+// Po każdym przeładowaniu sprawdzamy: czy dla tej karty jest zapisany
+// aktywny job? jeśli tak, i świeżo wstrzyknięty skrypt go NIE ZNA (fresh
+// currentJob=null) — job jest osierocony. Finalizujemy go jako "stopped" i
+// wysyłamy EXTRACTION_DONE, żeby panel (jeśli otwarty) naturalnie
+// zareagował dokładnie tak, jakby content script sam zgłosił zakończenie —
+// bez żadnej dodatkowej logiki po stronie panelu.
+async function recoverOrphanedJob(tabId) {
+  const jobId = await IonScrape.Storage.getActiveJobId(tabId);
+  if (!jobId) return;
+  const snapshot = await IonScrape.Storage.getJob(jobId);
+  if (!snapshot || snapshot.status !== 'running') return;
+
+  const stillAlive = await new Promise((resolve) => {
+    chrome.tabs.sendMessage(tabId, { type: MSG.GET_ACTIVE_JOB }, (res) => {
+      resolve(!chrome.runtime.lastError && !!(res && res.job && res.job.jobId === jobId));
+    });
+  });
+  if (stillAlive) return;
+
+  await IonScrape.Storage.saveJobSnapshot(jobId, { ...snapshot, status: 'stopped', interruptedByNavigation: true });
+  await IonScrape.Storage.clearActiveJob(tabId);
+  chrome.runtime.sendMessage(
+    {
+      type: MSG.EXTRACTION_DONE,
+      jobId,
+      rowCount: (snapshot.rows || []).length,
+      status: 'stopped',
+      interruptedByNavigation: true,
+    },
+    () => void chrome.runtime.lastError
+  );
+}
 
 // ---------------- Synchronizacja whitelisty ----------------
 

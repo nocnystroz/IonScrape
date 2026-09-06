@@ -14,6 +14,8 @@ const SUITES = [
   './extractor.test.js',
   './paginator.test.js',
   './listHighlight.test.js',
+  './contentScript.test.js',
+  './background.test.js',
   './export.test.js',
   './permissions.test.js',
   './popup.test.js',

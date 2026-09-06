@@ -132,6 +132,17 @@
     return true;
   }
 
+  // Sugeruje atrybut na podstawie tego, CO faktycznie zostało kliknięte —
+  // bez tego kliknięcie linku/obrazka domyślnie dawało atrybut "text", co
+  // łatwo przeoczyć (a dla linków dodatkowo blokowało odkrycie kroku "Dane
+  // z podstron", bo ten wymaga pola z atrybutem href).
+  function suggestAttributeFor(el) {
+    const tag = el.tagName;
+    if ((tag === 'A' || tag === 'AREA') && el.hasAttribute('href')) return 'href';
+    if (tag === 'IMG' && el.hasAttribute('src')) return 'src';
+    return 'text';
+  }
+
   function handlePickField(message, sendResponse) {
     const listConfig = message.list;
     // listMatch = ograniczenie DYNAMICZNE ("dowolna aktualna instancja tej
@@ -149,11 +160,13 @@
         return;
       }
       const snippetHtml = Selector.buildHighlightedSnippet(el);
+      const suggestedAttribute = suggestAttributeFor(el);
       if (containerEl) {
         sendResponse({
           selector: Selector.getScopedCssSelector(containerEl, el),
           selectorXPath: Selector.getScopedXPath(containerEl, el),
           previewValue: Selector.extractValue(el, 'text'),
+          suggestedAttribute,
           snippetHtml,
         });
       } else {
@@ -161,6 +174,7 @@
           selector: Selector.getCssSelector(el),
           selectorXPath: Selector.getXPath(el),
           previewValue: Selector.extractValue(el, 'text'),
+          suggestedAttribute,
           snippetHtml,
         });
       }
