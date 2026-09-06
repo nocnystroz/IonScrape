@@ -24,6 +24,10 @@ function makeChromeMock(overrides = {}) {
   const tabsById = overrides.tabsById || null;
   const zoom = { factor: 1 };
   const messageListeners = [];
+  const tabsOnRemovedListeners = [];
+  const tabsOnUpdatedListeners = [];
+  let nextCreatedTabId = 100;
+  const createdTabs = {};
   let activeTabId = tabsById ? Number(Object.keys(tabsById)[0]) : 1;
   const currentTab = () =>
     tabsById ? tabsById[activeTabId] : { id: 1, url: 'https://przyklad.test/lista' };
@@ -34,6 +38,8 @@ function makeChromeMock(overrides = {}) {
     messageListeners,
     setActiveTab: (id) => { activeTabId = id; },
     zoom,
+    tabsOnRemovedListeners,
+    fireTabRemoved: (tabId) => { for (const fn of tabsOnRemovedListeners) fn(tabId); },
     api: {
       runtime: {
         onMessage: { addListener: (fn) => messageListeners.push(fn) },
@@ -51,15 +57,33 @@ function makeChromeMock(overrides = {}) {
           return { id, url: 'https://przyklad.test/lista' };
         },
         query: async () => [currentTab()],
-        create: async () => ({ id: 99 }),
-        remove: async () => {},
+        // Zwraca świeży id i NATYCHMIAST (async) symuluje zakończenie
+        // ładowania — bez tego waitForTabComplete() czekałby realnie do
+        // swojego 15-sekundowego timeoutu, bo mock nigdy sam z siebie nie
+        // "kończy ładowania" żadnej karty.
+        create: async (opts) => {
+          const id = nextCreatedTabId++;
+          createdTabs[id] = { id, url: opts && opts.url, active: !!(opts && opts.active) };
+          Promise.resolve().then(() => {
+            for (const fn of [...tabsOnUpdatedListeners]) fn(id, { status: 'complete' }, createdTabs[id]);
+          });
+          return { id };
+        },
+        remove: async (id) => { delete createdTabs[id]; },
         sendMessage: (tabId, msg, cb) => {
           sentToTab.push({ tabId, msg });
           const responder = overrides.onTabMessage || (() => ({ ok: true }));
-          const res = responder(msg);
+          const res = responder(msg, tabId);
           if (cb) cb(res);
         },
-        onUpdated: { addListener() {}, removeListener() {} },
+        onUpdated: {
+          addListener: (fn) => tabsOnUpdatedListeners.push(fn),
+          removeListener: (fn) => {
+            const i = tabsOnUpdatedListeners.indexOf(fn);
+            if (i >= 0) tabsOnUpdatedListeners.splice(i, 1);
+          },
+        },
+        onRemoved: { addListener: (fn) => { tabsOnRemovedListeners.push(fn); } },
         setZoom: async (tabId, factor) => { zoom.factor = factor; },
         getZoom: async () => zoom.factor,
       },
@@ -658,5 +682,93 @@ module.exports = async function run() {
     assertTrue(PN.els.runStatus.textContent.includes('5'), 'status nadal pokazuje liczbę zebranych rekordów mimo przerwania');
 
     ctxN.cleanup();
+  }
+
+  // ---------- Podgląd podstrony NIE może przełączać kontekstu panelu ----------
+  //
+  // Regresja: "Dodaj pole z podstrony" otwiera nową AKTYWNĄ kartę (użytkownik
+  // musi na niej kliknąć element) — ale sama aktywacja tej karty wyzwalała
+  // normalne "podążanie za aktywną kartą" panelu (background.js wysyła
+  // SET_TARGET_TAB na tabs.onActivated), które PRZEŁĄCZAŁO CAŁY KONTEKST
+  // panelu na tę nową, pustą stronę: resetowało przepis, chowało już
+  // skonfigurowaną listę/pola i pokazywało od nowa "Krok 1: Wskaż listę".
+
+  suite('popup — podgląd podstrony nie przełącza kontekstu panelu');
+
+  {
+    const ctxD = await bootPopup({
+      onTabMessage: (msg) => {
+        if (msg.type === 'ionscrape/preview-request') {
+          return { rows: [{ link: 'https://przyklad.test/artykul/1' }] };
+        }
+        if (msg.type === 'ionscrape/start-pick-field') {
+          return { selector: '.opis', selectorXPath: './/div', snippetHtml: '' };
+        }
+        return { ok: true };
+      },
+    });
+    const PD = ctxD.P;
+
+    PD.applyContainerResult({ itemSelector: 'li.p', itemSelectorXPath: '//li', matchCount: 3, snippetHtml: '' });
+    PD.applyFieldResult({ selector: 'a', selectorXPath: './/a', snippetHtml: '', suggestedAttribute: 'href' });
+    PD.state.recipe.fields[0].name = 'link';
+    PD.renderDetailCardVisibility();
+
+    assertEqual(PD.state.ignoreTabSwitch, false, 'domyślnie panel śledzi aktywną kartę');
+
+    await PD.onAddDetailField();
+
+    assertEqual(PD.state.ignoreTabSwitch, true, 'w trakcie podglądu podstrony śledzenie aktywnej karty jest zablokowane');
+    assertEqual(PD.state.recipe.detail.fields.length, 1, 'pole z podstrony zostało dodane do przepisu');
+    assertTrue(!!PD.state.detailPreviewTabId, 'zapamiętano id karty podglądu');
+
+    const hostnameBefore = PD.state.hostname;
+    const recipeBefore = PD.state.recipe;
+
+    // To DOKŁADNIE symuluje to, co robi background.js po aktywacji nowej
+    // karty (tabs.onActivated -> SET_TARGET_TAB) — musi zostać zignorowane.
+    await ctxD.switchToTab(PD.state.detailPreviewTabId);
+
+    assertEqual(PD.state.hostname, hostnameBefore, 'przełączenie na kartę podglądu NIE zmienia hosta panelu');
+    assertTrue(PD.state.recipe === recipeBefore, 'przełączenie na kartę podglądu NIE resetuje przepisu panelu (ten sam obiekt)');
+    assertEqual(PD.state.recipe.detail.fields.length, 1, 'pole dodane z podstrony przetrwało przełączenie karty');
+
+    await PD.onCloseDetailPreview();
+    assertEqual(PD.state.ignoreTabSwitch, false, 'zamknięcie podglądu odblokowuje śledzenie aktywnej karty');
+
+    await ctxD.switchToTab(777);
+    assertEqual(PD.state.tab.id, 777, 'po zamknięciu podglądu panel znów normalnie śledzi przełączanie kart');
+
+    ctxD.cleanup();
+  }
+
+  {
+    // Zabezpieczenie: użytkownik zamyka kartę podglądu RĘCZNIE (przyciskiem
+    // karty przeglądarki), nie naszym "Zamknij podgląd" — bez osobnej
+    // obsługi tabs.onRemoved flaga zostałaby zablokowana NA ZAWSZE.
+    const ctxD2 = await bootPopup({
+      onTabMessage: (msg) => {
+        if (msg.type === 'ionscrape/preview-request') return { rows: [{ pole1: 'https://przyklad.test/artykul/1' }] };
+        if (msg.type === 'ionscrape/start-pick-field') return { selector: '.opis', selectorXPath: './/div', snippetHtml: '' };
+        return { ok: true };
+      },
+    });
+    const PD2 = ctxD2.P;
+    PD2.applyContainerResult({ itemSelector: 'li.p', itemSelectorXPath: '//li', matchCount: 3, snippetHtml: '' });
+    PD2.applyFieldResult({ selector: 'a', selectorXPath: './/a', snippetHtml: '', suggestedAttribute: 'href' });
+
+    await PD2.onAddDetailField();
+    assertEqual(PD2.state.ignoreTabSwitch, true, 'flaga ustawiona po otwarciu podglądu');
+
+    ctxD2.mock.fireTabRemoved(PD2.state.detailPreviewTabId);
+
+    assertEqual(
+      PD2.state.ignoreTabSwitch,
+      false,
+      'ręczne zamknięcie karty podglądu też odblokowuje śledzenie (bez tego zostałoby zablokowane na zawsze)'
+    );
+    assertEqual(PD2.state.detailPreviewTabId, null, 'referencja do zamkniętej karty jest czyszczona');
+
+    ctxD2.cleanup();
   }
 };

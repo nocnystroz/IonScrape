@@ -13,6 +13,17 @@
 
   const TAB_LOAD_TIMEOUT_MS = 15000;
 
+  // Jeśli użytkownik zamknie kartę podglądu podstrony RĘCZNIE (przyciskiem
+  // karty w przeglądarce, nie naszym "Zamknij podgląd") — bez tego
+  // state.ignoreTabSwitch zostałby zablokowany na "true" na zawsze,
+  // przez co panel przestałby reagować na jakiekolwiek przełączanie kart.
+  chrome.tabs.onRemoved.addListener((tabId) => {
+    if (tabId === state.detailPreviewTabId) {
+      state.detailPreviewTabId = null;
+      state.ignoreTabSwitch = false;
+    }
+  });
+
   P.renderDetailCardVisibility = function renderDetailCardVisibility() {
     const hrefFields = state.recipe.fields.filter((f) => f.attribute === 'href');
     els.detailCard.style.display = hrefFields.length ? '' : 'none';
@@ -95,6 +106,11 @@
       return null;
     }
 
+    // Ta karta STAJE SIĘ aktywną kartą przeglądarki (musi — użytkownik ma
+    // na niej kliknąć element), co samo w sobie wyzwoliłoby normalne
+    // "podążanie za aktywną kartą" panelu i przełączyłoby cały jego kontekst
+    // na tę nową, pustą stronę. Blokujemy to na czas trwania podglądu.
+    state.ignoreTabSwitch = true;
     const tab = await chrome.tabs.create({ url: link, active: true });
     state.detailPreviewTabId = tab.id;
     await P.waitForTabComplete(tab.id, TAB_LOAD_TIMEOUT_MS);
@@ -129,6 +145,7 @@
       await chrome.tabs.remove(state.detailPreviewTabId).catch(() => {});
       state.detailPreviewTabId = null;
     }
+    state.ignoreTabSwitch = false;
     els.detailStatus.textContent = 'Podgląd podstrony zamknięty.';
   };
 

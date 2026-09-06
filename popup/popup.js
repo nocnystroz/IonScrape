@@ -61,7 +61,12 @@
 
     chrome.runtime.onMessage.addListener((message) => {
       // W trybie przypiętym (pełna karta) ignorujemy zmiany aktywnej karty.
-      if (message && message.type === MSG.SET_TARGET_TAB && !pinnedTabId) {
+      // Ignorujemy też, gdy TO MY sami otworzyliśmy nową aktywną kartę do
+      // podglądu podstrony (state.ignoreTabSwitch) — inaczej panel
+      // przełączyłby cały swój kontekst na tę nową kartę i pokazywałby dla
+      // niej świeży, pusty workflow "Wskaż listę", gubiąc konfigurację
+      // oryginalnej strony (patrz detailStep.js).
+      if (message && message.type === MSG.SET_TARGET_TAB && !pinnedTabId && !state.ignoreTabSwitch) {
         loadForTab(message.tabId);
       }
     });

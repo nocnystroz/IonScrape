@@ -43,6 +43,7 @@
       detailPreviewTabId: null, // tymczasowa karta z przykładową podstroną
       detailStopRequested: false, // "Zatrzymaj" wciśnięte w trakcie dociągania podstron
       highlightList: true, // czy delikatnie podświetlać wybraną listę na stronie
+      ignoreTabSwitch: false, // patrz detailStep.js: nie przełączaj kontekstu panelu, gdy sami otworzyliśmy kartę podglądu podstrony
       previewingHighlight: false, // trwa podgląd kandydata z auto-wykrywania
     },
 

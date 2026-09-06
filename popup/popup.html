@@ -82,6 +82,17 @@
 
     <div class="ion-card" id="detail-card" style="display:none;">
       <div class="ion-card-header"><strong>4. Dane z podstron (opcjonalnie)</strong></div>
+      <details class="ion-snippet-details">
+        <summary>ⓘ Jak to działa? (kliknij, żeby rozwinąć)</summary>
+        <ol class="ion-detail-howto">
+          <li>Zaznacz checkbox poniżej i wybierz, które z Twoich pól zawiera link do podstrony (np. do pełnego artykułu/oferty).</li>
+          <li>Kliknij <strong>„➕ Dodaj pole z podstrony”</strong> — otworzy się <strong>nowa karta przeglądarki</strong> z przykładową podstroną (linkiem z pierwszego elementu Twojej listy).</li>
+          <li>Na TEJ NOWEJ KARCIE kliknij element, który chcesz wyciągnąć (np. pełny opis, cenę, datę) — po kliknięciu pole samo pojawi się na liście niżej. Panel boczny NIE przełącza się na tę kartę — możesz spokojnie kontynuować pracę tutaj.</li>
+          <li>Powtórz krok 3 dla kolejnych pól — ta sama karta podglądu jest używana wielokrotnie.</li>
+          <li>Gdy skończysz, kliknij <strong>„✅ Zamknij podgląd podstrony”</strong> (karta się zamknie).</li>
+          <li>Uruchom scrapowanie normalnie (krok 5) — wtyczka sama, dla każdego elementu listy, w tle odwiedzi jego link i dociągnie te same pola. To osobny, wolniejszy etap (jedna nawigacja na wiersz) — panel musi zostać otwarty do jego zakończenia.</li>
+        </ol>
+      </details>
       <label><input type="checkbox" id="detail-enabled" /> Dociągaj dodatkowe pola z podstrony każdego elementu</label>
       <div id="detail-options" style="display:none; margin-top:8px;">
         <div class="ion-field-row">
