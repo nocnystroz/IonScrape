@@ -895,4 +895,71 @@ module.exports = async function run() {
 
     ctxP.cleanup();
   }
+
+  // ---------- Regresja: eksport widoczny za wcześnie w trakcie dociągania ----------
+  //
+  // Zgłoszenie: "eksport XLSX nie zawierał wszystkich rekordów, tylko z
+  // pierwszej podstrony". Przyczyna: przyciski eksportu pojawiały się
+  // natychmiast po podstawowej ekstrakcji, PRZED zakończeniem dociągania
+  // podstron — kliknięcie eksportu w tym oknie łapało wiersze W POŁOWIE
+  // wzbogacania (późniejsze jeszcze nieprzetworzone).
+
+  suite('popup — eksport ukryty podczas dociągania podstron, widoczny dopiero po');
+
+  {
+    // Sterowalne opóźnienie każdego "dociągnięcia podstrony", żeby móc
+    // sprawdzić stan przycisków W TRAKCIE trwania enrichmentu, nie tylko na
+    // starcie i na końcu.
+    let releaseFetch = null;
+    const fetchGate = new Promise((resolve) => { releaseFetch = resolve; });
+
+    const ctxE = await bootPopup({
+      onTabMessage: async (msg) => {
+        if (msg.type === 'ionscrape/preview-request' && msg.recipe && msg.recipe.list && msg.recipe.list.itemSelector === ':root') {
+          await fetchGate; // trzymaj "w locie", dopóki test nie zwolni
+          return { rows: [{ opis: 'X' }] };
+        }
+        return { ok: true };
+      },
+    });
+    const PE = ctxE.P;
+
+    PE.applyContainerResult({ itemSelector: 'li.p', itemSelectorXPath: '//li', matchCount: 1, snippetHtml: '' });
+    PE.applyFieldResult({ selector: 'a', selectorXPath: './/a', snippetHtml: '', suggestedAttribute: 'href' });
+    PE.state.recipe.fields[0].name = 'link';
+    PE.state.recipe.detail = {
+      enabled: true,
+      linkFieldName: 'link',
+      fields: [{ name: 'opis', selector: 'article', selectorType: 'css', attribute: 'text', transform: PE.defaultTransform() }],
+    };
+
+    await PE.onRun();
+    const jobId = PE.state.job.jobId;
+    ctxE.mock.storage.local['ionscrape_job_' + jobId] = {
+      status: 'done',
+      pagesDone: 1,
+      rows: [{ link: 'https://przyklad.test/a1' }],
+    };
+    for (const fn of ctxE.mock.messageListeners) {
+      fn({ type: 'ionscrape/extraction-done', jobId, rowCount: 1, status: 'done' });
+    }
+
+    // Odczekaj chwilę — enrichment WYSTARTOWAŁ, ale utknął na fetchGate.
+    await new Promise((r) => setTimeout(r, 100));
+    assertEqual(
+      PE.els.exportRow.style.display,
+      'none',
+      'przyciski eksportu SĄ UKRYTE w trakcie dociągania podstron (regresja: pojawiały się za wcześnie)'
+    );
+    assertEqual(PE.els.saveRecipeRow.style.display, 'none', 'przycisk zapisu przepisu też ukryty w trakcie dociągania');
+
+    // Zwolnij "w locie" wywołanie, pozwól enrichmentowi dokończyć.
+    releaseFetch();
+    await new Promise((r) => setTimeout(r, 150));
+
+    assertEqual(PE.els.exportRow.style.display, '', 'przyciski eksportu pojawiają się DOPIERO po zakończeniu dociągania podstron');
+    assertEqual(PE.state.job.rows[0].opis, 'X', 'do tego momentu wiersz jest już w pełni wzbogacony');
+
+    ctxE.cleanup();
+  }
 };

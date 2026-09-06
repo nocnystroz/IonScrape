@@ -43,7 +43,7 @@ Wizualna, w **100% lokalna** wtyczka Chrome (Manifest V3) do scrapowania danych 
 4. Kliknij **„Wskaż listę na stronie”**, przełącz się na kartę ze stroną i zaznacz jeden z powtarzalnych elementów (np. kartę produktu, wiersz tabeli).
 5. Kliknij **„Dodaj pole”** dla każdej wartości, którą chcesz wyciągnąć (nazwa, cena, link, obrazek…) — nazwij pole i wybierz atrybut do ekstrakcji. Selektor każdego pola możesz też poprawić ręcznie (np. gdy strona jest dynamiczna) i zweryfikować na kolejnym elemencie listy.
 6. (Opcjonalnie) Włącz automatyczną paginację — wskaż przycisk „Następna” lub wybierz tryb infinite scroll, ustaw limit stron i odstępy czasowe.
-7. Kliknij **„Rozpocznij scrapowanie”** — podgląd wyników pojawi się na żywo. Zadanie działa niezależnie od panelu, więc możesz go zamknąć bez przerywania paginacji.
+7. Kliknij **„Rozpocznij scrapowanie”** — podgląd wyników pojawi się na żywo. Zadanie działa niezależnie od panelu, więc możesz go zamknąć bez przerywania paginacji. Jeśli masz włączone „Dane z podstron”, przyciski eksportu pojawią się dopiero PO zakończeniu dociągania podstron (nie wcześniej) — żeby nie wyeksportować danych w połowie wzbogacania.
 8. Wyeksportuj dane do CSV/JSON/XLSX i/lub zapisz konfigurację jako przepis do ponownego użycia na tej domenie.
 9. Chcesz zebrać coś innego? Kliknij **„🆕 Zacznij od nowa”** — czyści bieżącą konfigurację i wyniki (zapisane przepisy zostają nietknięte).
 

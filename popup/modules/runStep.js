@@ -135,23 +135,37 @@
       state.job.rows = snapshot.rows;
       P.renderPreviewTable(snapshot.rows.slice(0, PREVIEW_ROWS));
     }
-    if (state.job.rows && state.job.rows.length) {
-      els.exportRow.style.display = '';
-      els.saveRecipeRow.style.display = '';
-    }
     await Storage.clearActiveJob(state.tab.id);
 
-    if (state.recipe.detail && state.recipe.detail.enabled && !state.detailStopRequested) {
-      // Na czas dociągania podstron przywracamy przycisk Zatrzymaj — ten etap
-      // potrafi trwać długo (jedna nawigacja na wiersz).
-      els.btnRun.style.display = 'none';
-      els.btnStop.style.display = '';
-      els.btnStop.disabled = false;
-      await P.runDetailEnrichment();
-      els.btnRun.style.display = '';
-      els.btnStop.style.display = 'none';
-      P.renderPreviewTable(state.job.rows.slice(0, PREVIEW_ROWS));
+    const hasRows = state.job.rows && state.job.rows.length;
+    const willEnrich = hasRows && state.recipe.detail && state.recipe.detail.enabled && !state.detailStopRequested;
+
+    // KLUCZOWE: przyciski eksportu/zapisu przepisu pokazujemy dopiero PO
+    // zakończeniu dociągania podstron, nie od razu po podstawowej
+    // ekstrakcji. Wcześniej pojawiały się natychmiast — jeśli użytkownik
+    // kliknął eksport W TRAKCIE dociągania (ten etap potrafi trwać długo,
+    // jedna nawigacja na wiersz), łapał wiersze W POŁOWIE wzbogacania:
+    // pierwsze (już przetworzone w pętli) miały dane z podstrony, kolejne
+    // jeszcze nie — bez żadnego ostrzeżenia, że dociąganie wciąż trwa.
+    if (!willEnrich) {
+      if (hasRows) {
+        els.exportRow.style.display = '';
+        els.saveRecipeRow.style.display = '';
+      }
+      return;
     }
+
+    // Na czas dociągania podstron przywracamy przycisk Zatrzymaj — ten etap
+    // potrafi trwać długo (jedna nawigacja na wiersz).
+    els.btnRun.style.display = 'none';
+    els.btnStop.style.display = '';
+    els.btnStop.disabled = false;
+    await P.runDetailEnrichment();
+    els.btnRun.style.display = '';
+    els.btnStop.style.display = 'none';
+    P.renderPreviewTable(state.job.rows.slice(0, PREVIEW_ROWS));
+    els.exportRow.style.display = '';
+    els.saveRecipeRow.style.display = '';
   }
 
   // Po ponownym otwarciu panelu: pokaż job, który mógł się wykonywać
