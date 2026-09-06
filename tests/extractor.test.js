@@ -76,6 +76,28 @@ module.exports = function run() {
     );
   }
 
+  // Regresja: pola z podstron (dociąganie danych z linku) traktują CAŁĄ
+  // stronę jako "listę jednoelementową" (itemSelector ':root') — transform
+  // musi działać identycznie na tej ścieżce co dla zwykłych pól listy.
+  {
+    const html = `<html><body><article>  <b>Pełny opis</b> produktu  </article></body></html>`;
+    const { IonScrape } = loadContentScripts(html, CONTENT_FILES);
+    const rows = IonScrape.Extractor.extractCurrentPage({
+      list: { itemSelector: ':root', selectorType: 'css' },
+      fields: [
+        {
+          name: 'opis',
+          selector: 'article',
+          selectorType: 'css',
+          attribute: 'html',
+          transform: { trim: true, stripHtml: true },
+        },
+      ],
+    });
+    assertEqual(rows.length, 1, 'podstrona jako ":root" daje dokładnie jeden wiersz');
+    assertEqual(rows[0].opis, 'Pełny opis produktu', 'transformacja działa identycznie dla pól z podstron (":root")');
+  }
+
   suite('extractor — fingerprint wierszy (deduplikacja)');
 
   {

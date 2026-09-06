@@ -24,7 +24,7 @@ Wizualna, w **100% lokalna** wtyczka Chrome (Manifest V3) do scrapowania danych 
 - **Automatyczne wykrywanie list** na stronie („🔎 Wykryj automatycznie”) — bez ręcznego klikania w kontener; najechanie na kandydata podświetla go na żywo na stronie, więc widzisz co wybierasz jeszcze przed kliknięciem.
 - **Delikatne podświetlenie wybranej listy** na stronie przez cały czas pracy (można wyłączyć) — od razu widać, co dokładnie zostanie zebrane.
 - **Suwak powiększenia strony** (25–200%) w panelu — przydatny, gdy lista nie mieści się na ekranie.
-- **Czyszczenie/transformacja wartości pola**: przycinanie białych znaków, usuwanie tagów HTML, find&replace (też jako wyrażenie regularne) — w całości lokalnie, bez AI.
+- **Czyszczenie/transformacja wartości pola**: przycinanie białych znaków, usuwanie tagów HTML, find&replace (też jako wyrażenie regularne) — w całości lokalnie, bez AI. Dostępne zarówno dla zwykłych pól, jak i dla pól z podstron.
 - **Dane z podstron** (opcjonalnie): dla każdego elementu listy wtyczka może wejść w jego link i dociągnąć dodatkowe pola z podstrony (np. pełny opis, specyfikację). Krok ma wbudowaną instrukcję krok po kroku (ⓘ Jak to działa?) i otwiera kartę podglądu bez przełączania kontekstu panelu.
 - **Szybki recheck zapisanego przepisu** — przy wczytaniu przepisu wtyczka od razu sprawdza, czy nadal znajduje tyle samo elementów co przy zapisie, i ostrzega, jeśli strona się zmieniła.
 

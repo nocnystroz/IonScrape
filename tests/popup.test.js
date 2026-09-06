@@ -64,9 +64,16 @@ function makeChromeMock(overrides = {}) {
         create: async (opts) => {
           const id = nextCreatedTabId++;
           createdTabs[id] = { id, url: opts && opts.url, active: !!(opts && opts.active) };
-          Promise.resolve().then(() => {
+          // setTimeout (makrotaska), NIE Promise.resolve().then() (mikrotaska):
+          // ta ostatnia kończyłaby się PRZED tym, jak wywołujący zdąży
+          // zarejestrować listener w waitForTabComplete (który rejestruje się
+          // synchronicznie zaraz po odebraniu {id} z tego await) — listener
+          // przegapiałby zdarzenie i realnie czekał do pełnego,
+          // 15-sekundowego timeoutu. Zaobserwowane: testy spowolniały z <1s
+          // do ~49s, mimo że wszystkie przechodziły.
+          setTimeout(() => {
             for (const fn of [...tabsOnUpdatedListeners]) fn(id, { status: 'complete' }, createdTabs[id]);
-          });
+          }, 0);
           return { id };
         },
         remove: async (id) => { delete createdTabs[id]; },
@@ -235,6 +242,7 @@ module.exports = async function run() {
     'refreshListHighlight', 'resetWorkspace', 'previewListHighlight', 'endPreviewListHighlight',
     'setPageZoom', 'readPageZoom',
     'checkExistingJob', 'exportRows', 'renderAll',
+    'transformRowMarkup', 'wireTransformRow', 'defaultTransform',
   ];
   const missing = EXPECTED_API.filter((name) => typeof P[name] !== 'function');
   check(missing.length === 0, 'wszystkie funkcje współdzielone między modułami są zdefiniowane', missing.join(', '));
@@ -770,5 +778,51 @@ module.exports = async function run() {
     assertEqual(PD2.state.detailPreviewTabId, null, 'referencja do zamkniętej karty jest czyszczona');
 
     ctxD2.cleanup();
+  }
+
+  // ---------- Czyszczenie/transformacja dla pól z podstron ----------
+
+  suite('popup — czyszczenie/transformacja działa też dla pól z podstron');
+
+  {
+    const ctxT = await bootPopup({
+      onTabMessage: (msg) => {
+        if (msg.type === 'ionscrape/preview-request') return { rows: [{ pole1: 'https://przyklad.test/artykul/1' }] };
+        if (msg.type === 'ionscrape/start-pick-field') return { selector: '.opis', selectorXPath: './/div', snippetHtml: '' };
+        return { ok: true };
+      },
+    });
+    const PT = ctxT.P;
+    PT.applyContainerResult({ itemSelector: 'li.p', itemSelectorXPath: '//li', matchCount: 3, snippetHtml: '' });
+    PT.applyFieldResult({ selector: 'a', selectorXPath: './/a', snippetHtml: '', suggestedAttribute: 'href' });
+
+    await PT.onAddDetailField();
+    assertEqual(PT.state.recipe.detail.fields.length, 1, 'pole z podstrony dodane');
+    assertTrue(!!PT.state.recipe.detail.fields[0].transform, 'nowe pole z podstrony ma domyślny obiekt transform');
+
+    const row = PT.els.detailFieldsList.querySelector('.ion-field-row');
+    assertTrue(!!row.querySelector('.field-trim'), 'wiersz pola z podstrony ma checkbox "przytnij białe znaki"');
+    assertTrue(!!row.querySelector('.field-strip-html'), 'wiersz pola z podstrony ma checkbox "usuń HTML"');
+    assertTrue(!!row.querySelector('.field-find'), 'wiersz pola z podstrony ma pole "znajdź"');
+
+    // Zaznaczenie checkboxa musi realnie zapisać się w stanie przepisu.
+    const trimCb = row.querySelector('.field-trim');
+    trimCb.checked = true;
+    trimCb.dispatchEvent(new ctxT.window.Event('change'));
+    assertEqual(PT.state.recipe.detail.fields[0].transform.trim, true, 'zaznaczenie "przytnij białe znaki" zapisuje się w polu z podstrony');
+
+    const findInput = row.querySelector('.field-find');
+    const replaceInput = row.querySelector('.field-replace');
+    findInput.value = 'zł';
+    findInput.dispatchEvent(new ctxT.window.Event('input'));
+    replaceInput.value = 'PLN';
+    replaceInput.dispatchEvent(new ctxT.window.Event('input'));
+    assertEqual(
+      PT.state.recipe.detail.fields[0].transform.findReplace.find,
+      'zł',
+      'find&replace dla pola z podstrony zapisuje się w stanie'
+    );
+
+    ctxT.cleanup();
   }
 };

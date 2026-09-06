@@ -296,6 +296,64 @@
     }
   };
 
+  // ---------- Widżet "czyszczenie / transformacja" wartości pola ----------
+  //
+  // Współdzielony między zwykłymi polami (krok 2, fieldsStep.js) a polami
+  // z podstron (krok 4, detailStep.js) — silnik ekstrakcji (extractor.js)
+  // stosuje field.transform identycznie niezależnie od tego, skąd pole
+  // pochodzi, więc UI też nie musi się dublować.
+
+  P.transformRowMarkup = function transformRowMarkup() {
+    return `
+      <details class="ion-snippet-details" style="flex-basis:100%;">
+        <summary>⚙️ Czyszczenie / transformacja ▾</summary>
+        <div class="ion-field-row" style="margin-top:6px;">
+          <label><input type="checkbox" class="field-trim" /> Przytnij białe znaki</label>
+          <label><input type="checkbox" class="field-strip-html" /> Usuń tagi HTML</label>
+        </div>
+        <div class="ion-field-row">
+          <input type="text" class="field-find" placeholder="Znajdź…" style="flex:1 1 90px;" />
+          <input type="text" class="field-replace" placeholder="Zamień na…" style="flex:1 1 90px;" />
+          <label><input type="checkbox" class="field-is-regex" /> regex</label>
+        </div>
+      </details>`;
+  };
+
+  P.defaultTransform = function defaultTransform() {
+    return { trim: false, stripHtml: false, findReplace: { find: '', replace: '', isRegex: false } };
+  };
+
+  P.wireTransformRow = function wireTransformRow(li, field, onChange) {
+    // Wstecznie kompatybilne z polami dodanymi przed tą funkcją.
+    field.transform = field.transform || P.defaultTransform();
+    field.transform.findReplace = field.transform.findReplace || { find: '', replace: '', isRegex: false };
+    const t = field.transform;
+
+    const trimCb = li.querySelector('.field-trim');
+    const stripCb = li.querySelector('.field-strip-html');
+    const findInput = li.querySelector('.field-find');
+    const replaceInput = li.querySelector('.field-replace');
+    const regexCb = li.querySelector('.field-is-regex');
+
+    trimCb.checked = !!t.trim;
+    stripCb.checked = !!t.stripHtml;
+    findInput.value = t.findReplace.find || '';
+    replaceInput.value = t.findReplace.replace || '';
+    regexCb.checked = !!t.findReplace.isRegex;
+
+    const handler = () => {
+      t.trim = trimCb.checked;
+      t.stripHtml = stripCb.checked;
+      t.findReplace = { find: findInput.value, replace: replaceInput.value, isRegex: regexCb.checked };
+      if (onChange) onChange();
+    };
+    trimCb.addEventListener('change', handler);
+    stripCb.addEventListener('change', handler);
+    findInput.addEventListener('input', handler);
+    replaceInput.addEventListener('input', handler);
+    regexCb.addEventListener('change', handler);
+  };
+
   // Czyści bieżącą konfigurację i wyniki, wracając do stanu "pusty przepis".
   // Używane w dwóch miejscach: przycisk "Zacznij od nowa" (wtedy kasujemy też
   // zapisany szkic tej karty) oraz przełączenie na inną kartę (wtedy szkic

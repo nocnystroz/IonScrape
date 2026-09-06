@@ -33,7 +33,7 @@
       verifiedUpTo: 1,
       verifyStatus: null,
       verifyWarning: null,
-      transform: { trim: false, stripHtml: false, findReplace: { find: '', replace: '', isRegex: false } },
+      transform: P.defaultTransform(),
     });
     P.renderFieldsList();
     P.schedulePreview();
@@ -41,39 +41,10 @@
   };
 
   function renderFieldTransformRow(li, field) {
-    // Wstecznie kompatybilne z polami dodanymi przed tą funkcją.
-    field.transform = field.transform || {
-      trim: false,
-      stripHtml: false,
-      findReplace: { find: '', replace: '', isRegex: false },
-    };
-    field.transform.findReplace = field.transform.findReplace || { find: '', replace: '', isRegex: false };
-    const t = field.transform;
-
-    const trimCb = li.querySelector('.field-trim');
-    const stripCb = li.querySelector('.field-strip-html');
-    const findInput = li.querySelector('.field-find');
-    const replaceInput = li.querySelector('.field-replace');
-    const regexCb = li.querySelector('.field-is-regex');
-
-    trimCb.checked = !!t.trim;
-    stripCb.checked = !!t.stripHtml;
-    findInput.value = t.findReplace.find || '';
-    replaceInput.value = t.findReplace.replace || '';
-    regexCb.checked = !!t.findReplace.isRegex;
-
-    const onChange = () => {
-      t.trim = trimCb.checked;
-      t.stripHtml = stripCb.checked;
-      t.findReplace = { find: findInput.value, replace: replaceInput.value, isRegex: regexCb.checked };
+    P.wireTransformRow(li, field, () => {
       P.schedulePreview();
       P.saveDraft();
-    };
-    trimCb.addEventListener('change', onChange);
-    stripCb.addEventListener('change', onChange);
-    findInput.addEventListener('input', onChange);
-    replaceInput.addEventListener('input', onChange);
-    regexCb.addEventListener('change', onChange);
+    });
   }
 
   function renderFieldVerifyRow(li, field) {
@@ -168,18 +139,7 @@
         <summary>Podgląd HTML ▾</summary>
         <pre class="ion-code-snippet"><code class="field-snippet-code">${field.snippetHtml || ''}</code></pre>
       </details>
-      <details class="ion-snippet-details" style="flex-basis:100%;">
-        <summary>⚙️ Czyszczenie / transformacja ▾</summary>
-        <div class="ion-field-row" style="margin-top:6px;">
-          <label><input type="checkbox" class="field-trim" /> Przytnij białe znaki</label>
-          <label><input type="checkbox" class="field-strip-html" /> Usuń tagi HTML</label>
-        </div>
-        <div class="ion-field-row">
-          <input type="text" class="field-find" placeholder="Znajdź…" style="flex:1 1 90px;" />
-          <input type="text" class="field-replace" placeholder="Zamień na…" style="flex:1 1 90px;" />
-          <label><input type="checkbox" class="field-is-regex" /> regex</label>
-        </div>
-      </details>`;
+      ${P.transformRowMarkup()}`;
   }
 
   P.renderFieldsList = function renderFieldsList() {

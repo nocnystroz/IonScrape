@@ -53,7 +53,9 @@
       li.innerHTML = `
         <input type="text" class="detail-field-name" value="${P.escapeAttr(field.name)}" />
         <code class="ion-muted">${P.escapeHtml(field.selector)}</code>
-        <button class="ion-btn danger detail-field-remove" type="button">✕</button>`;
+        <button class="ion-btn danger detail-field-remove" type="button">✕</button>
+        ${P.transformRowMarkup()}`;
+      P.wireTransformRow(li, field, () => P.saveDraft());
       li.querySelector('.detail-field-name').addEventListener('input', (e) => {
         field.name = e.target.value;
         P.saveDraft();
@@ -135,6 +137,7 @@
       selector: res.selector,
       selectorType: 'css',
       attribute: res.suggestedAttribute || 'text',
+      transform: P.defaultTransform(),
     });
     P.renderDetailFieldsList();
     P.saveDraft();
