@@ -12,3 +12,6 @@ Thumbs.db
 # Zależności testowe (jsdom) — nie są częścią wtyczki
 /node_modules/
 package-lock.json
+
+# Wynik pakowania wtyczki (scripts/build-zip.sh) — artefakt budowania
+/dist/
