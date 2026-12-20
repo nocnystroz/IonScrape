@@ -1,0 +1,108 @@
+# IonScrape
+
+**Full documentation (Polish): [README.md](README.md)** · Privacy policy: [PRIVACY.en.md](PRIVACY.en.md)
+
+A visual, **local** Chrome extension (Manifest V3) for collecting data from web pages by point-and-click — no accounts, no payments, no cloud. Everything runs in your browser. Data leaves it only when you ask: with “🌐 Open in r.jina.ai” (the page address goes to Jina Reader) and with the 🪝 webhook (results go to an address you enter yourself).
+
+## 🔒 Privacy
+
+Full policy: [PRIVACY.en.md](PRIVACY.en.md). In short:
+
+- **Everything stays local.** Recipes, results, history, background tasks, permissions, annotations and settings live in `chrome.storage.local` / `chrome.storage.session` in your Chrome profile. No server, accounts, telemetry, analytics, ads or remotely loaded code (libraries are bundled in `lib/`, CSP `script-src 'self'`, no `eval` / `new Function`). The author receives none of your data.
+- **Per-domain consent.** No site is accessible by default: before a domain is first used, Chrome shows its native permission prompt, and without it nothing is injected. Background tasks, schedules and URL batches check permission before every step and **never request it from the background**. Revoke it in Settings (**Approved domains** → “Revoke access”, **Webhooks** → “Revoke permission”) or in `chrome://extensions` → IonScrape → Details → Site access.
+- **When something leaves the browser** — always on your initiative:
+  1. **“🌐 Open in r.jina.ai”** — opens `https://r.jina.ai/<page address>`, so the **page address** reaches Jina Reader (not the page content, cookies or extension data). Never automatic or scheduled.
+  2. **🪝 Webhook** — off by default. POSTs columns, rows and run metadata **only to the URL you enter** (`https://`, `http://` only for localhost) and approve in Chrome’s permission prompt; manually, or — after a separate opt-in — automatically after each background run. No cookies, no redirects followed.
+  3. **The sites you scrape** — the extension opens the pages you point it at (start URL, pagination, detail pages, URL list, “go to” automation steps, a JSON endpoint with your session). That is ordinary browser traffic to those sites, only on approved domains.
+  4. **Image downloads from results** — Chrome downloads files from image URLs (possibly on other domains, e.g. a CDN).
+  5. **Footer links** (author site with `utm_source=ionscrape`, LinkedIn, “Buy me a coffee”) — only when clicked.
+- **Sensitive spots:** the optional custom webhook header (e.g. `Authorization`) is stored **unencrypted** (separately from the recipe, never in recipe exports, history or scripts); **HTML diagnostic snapshots** (off by default) strip scripts, styles, form values and passwords but **may contain personal data** visible on the page; JSON-capture responses live only in the tab’s memory. Automation never stores or types passwords or payment data.
+- **Import grants nothing.** Importing recipes or annotations grants no domain permissions, disables schedules and automation and does not carry the webhook over.
+- **Deleting data:** Settings → **“🧹 Clear all extension data”** (all of the extension’s `chrome.storage.local` and `chrome.storage.session`, stops tasks and schedules, revokes domain permissions); partial deletion for history, snapshots, recipes, annotations and webhooks; uninstalling removes everything. Exported files in Downloads are yours to delete.
+- **Your responsibility.** Respect site terms, `robots.txt` and reasonable request rates. If you collect personal data, you decide on its purpose and legal basis (GDPR). The extension **detects** CAPTCHAs and blocks but never bypasses them.
+
+## 🔑 Permissions
+
+| Permission | Why |
+|---|---|
+| `storage` | Local storage of recipes, results, history, tasks, settings, annotations and the approved-domain list. |
+| `activeTab` | One-off access to the current tab after clicking the icon or a context-menu item — needed for screenshots (`captureVisibleTab`) and to read the tab address before the domain is approved. |
+| `scripting` | Injecting the extension’s scripts into pages on approved domains (picking, extraction, pagination, overlay, on-demand JSON capture). |
+| `downloads` | Saving exports, screenshots, snapshots, recipe files and downloaded images to Downloads. |
+| `sidePanel` | The UI in Chrome’s docked side panel. |
+| `alarms` | Schedules and resuming background tasks after the service worker sleeps — grants no access to any page. |
+| `contextMenus` | “Screenshot…” and “Print…” items in the right-click menu (http/https pages only); they open the panel, which follows the same consent rules. |
+| `optional_host_permissions`: `http://*/*`, `https://*/*` | **Optional** — no permanent access to any site. Access to a specific domain (or webhook origin) is requested through Chrome’s native prompt only when you want to use it. |
+
+The extension deliberately does **not** use `tabs`, `webRequest`, `debugger`, `webNavigation`, `notifications`, `unlimitedStorage`, permanent `host_permissions` or manifest `content_scripts`.
+
+## ✨ Features
+
+- **Data collection** — docked side panel; element picking with hover highlight; automatic list detection; list container + fields (text, HTML, `href`, `src`, any attribute, always absolute URLs); CSS and XPath selectors with verification on the next item; relative selectors (“text after label”, “sibling element”); value cleanup (trim, strip HTML, find/replace incl. regex); frames and open Shadow DOM (`host >>> element`); detail pages for every item across all pagination pages; per-domain recipes with a quick recheck.
+- **Pagination & background work** — click “Next” / “Show more”, follow the “Next” `href`, URL pattern (`?page={n}`), infinite scroll; loop detection and row deduplication. The service worker runs whole jobs with checkpoints, so you can close the panel; pause / resume / cancel, retries with backoff. **Many URLs at once**: the same recipe on a pasted or uploaded list (up to 2000 URLs), one consent prompt for new domains, per-URL statuses, “Retry failed”, a `__zrodlo` source-URL column.
+- **Schedule & history** — rerun in the background or schedule (every N minutes/hours/days, min. 5 minutes, optional time window); **diff** mode marks rows new / changed / removed (`__zmiana`); run history with local data copy, export and retention (default 50 runs, 30 days, 2000 rows per run).
+- **Quick extractors & tables** — one-click e-mails (incl. Cloudflare email protection decoded locally), phones (PL and international, E.164), links, images, and tables (`<table>`, ARIA, `display: table`; colspan/rowspan, multi-row headers, `<tfoot>`, nested tables). Whole page, chosen element or frame; CSV/JSON/XLSX/MD and clipboard (TSV). A table can be saved as a recipe.
+- **Field types & computed fields** — number, price/currency, date/time, percent, yes/no, URL, e-mail, phone, enum, image; mismatches go to the `__bledy` column instead of failing the run. Computed fields are a fixed list of operations (template, join, arithmetic, coalesce, regex, substring, case, constants, run data) — no `eval`. Typed XLSX cells.
+- **Validation & alerts** — per-field rules (required, pattern with ReDoS guard, range, allowed values, length, uniqueness, max change vs. previous run, “should change”), run thresholds, a **page guard** (login screen, CAPTCHA, Cloudflare challenge, consent wall, block/rate limit, soft 404, empty page) that rejects bad pages instead of saving junk, regression alerts on the icon badge and in Settings, optional local HTML snapshots.
+- **Structured data & JSON** — JSON-LD, microdata, RDFa lite, OpenGraph/meta, `__NEXT_DATA__` and other JSON in `<script>` (page code is never executed); fields and lists from structured paths; opt-in **JSON traffic capture** (`fetch`/`XHR` hook in the MAIN world via `chrome.scripting`, responses only, no request headers/cookies/bodies, tab memory only); **JSON endpoint recipes** (`{n}`/`{offset}`/`{cursor}`, same-origin `GET`, ≥ 500 ms spacing, max. 100 requests, stop on 401/403/429).
+- **Export & integrations** — CSV, JSON, XLSX, Markdown; image downloads via `chrome.downloads`; recipe import/export (`.json`, configuration only); **export as script** (Playwright JS/Python, fetch/curl for endpoints, recipe JSON for a local runner — no secrets, unsupported parts listed as “NIE ODWZOROWANO”); **webhook** (`ionscrape-webhook/1` JSON batches with a checksum, retries, `credentials: 'omit'`, `redirect: 'manual'`). Both formats are documented in full in [README.md](README.md) (“JSON przepisu dla lokalnego runnera”, “Ładunek webhooka”).
+- **Screenshots & print** — full scrolling page (with lazy-content preload and fixed/sticky hiding), scrolling element or frame, print/PDF of page or element; no `debugger` permission.
+- **Automation (no-code)** — record and replay click, type, select, check, key, scroll, hover, wait, go to, collect, loops and conditions; step editor, step-by-step mode, value lists, schedules and URL batches. Safety: never stores or types passwords/payment data (pauses for manual input), never bypasses CAPTCHA/2FA, fixed delay without jitter, hard limits, first run of a new or imported sequence requires confirmation.
+- **Page layer** — local notes, tags and ratings for domains, pages, entities and elements (badges in a closed shadow DOM); live hide rules (selector, text/regex, tag; hide / dim / collapse); annotation columns in exports (off by default); rule-based classification (no AI). Annotations never leave the browser.
+- **Markdown** — save an element or the whole page as an article (Readability + Turndown, popup cleanup on a copy of the page); “Open in r.jina.ai”.
+
+## 🌐 Language
+
+The UI is fully localized with `chrome.i18n` (`_locales/pl`, `_locales/en`, `default_locale`: `pl`). Chrome picks the language from the browser language — change it in Chrome’s language settings. There is deliberately **no manual switch** in Settings: `chrome.i18n` cannot override the language, and a custom mechanism would have to work consistently in the panel, Settings, service worker, content scripts and context menu (an idea in the ROADMAP). Texts stored at run time (history statuses, `__bledy` messages) stay in the language they were created in.
+
+Developers: `_locales/*/messages.json` is the source of truth; `node scripts/i18n-build.js` regenerates the fallback map in `shared/strings.js`; add strings with `node scripts/i18n-merge.js fragment.json` (`{ "key": { "pl": "…", "en": "…", "ph": [...], "d": "…" } }`); `node scripts/i18n-scan.js` lists Polish literals outside `scripts/i18n-allowlist.json`; `tests/i18n.test.js` guards consistency and fails on new Polish literals in code.
+
+## 🚀 Installation
+
+1. Open `chrome://extensions` (Chrome or another Chromium browser, 114+).
+2. Enable **Developer mode**.
+3. Click **“Load unpacked”** and select the `IonScrape/` folder (with `manifest.json`).
+
+ZIP package: `./scripts/build-zip.sh` → `dist/ionscrape-v<version>.zip` (contains only `manifest.json`, `_locales`, `background`, `content`, `icons`, `lib`, `options`, `popup`, `shared`, `assets`).
+
+## 📖 Usage
+
+1. Open a page and click the IonScrape icon — the side panel opens.
+2. First run: read the short privacy notice and click **“I understand and accept”**.
+3. If the domain isn’t approved yet, click **“Allow”** and confirm Chrome’s prompt.
+4. Fastest: **⚡ Quick extract** (e-mails, phones, links, images, tables).
+5. Full configurator: **1.** pick the list container → **2.** add fields → **3.** pagination (optional) → **4.** detail pages (optional) → **5.** run and export (save as a recipe, schedule, diff, webhook) → **6.** many URLs at once.
+6. Extra cards: structured data & JSON capture, automation, page layer, Markdown, screenshots & print, export as script.
+
+Settings (right-click the icon → Options): approved domains, background tasks, saved recipes, webhooks, page layer, data alerts, run history, diagnostic snapshots.
+
+## 🧪 Tests
+
+```bash
+npm install   # once (jsdom only, for tests)
+npm test
+```
+
+2911 assertions in v0.1.44; the tests load the **real extension files** into jsdom and a fake browser (tabs, navigation, scripting, permissions, storage, alarms). No browser or network needed.
+
+## ⚠️ Known limitations (highlights)
+
+- Requires Chrome 114+ (side panel); opening the panel from the context menu needs 116+.
+- Only **open** shadow roots; XPath does not cross shadow boundaries. Cross-origin frames need their own domain permission.
+- Pages that keep state only in the DOM (AJAX “Show more”, infinite scroll) cannot be restored after the service worker sleeps — collection continues from the current DOM. Schedules run only while the browser is open; infinite scroll in a background tab may load less.
+- History fits within the ~10 MB `chrome.storage.local` budget (no `unlimitedStorage`); large runs are stored trimmed — export full data right away.
+- E-mail/phone extraction and the page guard are heuristics; false positives and negatives are possible.
+- JSON capture sees only `fetch`/`XHR` after injection (no WebSocket, SSE, static resources); JSON endpoints are `GET`, same-origin, without custom headers.
+- Generated scripts are skeletons; webhook header values are not encrypted; automatic webhook sends may be cut short by MV3 service-worker lifetime limits.
+- Automation uses synthetic events (`isTrusted=false`); some sites ignore them.
+- No manual language switch; texts stored in history keep their original language.
+- Behaviour not verifiable in jsdom is tracked in [ROADMAP.md](ROADMAP.md) → “Weryfikacja ręczna w Chrome”.
+
+## 📜 License
+
+MIT — see [LICENSE](./LICENSE). Bundled libraries: SheetJS (`lib/xlsx.full.min.js`, Apache-2.0, `lib/XLSX-LICENSE`), Turndown 7.2.5 (MIT, `lib/TURNDOWN-LICENSE`), turndown-plugin-gfm 1.0.2 (MIT, `lib/TURNDOWN-PLUGIN-GFM-LICENSE`), @mozilla/readability 0.6.0 (Apache-2.0, `lib/READABILITY-LICENSE`).
+
+---
+
+Built by **Michael Slawinski** ([ion301.com](https://ion301.com/) · [LinkedIn](https://linkedin.com/in/michael301)).
+If IonScrape helped you — [buy me a coffee ☕](https://buymeacoffee.com/m.slawinski).
