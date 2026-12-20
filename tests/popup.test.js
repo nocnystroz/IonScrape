@@ -10,7 +10,8 @@
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
-const { suite, assertEqual, assertTrue, check } = require('./helpers');
+const { suite, assertEqual, assertDeepEqual, assertTrue, check } = require('./helpers');
+const { makeI18n } = require('./i18nMock');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -28,12 +29,14 @@ function makeChromeMock(overrides = {}) {
   const tabsOnUpdatedListeners = [];
   let nextCreatedTabId = 100;
   const createdTabs = {};
+  const sentToRuntime = [];
   let activeTabId = tabsById ? Number(Object.keys(tabsById)[0]) : 1;
   const currentTab = () =>
     tabsById ? tabsById[activeTabId] : { id: 1, url: 'https://przyklad.test/lista' };
 
   return {
     sentToTab,
+    sentToRuntime,
     storage,
     messageListeners,
     setActiveTab: (id) => { activeTabId = id; },
@@ -42,12 +45,20 @@ function makeChromeMock(overrides = {}) {
     createdTabs,
     fireTabRemoved: (tabId) => { for (const fn of tabsOnRemovedListeners) fn(tabId); },
     api: {
+      // chrome.i18n z PRAWDZIWYCH plików _locales (overrides.lang: 'pl' | 'en').
+      i18n: makeI18n(overrides.lang || 'pl'),
       runtime: {
         onMessage: { addListener: (fn) => messageListeners.push(fn) },
         lastError: null,
         getManifest: () => ({ version: '0.0.0-test' }),
         getURL: (p) => `chrome-extension://test/${p}`,
-        sendMessage: (msg, cb) => cb && cb(),
+        // Wiadomości do service workera (TASK_START itp.) — odpowiedź sterowana
+        // z testu przez overrides.onRuntimeMessage (może być async).
+        sendMessage: (msg, cb) => {
+          sentToRuntime.push(msg);
+          const responder = overrides.onRuntimeMessage || (() => undefined);
+          Promise.resolve(responder(msg)).then((res) => cb && cb(res));
+        },
       },
       tabs: {
         get: async (id) => {
@@ -78,11 +89,26 @@ function makeChromeMock(overrides = {}) {
           return { id };
         },
         remove: async (id) => { delete createdTabs[id]; },
-        sendMessage: (tabId, msg, cb) => {
-          sentToTab.push({ tabId, msg });
+        // Przeładowanie karty: „loading”, potem „complete” (podsłuch „od początku”).
+        reload: async (id) => {
+          if (overrides.onReload) overrides.onReload(id);
+          setTimeout(() => {
+            for (const fn of [...tabsOnUpdatedListeners]) fn(id, { status: 'loading' });
+            setTimeout(() => {
+              for (const fn of [...tabsOnUpdatedListeners]) fn(id, { status: 'complete' });
+            }, 5);
+          }, 0);
+        },
+        // Sygnatura jak w Chrome: (tabId, message, options?, callback).
+        sendMessage: (tabId, msg, opts, cb) => {
+          if (typeof opts === 'function') {
+            cb = opts;
+            opts = {};
+          }
+          sentToTab.push({ tabId, msg, frameId: (opts && opts.frameId) || 0 });
           const responder = overrides.onTabMessage || (() => ({ ok: true }));
-          const res = responder(msg, tabId);
-          if (cb) cb(res);
+          const res = responder(msg, tabId, (opts && opts.frameId) || 0);
+          if (cb) Promise.resolve(res).then((r) => cb(r));
         },
         onUpdated: {
           addListener: (fn) => tabsOnUpdatedListeners.push(fn),
@@ -95,7 +121,10 @@ function makeChromeMock(overrides = {}) {
         setZoom: async (tabId, factor) => { zoom.factor = factor; },
         getZoom: async () => zoom.factor,
       },
-      scripting: { insertCSS: async () => {}, executeScript: async () => {} },
+      scripting: {
+        insertCSS: async () => {},
+        executeScript: async (opts) => (overrides.onExecuteScript ? overrides.onExecuteScript(opts) : undefined),
+      },
       permissions: {
         contains: (perms, cb) => cb(overrides.approved !== false),
         request: (perms, cb) => cb(true),
@@ -168,6 +197,15 @@ async function bootPopup(overrides) {
 
   for (const src of scriptPaths) {
     const code = fs.readFileSync(path.resolve(path.join(ROOT, 'popup'), src), 'utf8');
+    // Zwendorowane biblioteki (Turndown, Readability) deklarują globalne
+    // `var` na najwyższym poziomie — w przeglądarce stają się one
+    // właściwościami `window`. window.eval jsdom wykonuje kod w kontekście
+    // okna, więc odtwarza dokładnie to zachowanie (new Function zamknąłby
+    // je w zasięgu funkcji).
+    if (src.includes('/lib/')) {
+      window.eval(code);
+      continue;
+    }
     // Po każdym skrypcie przenosimy świeżo utworzone przestrzenie nazw na
     // obiekt globalny, żeby kolejne skrypty widziały je "gołym" nazwiskiem.
     new Function(code)();
@@ -238,12 +276,24 @@ module.exports = async function run() {
     'onPickField', 'applyFieldResult', 'renderFieldsList',
     'onPickPagination', 'applyPaginationResult', 'renderPaginationSelectorRow',
     'renderDetailCardVisibility', 'renderDetailFieldsList', 'onAddDetailField',
-    'onCloseDetailPreview', 'runDetailEnrichment',
+    'onCloseDetailPreview', 'renderDetailRunOptions', 'bindDetailEvents',
+    'bindPaginationEvents', 'renderPaginationOptions', 'renderPatternPreview', 'onSuggestPattern',
+    'refreshFrames', 'renderFrameSelect', 'onFrameChange',
+    'onRerunRecipe', 'mountScheduleForm', 'renderScheduleForm', 'sendToBackground', 'onPauseResume',
     'schedulePreview', 'renderPreviewTable', 'onRun', 'renderRunStatus', 'onStop',
     'refreshListHighlight', 'resetWorkspace', 'previewListHighlight', 'endPreviewListHighlight',
     'setPageZoom', 'readPageZoom',
     'checkExistingJob', 'exportRows', 'renderAll',
     'transformRowMarkup', 'wireTransformRow', 'defaultTransform',
+    'renderMarkdownCard', 'resetMarkdown', 'onMarkdownPickElement', 'onMarkdownPage',
+    'onMarkdownDownload', 'onMarkdownCopy', 'copyTextToClipboard', 'onOpenInJina', 'bindMarkdownEvents',
+    'loadForTab', 'renderCaptureCard', 'renderCaptureFrameSelect', 'runShot', 'runPrint',
+    'onShotPage', 'onShotPick', 'onShotFrame', 'onPrintPage', 'onPrintPick', 'onPrintFrame', 'onCaptureCancel',
+    'handleCaptureAction', 'resumePendingCapture', 'consumePendingCapture', 'bindCaptureEvents',
+    'readBatchSettings', 'syncRecipeUrlList', 'renderBatchForm', 'onBatchOpen', 'onBatchLoadFile', 'onBatchFileChosen',
+    'checkBatchList', 'requestBatchConsent', 'onBatchStart', 'onBatchPauseResume', 'onBatchCancel', 'onBatchRetry',
+    'renderBatchButtons', 'renderBatchTable', 'refreshBatchItems', 'checkExistingBatch', 'resetBatch', 'exportBatchRows',
+    'bindBatchEvents',
   ];
   const missing = EXPECTED_API.filter((name) => typeof P[name] !== 'function');
   check(missing.length === 0, 'wszystkie funkcje współdzielone między modułami są zdefiniowane', missing.join(', '));
@@ -662,34 +712,45 @@ module.exports = async function run() {
     ctxG2.cleanup();
   }
 
-  // ---------- Komunikat o przerwaniu przez nawigację ----------
+  // ---------- Status zadania w tle (TASK_UPDATE z service workera) ----------
 
-  suite('popup — komunikat gdy job przerwany przez nawigację strony');
+  suite('popup — panel tylko pokazuje postęp zadania w tle');
 
   {
     const ctxN = await bootPopup();
     const PN = ctxN.P;
-    PN.state.job = { jobId: 'j-nav', status: 'running', rowCount: 5, pagesDone: 2 };
+    PN.state.job = { jobId: 't-1', status: 'running', rowCount: 0, pagesDone: 0, finished: false };
+    PN.renderRunButtons();
+    const send = (task) => {
+      for (const fn of ctxN.mock.messageListeners) fn({ type: 'ionscrape/task-update', task });
+    };
+    send({ id: 't-1', status: 'running', phase: 'list', rowCount: 12, pagesDone: 3, message: 'Strona 3: +4 nowych wierszy.' });
+    await new Promise((r) => setTimeout(r, 20));
+    assertTrue(PN.els.runStatus.textContent.includes('12 rekordów'), 'status pokazuje liczbę rekordów z service workera');
+    assertTrue(PN.els.runStatus.textContent.includes('stron: 3'), 'status pokazuje liczbę stron');
+    assertEqual(PN.els.btnPause.style.display, '', 'w trakcie zadania widoczny przycisk „Wstrzymaj”');
 
-    // Zasymuluj wiadomość EXTRACTION_DONE z flagą interruptedByNavigation —
-    // dokładnie taką, jaką wysyła background.js (recoverOrphanedJob).
-    for (const fn of ctxN.mock.messageListeners) {
-      fn({
-        type: 'ionscrape/extraction-done',
-        jobId: 'j-nav',
-        rowCount: 5,
-        status: 'stopped',
-        interruptedByNavigation: true,
-      });
-    }
+    send({ id: 'inne-zadanie', status: 'done', rowCount: 99, pagesDone: 9 });
+    await new Promise((r) => setTimeout(r, 20));
+    assertTrue(!PN.els.runStatus.textContent.includes('99'), 'aktualizacje innych zadań są ignorowane');
+
+    send({ id: 't-1', status: 'paused', phase: 'list', rowCount: 12, pagesDone: 3, message: 'Wstrzymano.' });
+    await new Promise((r) => setTimeout(r, 20));
+    assertEqual(PN.els.btnPause.textContent, '▶️ Wznów', 'po pauzie przycisk zmienia się na „Wznów”');
+
+    ctxN.mock.storage.local['ionscrape_task_rows_t-1'] = [{ a: '1' }];
+    send({
+      id: 't-1',
+      status: 'blocked',
+      phase: 'finished',
+      rowCount: 1,
+      pagesDone: 1,
+      message: 'Brak zgody na domenę przyklad.test (uprawnienie wygasło lub zostało cofnięte).',
+    });
     await new Promise((r) => setTimeout(r, 30));
-
-    assertTrue(
-      PN.els.runStatus.textContent.includes('przeładowanie strony'),
-      'status wyjaśnia, że paginacja spowodowała przeładowanie strony, a nie że użytkownik zatrzymał ręcznie'
-    );
-    assertTrue(PN.els.runStatus.textContent.includes('5'), 'status nadal pokazuje liczbę zebranych rekordów mimo przerwania');
-
+    assertTrue(PN.els.runStatus.textContent.includes('Brak zgody na domenę'), 'zatrzymanie z powodu zgody: jasny komunikat w panelu');
+    assertEqual(PN.els.btnRun.style.display, '', 'po zakończeniu wraca przycisk „Rozpocznij”');
+    assertEqual(PN.els.exportRow.style.display, '', 'zebrane dane można wyeksportować mimo zatrzymania');
     ctxN.cleanup();
   }
 
@@ -827,139 +888,738 @@ module.exports = async function run() {
     ctxT.cleanup();
   }
 
-  // ---------- Dociąganie podstron obejmuje WSZYSTKIE strony paginacji ----------
+  // ---------- Uruchomienie = zadanie w service workerze ----------
   //
-  // Pytanie użytkownika: "czy przy pobieraniu z paginacji da się też pobrać
-  // rzeczy z podstron?" Ten test dowodzi END-TO-END (przez prawdziwy
-  // onRun -> EXTRACTION_DONE -> finishRun -> runDetailEnrichment), że TAK:
-  // enrichment działa na PEŁNYM zbiorze wierszy zebranym przez paginator
-  // (tu: 3 wiersze "z 2 stron"), nie tylko na pierwszej stronie/wierszu.
+  // Od v0.1.33 dociąganie podstron (i cała paginacja) wykonuje service
+  // worker — end-to-end testują to tests/taskRunner.test.js. Tu sprawdzamy
+  // kontrakt panelu: co wysyła i kiedy pokazuje eksport.
 
-  suite('popup — dociąganie podstron obejmuje wszystkie strony z paginacji');
+  suite('popup — „Rozpocznij” wysyła zadanie do service workera');
 
   {
-    let detailFetchCount = 0;
-    const detailDescriptions = { 'https://przyklad.test/a1': 'Opis A', 'https://przyklad.test/a2': 'Opis B', 'https://przyklad.test/a3': 'Opis C' };
-    let lastCreatedUrl = null;
-
+    let started = null;
     const ctxP = await bootPopup({
-      onTabMessage: (msg, tabId) => {
-        if (msg.type === 'ionscrape/preview-request' && msg.recipe && msg.recipe.list && msg.recipe.list.itemSelector === ':root') {
-          // To jest fetchDetailFields — jedno wywołanie na wiersz. Odpowiedź
-          // dobieramy po URL-u karty, którą sami przed chwilą utworzyliśmy
-          // (createdTabs), żeby udowodnić że KAŻDY wiersz dostaje WŁASNE dane
-          // z WŁAŚCIWEJ podstrony, a nie te same dane powielone.
-          detailFetchCount++;
-          const url = ctxP.mock.createdTabs[tabId] && ctxP.mock.createdTabs[tabId].url;
-          return { rows: [{ opis: detailDescriptions[url] || '???' }] };
+      onRuntimeMessage: (msg) => {
+        if (msg.type === 'ionscrape/task-start') {
+          started = msg.spec;
+          return { task: { id: 'task-xyz', status: 'running', phase: 'list', rowCount: 0, pagesDone: 0, message: 'Uruchomiono.' } };
         }
-        return { ok: true };
+        return undefined;
       },
     });
     const PP = ctxP.P;
-
     PP.applyContainerResult({ itemSelector: 'li.p', itemSelectorXPath: '//li', matchCount: 3, snippetHtml: '' });
     PP.applyFieldResult({ selector: 'a', selectorXPath: './/a', snippetHtml: '', suggestedAttribute: 'href' });
     PP.state.recipe.fields[0].name = 'link';
     PP.state.recipe.detail = {
+      ...PP.state.recipe.detail,
       enabled: true,
       linkFieldName: 'link',
+      concurrency: 2,
       fields: [{ name: 'opis', selector: 'article', selectorType: 'css', attribute: 'text', transform: PP.defaultTransform() }],
     };
-
     await PP.onRun();
-    const jobId = PP.state.job.jobId;
-
-    // Zasiej WYNIK PAGINACJI: 3 wiersze zebrane z 2 "stron" — dokładnie to,
-    // co realnie zapisałby content script po zakończeniu Paginator.run().
-    ctxP.mock.storage.local['ionscrape_job_' + jobId] = {
-      status: 'done',
-      pagesDone: 2,
-      rows: [
-        { link: 'https://przyklad.test/a1' },
-        { link: 'https://przyklad.test/a2' },
-        { link: 'https://przyklad.test/a3' },
-      ],
-    };
-
-    for (const fn of ctxP.mock.messageListeners) {
-      fn({ type: 'ionscrape/extraction-done', jobId, rowCount: 3, status: 'done' });
-    }
-    await new Promise((r) => setTimeout(r, 300));
-
-    assertEqual(detailFetchCount, 3, 'dociągnięto podstronę dla KAŻDEGO z 3 wierszy (obu stron paginacji), nie tylko pierwszego');
-    assertEqual(PP.state.job.rows[0].opis, 'Opis A', 'wiersz z 1. strony dostał WŁASNY opis z podstrony');
-    assertEqual(PP.state.job.rows[1].opis, 'Opis B', 'wiersz z 2. strony dostał WŁASNY opis z podstrony');
-    assertEqual(PP.state.job.rows[2].opis, 'Opis C', 'trzeci wiersz też poprawnie dociągnięty');
-    assertTrue(PP.els.runStatus.textContent.includes('z danymi z podstron'), 'status końcowy potwierdza dociągnięcie danych z podstron');
-
+    assertTrue(!!started, 'panel wysłał TASK_START do service workera');
+    assertEqual(started.tabId, 1, 'zadanie celuje w kartę docelową panelu');
+    assertEqual(started.startUrl, 'https://przyklad.test/lista', 'adres startowy = adres karty');
+    assertEqual(started.recipe.detail.fields[0].name, 'opis', 'konfiguracja podstron jedzie razem z zadaniem');
+    assertEqual(started.recipe.detail.concurrency, 2, 'ustawienia współbieżności podstron trafiają do workera');
+    assertTrue(!ctxP.mock.sentToTab.some((m) => m.msg.type === 'ionscrape/run-extraction'), 'panel NIE uruchamia już pętli w content scripcie');
+    assertEqual(PP.state.job.jobId, 'task-xyz', 'panel śledzi id zadania w tle');
+    assertEqual(PP.els.btnStop.style.display, '', 'widoczny „Anuluj”');
     ctxP.cleanup();
   }
 
-  // ---------- Regresja: eksport widoczny za wcześnie w trakcie dociągania ----------
-  //
-  // Zgłoszenie: "eksport XLSX nie zawierał wszystkich rekordów, tylko z
-  // pierwszej podstrony". Przyczyna: przyciski eksportu pojawiały się
-  // natychmiast po podstawowej ekstrakcji, PRZED zakończeniem dociągania
-  // podstron — kliknięcie eksportu w tym oknie łapało wiersze W POŁOWIE
-  // wzbogacania (późniejsze jeszcze nieprzetworzone).
-
-  suite('popup — eksport ukryty podczas dociągania podstron, widoczny dopiero po');
+  suite('popup — eksport ukryty w trakcie zadania (także podczas podstron), widoczny po');
 
   {
-    // Sterowalne opóźnienie każdego "dociągnięcia podstrony", żeby móc
-    // sprawdzić stan przycisków W TRAKCIE trwania enrichmentu, nie tylko na
-    // starcie i na końcu.
-    let releaseFetch = null;
-    const fetchGate = new Promise((resolve) => { releaseFetch = resolve; });
-
     const ctxE = await bootPopup({
-      onTabMessage: async (msg) => {
-        if (msg.type === 'ionscrape/preview-request' && msg.recipe && msg.recipe.list && msg.recipe.list.itemSelector === ':root') {
-          await fetchGate; // trzymaj "w locie", dopóki test nie zwolni
-          return { rows: [{ opis: 'X' }] };
-        }
-        return { ok: true };
-      },
+      onRuntimeMessage: (msg) =>
+        msg.type === 'ionscrape/task-start'
+          ? { task: { id: 'task-e', status: 'running', phase: 'list', rowCount: 0, pagesDone: 0 } }
+          : undefined,
     });
     const PE = ctxE.P;
-
     PE.applyContainerResult({ itemSelector: 'li.p', itemSelectorXPath: '//li', matchCount: 1, snippetHtml: '' });
     PE.applyFieldResult({ selector: 'a', selectorXPath: './/a', snippetHtml: '', suggestedAttribute: 'href' });
-    PE.state.recipe.fields[0].name = 'link';
-    PE.state.recipe.detail = {
-      enabled: true,
-      linkFieldName: 'link',
-      fields: [{ name: 'opis', selector: 'article', selectorType: 'css', attribute: 'text', transform: PE.defaultTransform() }],
-    };
-
     await PE.onRun();
-    const jobId = PE.state.job.jobId;
-    ctxE.mock.storage.local['ionscrape_job_' + jobId] = {
-      status: 'done',
-      pagesDone: 1,
-      rows: [{ link: 'https://przyklad.test/a1' }],
+    const send = (task) => {
+      for (const fn of ctxE.mock.messageListeners) fn({ type: 'ionscrape/task-update', task });
     };
-    for (const fn of ctxE.mock.messageListeners) {
-      fn({ type: 'ionscrape/extraction-done', jobId, rowCount: 1, status: 'done' });
-    }
+    send({ id: 'task-e', status: 'running', phase: 'detail', rowCount: 2, pagesDone: 1, detailDone: 1, detailTotal: 2 });
+    await new Promise((r) => setTimeout(r, 30));
+    assertEqual(PE.els.exportRow.style.display, 'none', 'w trakcie dociągania podstron eksport jest UKRYTY (regresja z v0.1.32)');
+    assertTrue(PE.els.runStatus.textContent.includes('podstrony: 1/2'), 'status pokazuje postęp podstron');
 
-    // Odczekaj chwilę — enrichment WYSTARTOWAŁ, ale utknął na fetchGate.
-    await new Promise((r) => setTimeout(r, 100));
-    assertEqual(
-      PE.els.exportRow.style.display,
-      'none',
-      'przyciski eksportu SĄ UKRYTE w trakcie dociągania podstron (regresja: pojawiały się za wcześnie)'
-    );
-    assertEqual(PE.els.saveRecipeRow.style.display, 'none', 'przycisk zapisu przepisu też ukryty w trakcie dociągania');
-
-    // Zwolnij "w locie" wywołanie, pozwól enrichmentowi dokończyć.
-    releaseFetch();
-    await new Promise((r) => setTimeout(r, 150));
-
-    assertEqual(PE.els.exportRow.style.display, '', 'przyciski eksportu pojawiają się DOPIERO po zakończeniu dociągania podstron');
-    assertEqual(PE.state.job.rows[0].opis, 'X', 'do tego momentu wiersz jest już w pełni wzbogacony');
-
+    ctxE.mock.storage.local['ionscrape_task_rows_task-e'] = [
+      { link: 'https://przyklad.test/a1', opis: 'A' },
+      { link: 'https://przyklad.test/a2', opis: 'B' },
+    ];
+    send({ id: 'task-e', status: 'done', phase: 'finished', rowCount: 2, pagesDone: 1, detailDone: 2, detailTotal: 2, message: 'Zakończono.' });
+    await new Promise((r) => setTimeout(r, 40));
+    assertEqual(PE.els.exportRow.style.display, '', 'eksport pojawia się dopiero po statusie końcowym');
+    assertEqual(PE.state.job.rows.length, 2, 'wiersze wczytane z chrome.storage (zapisane przez service worker)');
+    assertEqual(PE.state.job.rows[1].opis, 'B', 'wiersze są w pełni wzbogacone');
     ctxE.cleanup();
   }
+
+  {
+    // Ponowne otwarcie panelu w trakcie/po zadaniu: stan odczytany ze storage.
+    const ctxR = await bootPopup({
+      initialLocalStorage: {
+        'ionscrape_task_t-old': { id: 't-old', status: 'done', phase: 'finished', rowCount: 1, pagesDone: 4, message: 'Zakończono.', cursor: {} },
+        'ionscrape_task_rows_t-old': [{ x: '1' }],
+      },
+    });
+    ctxR.mock.storage.session['ionscrape_active_job_1'] = 't-old';
+    await ctxR.P.checkExistingJob();
+    assertTrue(ctxR.P.els.runStatus.textContent.includes('stron: 4'), 'po ponownym otwarciu panel pokazuje wynik zadania z tła');
+    assertEqual(ctxR.P.els.exportRow.style.display, '', 'i od razu pozwala go wyeksportować');
+    ctxR.cleanup();
+  }
+
+  // ---------- Paginacja: nowe tryby w UI ----------
+
+  suite('popup — paginacja: tryby „href” i „wzorzec URL” w UI');
+
+  {
+    const ctxU = await bootPopup({ url: 'chrome-extension://test/popup/popup.html' });
+    const PU = ctxU.P;
+    const doc = ctxU.window.document;
+    PU.applyContainerResult({ itemSelector: 'li.p', itemSelectorXPath: '//li', matchCount: 3, snippetHtml: '' });
+    PU.applyFieldResult({ selector: 'span', selectorXPath: './/span', snippetHtml: '' });
+    PU.els.paginationEnabled.checked = true;
+    PU.els.paginationEnabled.dispatchEvent(new ctxU.window.Event('change'));
+
+    const radio = (v) => doc.querySelector(`input[name="pagination-mode"][value="${v}"]`);
+    radio('url-pattern').checked = true;
+    radio('url-pattern').dispatchEvent(new ctxU.window.Event('change'));
+    assertEqual(PU.state.recipe.pagination.mode, 'url-pattern', 'wybór trybu „wzorzec URL” zapisuje się w przepisie');
+    assertEqual(PU.els.paginationPatternRow.style.display, '', 'pola wzorca są widoczne');
+    assertEqual(PU.els.paginationNextRow.style.display, 'none', 'przycisk „wskaż Następna” ukryty w trybie wzorca');
+    assertEqual(PU.state.recipe.pagination.urlPattern.pattern, 'https://przyklad.test/lista?page={n}', 'wzorzec zaproponowany z bieżącego adresu');
+
+    PU.els.paginationPatternInput.value = 'https://przyklad.test/lista?p={n}';
+    PU.els.paginationPatternInput.dispatchEvent(new ctxU.window.Event('input'));
+    PU.els.paginationPatternFrom.value = '2';
+    PU.els.paginationPatternFrom.dispatchEvent(new ctxU.window.Event('input'));
+    PU.els.paginationPatternStep.value = '3';
+    PU.els.paginationPatternStep.dispatchEvent(new ctxU.window.Event('input'));
+    assertTrue(
+      PU.els.paginationPatternPreview.textContent.includes('?p=2 → https://przyklad.test/lista?p=5'),
+      `podgląd kolejnych adresów („${PU.els.paginationPatternPreview.textContent}”)`
+    );
+    const run = PU.buildRecipeForRun();
+    assertEqual(run.pagination.urlPattern.from, 2, 'wzorzec (od) trafia do przepisu uruchomieniowego');
+    assertEqual(run.pagination.selector, null, 'tryb wzorca nie wymaga selektora przycisku');
+
+    PU.els.paginationPatternInput.value = 'https://przyklad.test/lista';
+    PU.els.paginationPatternInput.dispatchEvent(new ctxU.window.Event('input'));
+    assertTrue(PU.els.paginationPatternPreview.textContent.includes('{n}'), 'wzorzec bez {n} pokazuje czytelny błąd');
+
+    radio('next-href').checked = true;
+    radio('next-href').dispatchEvent(new ctxU.window.Event('change'));
+    PU.applyPaginationResult({ selector: 'a.next', selectorXPath: '//a', preview: 'Dalej', snippetHtml: '' });
+    assertEqual(PU.els.paginationNextRow.style.display, '', 'tryb „href”: można wskazać przycisk');
+    assertEqual(PU.buildRecipeForRun().pagination.selector, 'a.next', 'tryb „href” przekazuje selektor przycisku');
+    ctxU.cleanup();
+  }
+
+  // ---------- Ramki (iframe) ----------
+
+  suite('popup — wybór ramki (iframe)');
+
+  {
+    const ctxF = await bootPopup({
+      onExecuteScript: (opts) =>
+        opts.func
+          ? [
+              { frameId: 0, result: { url: 'https://przyklad.test/lista', isTop: true, name: '' } },
+              { frameId: 7, result: { url: 'https://przyklad.test/widget/lista.html?x=1', isTop: false, name: 'katalog' } },
+            ]
+          : undefined,
+    });
+    const PF = ctxF.P;
+    assertEqual(PF.els.frameRow.style.display, '', 'gdy strona ma ramki, panel pokazuje wybór ramki');
+    assertEqual(PF.els.frameSelect.options.length, 2, 'lista ramek: główna + iframe');
+    PF.els.frameSelect.value = '7';
+    PF.els.frameSelect.dispatchEvent(new ctxF.window.Event('change'));
+    await new Promise((r) => setTimeout(r, 30));
+    assertEqual(PF.state.frameId, 7, 'wybrana ramka staje się celem');
+    assertEqual(PF.state.recipe.frame.key, 'https://przyklad.test/widget/lista.html', 'przepis zapamiętuje OPIS ramki (origin+ścieżka), nie frameId');
+    ctxF.mock.sentToTab.length = 0;
+    await PF.sendToTab({ type: 'ionscrape/ping' });
+    assertEqual(ctxF.mock.sentToTab[0].frameId, 7, 'wiadomości trafiają do wybranej ramki (frameId)');
+    assertEqual(PF.buildRecipeForRun().frame.name, 'katalog', 'opis ramki jedzie z przepisem do service workera');
+    ctxF.cleanup();
+  }
+
+  // ---------- Harmonogram + diff przy zapisie przepisu ----------
+
+  suite('popup — zapis przepisu z harmonogramem i trybem diff');
+
+  {
+    const ctxS = await bootPopup();
+    const PS = ctxS.P;
+    PS.applyContainerResult({ itemSelector: 'li.p', itemSelectorXPath: '//li', matchCount: 3, snippetHtml: '' });
+    PS.applyFieldResult({ selector: 'span', selectorXPath: './/span', snippetHtml: '' });
+    const form = PS.scheduleFormRoot;
+    assertTrue(!!form, 'formularz harmonogramu jest zamontowany w panelu');
+    form.querySelector('.sf-enabled').checked = true;
+    form.querySelector('.sf-every').value = '6';
+    form.querySelector('.sf-unit').value = 'hours';
+    form.querySelector('.sf-window-start').value = '08:00';
+    form.querySelector('.sf-window-end').value = '20:00';
+    form.querySelector('.sf-diff-enabled').checked = true;
+    form.querySelector('.sf-diff-keys').value = 'pole1';
+    PS.els.recipeNameInput.value = 'Codzienny listing';
+    await PS.onSaveRecipe();
+    const saved = ctxS.mock.storage.local.ionscrape_recipes['przyklad.test'][0];
+    assertEqual(saved.schedule.enabled, true, 'harmonogram zapisany w przepisie');
+    assertEqual(saved.schedule.every, 6, 'odstęp zapisany');
+    assertEqual(saved.schedule.windowStart, '08:00', 'okno godzinowe zapisane');
+    assertEqual(saved.diff.keyFields[0], 'pole1', 'klucz diff zapisany');
+    assertEqual(saved.startUrl, 'https://przyklad.test/lista', 'przepis pamięta adres startowy (potrzebny harmonogramowi)');
+    assertEqual(saved.schemaVersion, 10, 'przepis ma wersję schematu (v10: warstwa nad stroną)');
+    assertTrue(ctxS.mock.sentToRuntime.some((m) => m.type === 'ionscrape/schedules-changed'), 'panel prosi service worker o przeliczenie alarmów');
+    ctxS.cleanup();
+  }
+
+  suite('popup — eksport MD i napisy z jednego miejsca');
+
+  {
+    const ctxM = await bootPopup();
+    const PM = ctxM.P;
+    const W = ctxM.window;
+    const unfilled = [...W.document.querySelectorAll('[data-str]')].filter((el) => !el.textContent.trim());
+    assertEqual(unfilled.length, 0, 'wszystkie elementy z data-str mają napis z shared/strings.js');
+    assertEqual(PM.els.btnExportMd.textContent, 'MD', 'przycisk „MD” obok pozostałych przycisków eksportu');
+    assertEqual(PM.els.btnExportMd.parentElement, PM.els.btnExportCsv.parentElement, 'przycisk MD jest w tym samym wierszu eksportu');
+
+    const captured = [];
+    W.IonScrape.Export.exportMarkdown = (rows, cols, name) => captured.push({ rows, cols, name });
+    PM.state.job = { jobId: 'x', rows: [{ a: '1' }, { a: '2', b: 'z' }] };
+    PM.els.btnExportMd.dispatchEvent(new W.Event('click'));
+    assertTrue(captured.length === 1 && captured[0].cols.join() === 'a,b', 'kliknięcie MD eksportuje wiersze z sumą kolumn');
+    ctxM.cleanup();
+  }
+
+  suite('popup — zapis strony/elementu jako Markdown');
+
+  {
+    const LONG = 'Właściwa treść artykułu do zapisania. '.repeat(15);
+    const PAGE_SNAPSHOT = {
+      mode: 'page',
+      title: 'Zażółć artykuł',
+      url: 'https://przyklad.test/lista',
+      removed: 3,
+      html: `<html><head><title>Zażółć artykuł</title></head><body><article><h1>Zażółć artykuł</h1><p>${LONG}</p><p><a href="https://przyklad.test/x">link</a></p><p>${LONG}</p></article></body></html>`,
+    };
+    const ELEMENT_SNAPSHOT = { mode: 'element', title: 'Strona', url: 'https://przyklad.test/lista', removed: 0, html: '<div><h2>Karta</h2><p>Opis</p></div>' };
+    const overrides = {
+      onTabMessage: (msg) => {
+        if (msg.type === 'ionscrape/get-page-html') return PAGE_SNAPSHOT;
+        if (msg.type === 'ionscrape/pick-element-html') return ELEMENT_SNAPSHOT;
+        return { ok: true };
+      },
+    };
+    const ctxK = await bootPopup(overrides);
+    const PK = ctxK.P;
+    const W = ctxK.window;
+    assertEqual(PK.els.markdownCard.style.display, '', 'karta „Markdown” widoczna na zatwierdzonej domenie');
+    assertTrue(PK.els.mdClean.checked, 'przełącznik „Usuń popupy i elementy poboczne” domyślnie włączony');
+
+    await PK.onMarkdownPage();
+    const sent = ctxK.mock.sentToTab.filter((m) => m.msg.type === 'ionscrape/get-page-html');
+    assertTrue(sent.length === 1 && sent[0].msg.clean === true, 'tryb strony prosi content script o migawkę (z czyszczeniem)');
+    assertEqual(PK.els.mdResult.style.display, '', 'wynik konwersji jest pokazany');
+    assertTrue(PK.els.mdPreview.textContent.startsWith('# Zażółć artykuł'), 'podgląd Markdown (Readability + Turndown w panelu)');
+    assertTrue(PK.state.markdown.text.includes('[link](https://przyklad.test/x)'), 'linki w wyniku są absolutne');
+    assertTrue(PK.els.mdStatus.textContent.includes('3'), 'status pokazuje liczbę usuniętych elementów pobocznych');
+
+    const downloads = [];
+    W.IonScrape.Export.downloadBlob = (blob, name) => downloads.push(name);
+    PK.els.btnMdDownload.dispatchEvent(new W.Event('click'));
+    assertEqual(downloads[0], 'zazolc-artykul.md', 'pobranie pliku .md z nazwą z tytułu strony');
+
+    let copied = null;
+    const navDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { clipboard: { writeText: async (txt) => { copied = txt; } } },
+    });
+    try {
+      await PK.onMarkdownCopy();
+    } finally {
+      if (navDesc) Object.defineProperty(globalThis, 'navigator', navDesc);
+      else delete globalThis.navigator;
+    }
+    assertEqual(copied, PK.state.markdown.text, '„Kopiuj do schowka” kopiuje cały Markdown');
+
+    PK.els.mdClean.checked = false;
+    await PK.onMarkdownPickElement();
+    const pick = ctxK.mock.sentToTab.filter((m) => m.msg.type === 'ionscrape/pick-element-html');
+    assertTrue(pick.length === 1 && pick[0].msg.clean === false, 'tryb elementu używa wyboru elementu; przełącznik wyłączony → clean:false');
+    assertTrue(PK.state.markdown.text.includes('## Karta'), 'tryb elementu: samo Turndown na wskazanym elemencie');
+    assertTrue(!PK.els.btnMdPick.disabled, 'po wskazaniu przycisk wraca do stanu normalnego');
+
+    // Zgoda cofnięta w międzyczasie (np. w Ustawieniach) → nic nie jest wysyłane do strony.
+    overrides.approved = false;
+    const countBefore = ctxK.mock.sentToTab.length;
+    await PK.onMarkdownPage();
+    assertEqual(ctxK.mock.sentToTab.length, countBefore, 'bez aktualnej zgody na domenę migawka nie jest pobierana');
+    assertTrue(PK.els.mdStatus.textContent.includes('Brak zgody'), 'komunikat o braku zgody');
+
+    await PK.resetWorkspace({ clearStoredDraft: true });
+    assertEqual(PK.state.markdown, null, '„Zacznij od nowa” czyści wynik Markdown');
+    ctxK.cleanup();
+  }
+
+  {
+    // Domena niezatwierdzona: karta widoczna (r.jina.ai), ale konwersja wyłączona.
+    const ctxN = await bootPopup({ approved: false });
+    const PN = ctxN.P;
+    assertEqual(PN.els.markdownCard.style.display, '', 'karta widoczna także bez zgody (przycisk r.jina.ai)');
+    assertTrue(PN.els.btnMdPage.disabled && PN.els.btnMdPick.disabled, 'bez zgody na domenę przyciski Markdown są wyłączone');
+    ctxN.cleanup();
+  }
+
+  suite('popup — „Otwórz w r.jina.ai” tylko na żądanie');
+
+  {
+    const ctxJ = await bootPopup();
+    const PJ = ctxJ.P;
+    const W = ctxJ.window;
+    const jinaTabs = () => Object.values(ctxJ.mock.createdTabs).filter((tb) => String(tb.url).startsWith('https://r.jina.ai/'));
+    assertEqual(jinaTabs().length, 0, 'start panelu NIE otwiera r.jina.ai (nic nie jest wysyłane automatycznie)');
+    assertTrue(PJ.els.btnOpenJina.title.includes('zewnętrznej usługi Jina'), 'przycisk ma podpowiedź o zewnętrznej usłudze');
+    assertTrue(W.document.getElementById('jina-hint').textContent.includes('nie działa dla stron za logowaniem'), 'podpowiedź widoczna przy przycisku');
+    PJ.els.btnOpenJina.dispatchEvent(new W.Event('click'));
+    await new Promise((r) => setTimeout(r, 20));
+    const opened = jinaTabs();
+    assertEqual(opened.length, 1, 'kliknięcie otwiera dokładnie jedną kartę');
+    assertEqual(opened[0] && opened[0].url, 'https://r.jina.ai/https://przyklad.test/lista', 'adres: https://r.jina.ai/<pełny URL strony>');
+    assertTrue(!ctxJ.mock.sentToRuntime.some((m) => /jina/i.test(JSON.stringify(m))), 'service worker nie bierze udziału (zwykła karta)');
+    ctxJ.cleanup();
+  }
+
+  {
+    const ctxU = await bootPopup();
+    ctxU.P.state.tab = { id: 999, url: 'chrome://extensions' };
+    ctxU.mock.api.tabs.get = async (id) => ({ id, url: 'chrome://extensions' });
+    await ctxU.P.onOpenInJina();
+    assertEqual(Object.values(ctxU.mock.createdTabs).filter((tb) => /jina/.test(tb.url)).length, 0, 'strony bez adresu http(s) nie są wysyłane do Jiny');
+    ctxU.cleanup();
+  }
+
+  // ---------------- Zrzuty ekranu i druk ----------------
+  //
+  // captureVisibleTab, <canvas> i prawdziwy druk nie istnieją w jsdom —
+  // P.captureEnv i odpowiedzi content scriptu są atrapami. Sprawdzamy
+  // przepływ panelu: zgody, komunikaty, kolejność kroków, pobieranie.
+
+  const SHOT_GEO = {
+    title: 'Zażółć stronę',
+    canScroll: true,
+    preload: true,
+    fullClip: true,
+    topInnerWidth: 1000,
+    clip: { x: 0, y: 0, w: 1000, h: 2500 },
+    view: { x: 0, y: 0, w: 1000, h: 1000 },
+    viewOffset: { x: 0, y: 0 },
+  };
+
+  function captureOverrides(extra = {}) {
+    return {
+      onTabMessage: (msg, tabId, frameId) => {
+        if (extra.onTabMessage) {
+          const r = extra.onTabMessage(msg, tabId, frameId);
+          if (r !== undefined) return r === null ? undefined : r;
+        }
+        if (msg.type === 'ionscrape/ping') return frameId === 0 ? { ok: true } : undefined;
+        if (msg.type === 'ionscrape/shot-prepare') return SHOT_GEO;
+        if (msg.type === 'ionscrape/shot-preload') return { reason: 'stable', contentW: 1000, contentH: 2500 };
+        if (msg.type === 'ionscrape/shot-scroll') return { x: 0, y: Math.min(msg.y, 1500) };
+        if (msg.type === 'ionscrape/shot-finish') return { ok: true, restored: true };
+        if (msg.type === 'ionscrape/print-run') return { ok: true };
+        if (msg.type === 'ionscrape/shot-pick') return { ok: true, tag: 'div' };
+        return { ok: true };
+      },
+      ...(extra.base || {}),
+    };
+  }
+
+  function fakeEnv(P, opts = {}) {
+    const log = { captures: 0, saved: [], canvases: 0 };
+    P.captureEnv = {
+      limits: { minIntervalMs: 0, retryBaseMs: 0, settleMs: 0 },
+      captureVisible: async () => {
+        log.captures++;
+        if (opts.captureError) throw new Error(opts.captureError);
+        return 'data:image/png;base64,AAAA';
+      },
+      decode: async () => ({ width: 2000, height: 2000 }),
+      createCanvas: () => {
+        log.canvases++;
+        return { getContext: () => ({ drawImage() {} }), toBlob: async () => ({ fake: true }) };
+      },
+      save: (blob, name) => log.saved.push(name),
+    };
+    return log;
+  }
+
+  const sentTypes = (ctx, type, frameId) =>
+    ctx.mock.sentToTab.filter((m) => m.msg.type === type && (frameId === undefined || m.frameId === frameId));
+
+  suite('popup — karta „Zrzuty ekranu i druk”');
+
+  {
+    const ctxC = await bootPopup(captureOverrides());
+    const PC = ctxC.P;
+    const W = ctxC.window;
+    assertEqual(PC.els.captureCard.style.display, '', 'karta widoczna na zatwierdzonej domenie');
+    const unfilled = [...PC.els.captureCard.querySelectorAll('[data-str]')].filter((el) => !el.textContent.trim());
+    assertEqual(unfilled.length, 0, 'wszystkie napisy karty pochodzą z shared/strings.js');
+    assertTrue(/systemowe okno drukowania Chrome/.test(PC.els.capPrintWarning.textContent), 'ostrzeżenie: druk pokazuje systemowe okno Chrome');
+    assertTrue(!PC.els.btnShotPage.disabled && !PC.els.btnPrintPage.disabled, 'przyciski aktywne przy zgodzie na domenę');
+    assertEqual(PC.els.capFrameRow.style.display, 'none', 'bez ramek na stronie wiersz „Ramka” ukryty');
+
+    const log = fakeEnv(PC);
+    PC.els.btnShotPage.dispatchEvent(new W.Event('click'));
+    await new Promise((r) => setTimeout(r, 120));
+    assertEqual(log.captures, 3, '„Zrzut całej strony”: 3 kadry dla strony 2500 px');
+    assertDeepEqual(log.saved, ['zazolc-strone.png'], 'plik PNG z nazwą z tytułu strony (pobieranie przez panel)');
+    assertEqual(sentTypes(ctxC, 'ionscrape/shot-preload').length, 1, 'najpierw doładowanie treści (infinite scroll)');
+    assertEqual(sentTypes(ctxC, 'ionscrape/shot-scroll').length, 3, 'przewijanie kadr po kadrze');
+    assertEqual(sentTypes(ctxC, 'ionscrape/shot-finish').length, 1, 'na końcu przywrócenie strony (finish)');
+    assertTrue(/Zapisano: zazolc-strone\.png/.test(PC.els.capStatus.textContent), 'status z nazwą pliku');
+    assertTrue(!PC.state.capture.busy && PC.els.btnCapCancel.style.display === 'none', 'po zakończeniu przycisk „Przerwij” znika');
+
+    // Brak grantu activeTab (np. po przeładowaniu strony).
+    fakeEnv(PC, { captureError: "Either the '<all_urls>' or 'activeTab' permission is required." });
+    const finishBefore = sentTypes(ctxC, 'ionscrape/shot-finish').length;
+    await PC.runShot({ frameId: 0, kind: 'page' });
+    assertTrue(/kliknij ikonę lub użyj menu PPM/.test(PC.els.capStatus.textContent), 'brak activeTab → jasny komunikat, co kliknąć');
+    assertEqual(sentTypes(ctxC, 'ionscrape/shot-finish').length, finishBefore + 1, 'po błędzie strona i tak jest przywracana');
+
+    // Karta nieaktywna (np. tryb pełnej karty).
+    const origGet = ctxC.mock.api.tabs.get;
+    ctxC.mock.api.tabs.get = async (id) => ({ id, url: 'https://przyklad.test/lista', active: false });
+    const prepBefore = sentTypes(ctxC, 'ionscrape/shot-prepare').length;
+    await PC.runShot({ frameId: 0, kind: 'page' });
+    assertTrue(/aktywnej, widocznej karty/.test(PC.els.capStatus.textContent), 'karta nieaktywna → komunikat zamiast zrzutu innej karty');
+    assertEqual(sentTypes(ctxC, 'ionscrape/shot-prepare').length, prepBefore, 'nic nie jest wysyłane do strony');
+    ctxC.mock.api.tabs.get = origGet;
+
+    // Druk całej strony.
+    await PC.onPrintPage();
+    const pr = sentTypes(ctxC, 'ionscrape/print-run', 0);
+    assertTrue(pr.length === 1 && pr[0].msg.target === 'page' && pr[0].msg.preload === true, '„Drukuj całą stronę”: polecenie do ramki głównej, z doładowaniem');
+    assertTrue(/przywrócono oryginalny wygląd/.test(PC.els.capStatus.textContent), 'status po zamknięciu okna druku');
+
+    // Zrzut elementu: wybór elementu na stronie, potem zrzut celu „picked”.
+    await PC.onShotPick();
+    assertEqual(sentTypes(ctxC, 'ionscrape/shot-pick', 0).length, 1, '„Zrzut elementu”: tryb wskazywania na stronie');
+    assertEqual(sentTypes(ctxC, 'ionscrape/shot-prepare').slice(-1)[0].msg.target, 'picked', 'zrzut wskazanego elementu');
+
+    // Zgoda cofnięta w międzyczasie → nic nie trafia na stronę.
+    ctxC.mock.api.permissions.contains = (p, cb) => cb(false);
+    const countBefore = ctxC.mock.sentToTab.length;
+    await PC.runShot({ frameId: 0, kind: 'page' });
+    assertEqual(ctxC.mock.sentToTab.length, countBefore, 'bez aktualnej zgody na domenę nic nie jest wysyłane do strony');
+    assertTrue(/Brak zgody/.test(PC.els.capStatus.textContent), 'komunikat o braku zgody');
+    ctxC.cleanup();
+  }
+
+  suite('popup — ramki: cross-origin bez zgody (zrzut pikselowy, druk z komunikatem)');
+
+  {
+    const ctxF = await bootPopup(
+      captureOverrides({
+        onTabMessage: (msg, tabId, frameId) => {
+          if (msg.type === 'ionscrape/frame-locate') {
+            return { found: true, box: { x: 0, y: 100, w: 400, h: 300 }, viewport: { x: 0, y: 0, w: 1000, h: 800 }, innerWidth: 1000, title: 'Strona z ramką' };
+          }
+          if (frameId === 3) return null; // brak content scriptu w obcej ramce
+          return undefined;
+        },
+      })
+    );
+    const PF = ctxF.P;
+    ctxF.mock.api.permissions.contains = (p, cb) => cb(!p.origins.some((o) => o.includes('obca.test')));
+    const log = fakeEnv(PF);
+    const action = (kind) => ({ id: `${kind}-${Math.random()}`, kind, tabId: 1, frameId: 3, frameUrl: 'https://obca.test/widget', at: Date.now() });
+
+    await PF.handleCaptureAction(action('print-element'));
+    assertEqual(sentTypes(ctxF, 'ionscrape/print-run').length, 0, 'druk obcej ramki bez zgody: NIC nie jest wstrzykiwane ani drukowane');
+    assertTrue(/obca\.test/.test(PF.els.capStatus.textContent) && /nie wstrzyknie/.test(PF.els.capStatus.textContent), 'jasny komunikat o braku zgody na domenę ramki');
+    assertEqual(PF.els.capConsent.style.display, '', 'przycisk „Zezwól na domenę ramki”');
+    assertTrue(PF.els.btnCapFrameConsent.textContent.includes('obca.test'), 'przycisk wskazuje domenę ramki');
+    assertEqual(ctxF.mock.sentToTab.filter((m) => m.frameId === 3 && m.msg.type !== 'ionscrape/ping').length, 0, 'do ramki trafił co najwyżej ping');
+
+    await PF.handleCaptureAction(action('shot-element'));
+    const loc = sentTypes(ctxF, 'ionscrape/frame-locate', 0);
+    assertTrue(loc.length === 1 && loc[0].msg.token === null && loc[0].msg.url === 'https://obca.test/widget', 'ramka bez skryptu szukana w stronie głównej po adresie (info.frameUrl)');
+    assertEqual(log.captures, 1, 'zrzut obcej ramki metodą pikselową: jeden kadr (widoczna część)');
+    assertEqual(log.saved.length, 1, 'plik zapisany');
+    assertTrue(/tylko jej widoczną część/.test(PF.els.capStatus.textContent), 'komunikat: bez zgody tylko widoczna część ramki');
+    assertEqual(sentTypes(ctxF, 'ionscrape/shot-finish', 0).length, 1, 'po zrzucie ramki strona główna przywrócona (ukryte fixed)');
+    ctxF.cleanup();
+  }
+
+  suite('popup — akcje z menu kontekstowego (idempotentnie)');
+
+  {
+    const ctxA = await bootPopup(captureOverrides());
+    const PA = ctxA.P;
+    const log = fakeEnv(PA);
+    const act = { id: 'shot-page:1:0:1', kind: 'shot-page', tabId: 1, frameId: 0, at: Date.now() };
+    for (const fn of ctxA.mock.messageListeners) fn({ type: 'ionscrape/capture-action', action: act });
+    for (const fn of ctxA.mock.messageListeners) fn({ type: 'ionscrape/capture-action', action: act });
+    await new Promise((r) => setTimeout(r, 150));
+    await PA.handleCaptureAction(act);
+    assertEqual(sentTypes(ctxA, 'ionscrape/shot-prepare').length, 1, 'ta sama akcja (wiadomość ×2 + storage) wykonana dokładnie raz');
+    assertEqual(log.saved.length, 1, 'jeden plik');
+    await PA.handleCaptureAction({ ...act, id: 'stara', at: Date.now() - 5 * 60000 });
+    assertEqual(sentTypes(ctxA, 'ionscrape/shot-prepare').length, 1, 'przeterminowana akcja (np. sprzed uśpienia) jest ignorowana');
+    await PA.handleCaptureAction({ id: 'ctx-1', kind: 'shot-element', tabId: 1, frameId: 0, at: Date.now() });
+    assertEqual(sentTypes(ctxA, 'ionscrape/shot-prepare').slice(-1)[0].msg.target, 'context', '„Zrzut tego elementu” w ramce głównej → cel kliknięty prawym');
+    ctxA.cleanup();
+  }
+
+  {
+    // Panel otwarty przez menu: akcja czeka w storage.session.
+    const ctxS = await bootPopup({
+      ...captureOverrides(),
+      approved: false,
+    });
+    const PS = ctxS.P;
+    fakeEnv(PS);
+    await PS.handleCaptureAction({ id: 'p1', kind: 'print-page', tabId: 1, frameId: 0, at: Date.now() });
+    assertTrue(/czeka na zgodę/.test(PS.els.capStatus.textContent), 'domena bez zgody: akcja z menu czeka, z komunikatem');
+    assertEqual(sentTypes(ctxS, 'ionscrape/print-run').length, 0, 'bez zgody nic nie jest drukowane');
+    assertTrue(PS.els.btnPrintPage.disabled, 'przyciski karty wyłączone bez zgody');
+    ctxS.mock.api.permissions.contains = (p, cb) => cb(true);
+    PS.state.domainApproved = true;
+    await PS.resumePendingCapture();
+    assertEqual(sentTypes(ctxS, 'ionscrape/print-run').length, 1, 'po „Zezwól” akcja z menu wykonuje się automatycznie');
+    ctxS.cleanup();
+  }
+
+  {
+    const KEY = 'ionscrape_capture_pending';
+    const ctxP = await bootPopup({
+      ...captureOverrides(),
+      initialLocalStorage: {},
+    });
+    const PP = ctxP.P;
+    fakeEnv(PP);
+    ctxP.mock.storage.session[KEY] = { id: 'z-menu', kind: 'print-page', tabId: 1, frameId: 0, at: Date.now() };
+    await PP.consumePendingCapture();
+    assertEqual(sentTypes(ctxP, 'ionscrape/print-run').length, 1, 'akcja ze storage.session wykonana po otwarciu panelu');
+    await PP.consumePendingCapture();
+    assertEqual(sentTypes(ctxP, 'ionscrape/print-run').length, 1, 'ponowny odczyt tej samej akcji niczego nie powtarza');
+    ctxP.cleanup();
+  }
+
+  // ---------- „Wiele URL-i naraz” ----------
+
+  suite('popup — „Wiele URL-i”: lista, podgląd, JEDNO okno zgody, start partii');
+  {
+    let batchSpec = null;
+    let retryMsg = null;
+    const ctxB = await bootPopup({
+      onRuntimeMessage: (msg) => {
+        if (msg.type === 'ionscrape/batch-start') {
+          batchSpec = msg.spec;
+          return { task: { id: 'batch-1', kind: 'batch', status: 'running', rowCount: 0, batch: { total: 3, done: 0, ok: 0, error: 0, blocked: 0, skipped: 0 } } };
+        }
+        if (msg.type === 'ionscrape/batch-retry') {
+          retryMsg = msg;
+          return { task: { id: 'batch-1', kind: 'batch', status: 'queued', rowCount: 2, batch: { total: 3, done: 2, ok: 2, error: 0, blocked: 0, skipped: 0 } } };
+        }
+        return undefined;
+      },
+    });
+    const PB = ctxB.P;
+    const W = ctxB.window;
+    const granted = new Set(['https://przyklad.test/*']);
+    const requests = [];
+    ctxB.mock.api.permissions.contains = (p, cb) => cb(p.origins.every((o) => granted.has(o)));
+    ctxB.mock.api.permissions.request = (p, cb) => {
+      requests.push(p.origins.slice());
+      p.origins.forEach((o) => granted.add(o));
+      cb(true);
+    };
+    assertEqual(PB.els.batchCard.style.display, 'none', 'karta „Wiele URL-i” ukryta, dopóki nie ma przepisu');
+    PB.applyContainerResult({ itemSelector: 'li.p', itemSelectorXPath: '//li', matchCount: 3, snippetHtml: '' });
+    PB.applyFieldResult({ selector: 'span', selectorXPath: './/span', snippetHtml: '' });
+    PB.els.btnBatchOpen.dispatchEvent(new W.Event('click'));
+    assertEqual(PB.els.batchCard.style.display, '', '„Uruchom na liście URL-i” odsłania kartę partii');
+    assertTrue(PB.els.batchUrls.placeholder.includes('https://'), 'podpowiedź w polu z shared/strings.js');
+
+    PB.els.batchUrls.value = [
+      'https://przyklad.test/a',
+      '# komentarz',
+      '',
+      'https://sklep.test/b',
+      'https://sklep.test/b#dup',
+      'ftp://zly.test/x',
+      'https://hurt.test/c',
+    ].join('\n');
+    await PB.checkBatchList();
+    const prev = PB.els.batchPreview.textContent;
+    assertTrue(prev.includes('Poprawnych: 3') && prev.includes('odrzuconych: 1') && prev.includes('duplikatów: 1') && prev.includes('domen: 3'), `podgląd z licznikami („${prev.slice(0, 120)}”)`);
+    assertTrue(/ftp/.test(prev) && /tylko http\/https/.test(prev), 'podgląd pokazuje powód odrzucenia');
+    assertEqual(PB.els.batchPreview.querySelectorAll('.ion-batch-domains li').length, 3, 'lista domen w podglądie');
+    assertTrue(/zgoda ✅/.test(PB.els.batchPreview.querySelector('[data-origin="https://przyklad.test/*"]').textContent), 'domena z zgodą oznaczona');
+    assertTrue(/Start poprosi/.test(PB.els.batchPreview.querySelector('[data-origin="https://sklep.test/*"]').textContent), 'domena bez zgody oznaczona');
+
+    PB.els.batchConcurrency.value = '3';
+    PB.els.batchDelay.value = '2500';
+    PB.els.batchDedupeScope.value = 'per-url';
+    const pending = PB.onBatchStart();
+    // Zgoda MUSI być wywołana synchronicznie w handlerze kliknięcia (gest).
+    assertEqual(requests.length, 1, 'JEDNO wywołanie chrome.permissions.request — synchronicznie, w geście kliknięcia');
+    assertDeepEqual((requests[0] || []).slice().sort(), ['https://hurt.test/*', 'https://sklep.test/*'], 'okno zgody obejmuje WSZYSTKIE brakujące domeny listy (i tylko je)');
+    await pending;
+    assertTrue(!!batchSpec, 'panel wysłał BATCH_START do service workera');
+    assertDeepEqual(batchSpec.urls, ['https://przyklad.test/a', 'https://sklep.test/b', 'https://hurt.test/c'], 'do partii trafiają tylko poprawne, unikalne adresy');
+    assertEqual(batchSpec.settings.concurrency, 3, 'ustawienia partii z formularza (współbieżność)');
+    assertEqual(batchSpec.settings.delayMs, 2500, 'ustawienia partii z formularza (odstęp)');
+    assertEqual(batchSpec.settings.dedupeScope, 'per-url', 'zakres deduplikacji z formularza');
+    assertEqual(batchSpec.recipe.list.itemSelector, 'li.p', 'ten sam przepis co na stronie wzorcowej');
+    assertTrue(/Zgoda udzielona dla 2/.test(PB.els.batchConsentStatus.textContent), 'komunikat o udzielonej zgodzie');
+    assertTrue(!!ctxB.mock.storage.local.ionscrape_domains['sklep.test'], 'nowe domeny trafiły do whitelisty');
+    assertEqual(PB.els.btnBatchPause.style.display, '', 'w trakcie partii widać „Wstrzymaj”');
+    assertEqual(PB.els.btnBatchStart.style.display, 'none', 'w trakcie partii „Start” ukryty');
+
+    // Koniec partii: tabela statusów, eksport, ponowienie nieudanych.
+    ctxB.mock.storage.local['ionscrape_task_batch-1'] = {
+      id: 'batch-1',
+      kind: 'batch',
+      status: 'done',
+      phase: 'finished',
+      rowCount: 2,
+      updatedAt: 5,
+      cursor: {},
+      items: [
+        { url: 'https://przyklad.test/a', status: 'ok', rows: 2, pages: 1, message: 'Zebrano bieżącą stronę.' },
+        { url: 'https://sklep.test/b', status: 'blocked', rows: 0, pages: 0, message: 'Brak zgody na domenę sklep.test' },
+        { url: 'https://hurt.test/c', status: 'error', rows: 0, pages: 0, message: 'Strona nie załadowała się' },
+      ],
+    };
+    ctxB.mock.storage.local['ionscrape_task_rows_batch-1'] = [
+      { __zrodlo: 'https://przyklad.test/a', pole1: 'X' },
+      { __zrodlo: 'https://przyklad.test/a', pole1: 'Y' },
+    ];
+    for (const fn of ctxB.mock.messageListeners) {
+      fn({ type: 'ionscrape/task-update', task: { id: 'batch-1', kind: 'batch', status: 'done', rowCount: 2, batch: { total: 3, done: 3, ok: 1, error: 1, blocked: 1, skipped: 0 } } });
+    }
+    await new Promise((r) => setTimeout(r, 40));
+    const trs = PB.els.batchTableWrap.querySelectorAll('tbody tr');
+    assertEqual(trs.length, 3, 'tabela statusów: wiersz na każdy URL');
+    assertDeepEqual([...trs].map((tr) => tr.querySelector('.ion-batch-status').textContent), ['ok', 'zablokowany', 'błąd'], 'statusy per URL po polsku');
+    assertTrue(/1 z 3|3 z 3/.test(PB.els.batchProgress.textContent) && /zablokowane: 1/.test(PB.els.batchProgress.textContent), `postęp X z N + liczniki („${PB.els.batchProgress.textContent}”)`);
+    assertEqual(PB.els.batchExportRow.style.display, '', 'eksport partii widoczny po zakończeniu');
+    assertEqual(PB.els.btnBatchRetry.style.display, '', '„Ponów nieudane” widoczne, gdy są błędy/zablokowane');
+
+    const exported = [];
+    const origCsv = W.IonScrape.Export.exportCsv;
+    W.IonScrape.Export.exportCsv = (rows, cols, name) => exported.push({ rows, cols, name });
+    PB.els.btnBatchExportCsv.dispatchEvent(new W.Event('click'));
+    assertDeepEqual(exported[0].cols, ['URL źródłowy', 'pole1'], 'eksport: kolumna „URL źródłowy” (przełącznik domyślnie włączony)');
+    PB.els.batchIncludeSource.checked = false;
+    PB.els.btnBatchExportCsv.dispatchEvent(new W.Event('click'));
+    assertDeepEqual(exported[1].cols, ['pole1'], 'eksport: przełącznik wyłączony → bez kolumny źródła');
+    W.IonScrape.Export.exportCsv = origCsv;
+    const md = PB.exportBatchRows('md');
+    assertTrue(md && md.rows.length === 2, 'eksport MD/XLSX/JSON tą samą ścieżką');
+
+    granted.delete('https://sklep.test/*');
+    requests.length = 0;
+    const retrying = PB.onBatchRetry();
+    assertEqual(requests.length, 1, 'ponowienie: jedno okno zgody dla domen zablokowanych adresów');
+    assertDeepEqual(requests[0], ['https://sklep.test/*'], 'okno zgody tylko dla zablokowanych domen');
+    await retrying;
+    assertEqual(retryMsg && retryMsg.taskId, 'batch-1', 'BATCH_RETRY wysłane do service workera');
+    ctxB.cleanup();
+  }
+
+  suite('popup — „Wiele URL-i”: walidacja przed startem, plik, zapis listy w przepisie');
+  {
+    const sent = [];
+    const ctxV = await bootPopup({ onRuntimeMessage: (msg) => { sent.push(msg.type); return undefined; } });
+    const PV = ctxV.P;
+    const requests = [];
+    ctxV.mock.api.permissions.request = (p, cb) => { requests.push(p.origins); cb(true); };
+    await PV.onBatchStart();
+    assertTrue(/Najpierw skonfiguruj przepis/.test(PV.els.batchConsentStatus.textContent), 'bez przepisu partia się nie uruchamia');
+    PV.applyContainerResult({ itemSelector: 'li.p', itemSelectorXPath: '//li', matchCount: 3, snippetHtml: '' });
+    PV.applyFieldResult({ selector: 'span', selectorXPath: './/span', snippetHtml: '' });
+    PV.els.batchUrls.value = 'ftp://x\nbez-schematu';
+    await PV.onBatchStart();
+    assertTrue(/żadnego poprawnego/.test(PV.els.batchConsentStatus.textContent), 'lista bez poprawnych adresów → komunikat');
+    PV.state.recipe.pagination.enabled = true;
+    PV.state.recipe.pagination.mode = 'url-pattern';
+    PV.state.recipe.pagination.urlPattern.pattern = 'https://przyklad.test/?p={n}';
+    PV.els.batchUrls.value = 'https://przyklad.test/a';
+    await PV.onBatchStart();
+    assertTrue(/wzorzec adresu/.test(PV.els.batchConsentStatus.textContent), 'paginacja „wzorzec URL” zablokowana dla partii');
+    assertEqual(requests.length, 0, 'przy błędach walidacji nie ma okna zgody');
+    assertTrue(!sent.includes('ionscrape/batch-start'), 'przy błędach walidacji nic nie jest wysyłane');
+    PV.state.recipe.pagination.enabled = false;
+
+    // Wczytanie pliku CSV (pierwsza kolumna, nagłówek pomijany).
+    Object.defineProperty(PV.els.batchFile, 'files', {
+      configurable: true,
+      value: [{ name: 'adresy.csv', size: 80, text: async () => 'url;nazwa\nhttps://przyklad.test/1;A\nhttps://przyklad.test/2;B\n' }],
+    });
+    await PV.onBatchFileChosen();
+    assertEqual(PV.state.batchFormat, 'csv', 'plik .csv → format CSV');
+    assertTrue(PV.els.batchPreview.textContent.includes('Poprawnych: 2') && PV.els.batchPreview.textContent.includes('nagłówek'), 'z CSV: 2 adresy, nagłówek pominięty');
+    Object.defineProperty(PV.els.batchFile, 'files', { configurable: true, value: [{ name: 'duzy.txt', size: 3 * 1024 * 1024, text: async () => '' }] });
+    await PV.onBatchFileChosen();
+    assertTrue(/za duży/.test(PV.els.batchPreview.textContent), 'za duży plik odrzucony');
+
+    // Zapis listy w przepisie (harmonogram uruchomi całą listę).
+    PV.els.batchSaveInRecipe.checked = true;
+    PV.els.batchSaveInRecipe.dispatchEvent(new ctxV.window.Event('change'));
+    PV.els.recipeNameInput.value = 'Lista sklepów';
+    await PV.onSaveRecipe();
+    const saved = ctxV.mock.storage.local.ionscrape_recipes['przyklad.test'].find((r) => r.name === 'Lista sklepów');
+    assertEqual(saved.schemaVersion, 10, 'zapisany przepis ma aktualny schemat (v10)');
+    assertEqual(saved.urlList.enabled, true, 'lista URL-i włączona w przepisie');
+    assertDeepEqual(saved.urlList.urls, ['https://przyklad.test/1', 'https://przyklad.test/2'], 'lista URL-i zapisana w przepisie');
+
+    // Wczytanie przepisu z listą wypełnia kartę.
+    await PV.resetWorkspace();
+    PV.state.recipes = ctxV.mock.storage.local.ionscrape_recipes['przyklad.test'];
+    PV.renderRecipeBar();
+    ctxV.window.document.getElementById('recipe-select').value = saved.id;
+    await PV.onLoadRecipe();
+    await new Promise((r) => setTimeout(r, 20));
+    assertEqual(PV.els.batchCard.style.display, '', 'wczytany przepis z listą od razu pokazuje kartę partii');
+    assertEqual(PV.els.batchUrls.value, 'https://przyklad.test/1\nhttps://przyklad.test/2', 'pole listy wypełnione z przepisu');
+    assertEqual(PV.els.batchSaveInRecipe.checked, true, 'przełącznik „zapamiętaj listę” odtworzony');
+    ctxV.cleanup();
+  }
+
+  {
+    // Ponowne otwarcie panelu: ostatnia partia z tej karty wraca z tabelą.
+    const ctxR = await bootPopup({
+      initialLocalStorage: {
+        'ionscrape_task_b-old': { id: 'b-old', kind: 'batch', status: 'running', rowCount: 0, cursor: {}, items: [{ url: 'https://przyklad.test/1', status: 'running', rows: 0, pages: 0 }] },
+      },
+    });
+    ctxR.mock.storage.session['ionscrape_active_batch_1'] = 'b-old';
+    await ctxR.P.checkExistingBatch();
+    assertEqual(ctxR.P.els.batchCard.style.display, '', 'po ponownym otwarciu panelu karta partii wraca');
+    assertEqual(ctxR.P.els.batchTableWrap.querySelectorAll('tbody tr').length, 1, 'tabela statusów odtworzona ze storage');
+    assertEqual(ctxR.P.els.btnBatchCancel.style.display, '', 'trwającą partię można anulować');
+    ctxR.cleanup();
+  }
 };
+
+// Wspólny rozruch panelu dla innych plików testów (np. tests/quickPanel.test.js).
+module.exports.bootPopup = bootPopup;

@@ -16,8 +16,13 @@ const FILES = [
   'content/selectorEngine.js',
   'content/overlay.js',
   'content/listDetector.js',
+  'shared/fieldTypes.js',
   'content/extractor.js',
   'content/paginator.js',
+  'content/pageCleaner.js',
+  'content/htmlSnapshot.js',
+  'shared/extractors.js',
+  'content/quickExtract.js',
   'content/content.js',
 ];
 
@@ -143,6 +148,34 @@ module.exports = async function run() {
     const res = await promise;
     assertEqual(res.suggestedAttribute, 'href', 'sugestia href działa też dla pola scope\'owanego do kontenera listy');
     assertTrue(res.selector && !res.selector.startsWith('body'), 'selektor scope\'owany jest liczony względem kontenera, nie całego dokumentu');
+  }
+
+  suite('content.js — migawka HTML do zapisu jako Markdown');
+
+  {
+    // Tryb całej strony: odpowiedź z HTML-em klonu, bez zmiany strony.
+    const before = doc.documentElement.outerHTML;
+    const res = await ctx.sendMessage({ type: MSG.GET_PAGE_HTML, clean: true });
+    assertEqual(res.mode, 'page', 'GET_PAGE_HTML zwraca migawkę całej strony');
+    assertTrue(res.html.includes('href="https://przyklad.test/produkt/1"'), 'migawka strony ma absolutne adresy');
+    assertEqual(doc.documentElement.outerHTML, before, 'GET_PAGE_HTML nie zmienia strony');
+  }
+
+  {
+    // Tryb elementu: istniejący wybór elementu (Overlay) → migawka TEGO elementu.
+    const promise = ctx.sendMessage({ type: MSG.PICK_ELEMENT_HTML, clean: true });
+    clickOn(doc.getElementById('list'));
+    const res = await promise;
+    assertEqual(res.mode, 'element', 'PICK_ELEMENT_HTML zwraca migawkę wskazanego elementu');
+    assertTrue(/^<ul id="list"/.test(res.html) && res.html.includes('https://przyklad.test/produkt/3'), 'migawka obejmuje wskazany element z absolutnymi linkami');
+    assertTrue(!res.html.includes('zwykły tekst'), 'migawka elementu nie zawiera reszty strony');
+  }
+
+  {
+    const promise = ctx.sendMessage({ type: MSG.PICK_ELEMENT_HTML, clean: true });
+    doc.dispatchEvent(new ctx.window.KeyboardEvent('keydown', { key: 'Escape' }));
+    const res = await promise;
+    assertTrue(res && res.cancelled, 'Esc anuluje wskazywanie elementu do Markdown');
   }
 
   ctx.cleanup();

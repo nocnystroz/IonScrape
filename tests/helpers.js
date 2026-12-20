@@ -82,11 +82,21 @@ function loadContentScripts(html, files, url = 'https://przyklad.test/katalog/st
 // Kolejność jak w prawdziwym wstrzyknięciu (patrz CONTENT_FILES w
 // background.js i popup/modules/core.js).
 const CONTENT_FILES = [
+  'shared/strings.js',
   'content/selectorEngine.js',
   'content/overlay.js',
   'content/listDetector.js',
+  'shared/fieldTypes.js',
   'content/extractor.js',
   'content/paginator.js',
+  'content/pageCleaner.js',
+  'content/htmlSnapshot.js',
+  'content/pageGuard.js',
+  'shared/extractors.js',
+  'content/quickExtract.js',
+  'shared/screenshot.js',
+  'content/screenshot.js',
+  'content/print.js',
 ];
 
 function summary() {

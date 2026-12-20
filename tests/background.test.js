@@ -1,177 +1,120 @@
 /*
- * Testy background.js — w szczególności odzyskiwanie jobów "osieroconych"
- * przez prawdziwą nawigację strony w trakcie paginacji (patrz
- * recoverOrphanedJob). Ładuje REALNY plik service workera, symulując
- * `importScripts` (niedostępne poza kontekstem service workera) przez
- * ręczne wczytanie tych samych plików współdzielonych.
+ * Testy background.js jako całości (wiring service workera): ładuje REALNY
+ * plik z symulowanym importScripts na fałszywej przeglądarce
+ * (tests/fakeBrowser.js). Logikę zadań testuje tests/taskRunner.test.js.
+ *
+ * Historia: do v0.1.32 był tu test recoverOrphanedJob (finalizowanie joba
+ * "osieroconego" przez przeładowanie strony). Od v0.1.33 przeładowanie to
+ * zwykły krok zadania w tle — odpowiednik tej regresji ("paginacja nie wisi
+ * w nieskończoność na Trwa scrapowanie…" + "przeładowanie nie gubi danych")
+ * sprawdza taskRunner.test.js („Klikaj Następna”, gdy klik przeładowuje stronę).
  */
-const fs = require('fs');
-const path = require('path');
-const { suite, assertEqual, assertTrue, check } = require('./helpers');
-
-const ROOT = path.join(__dirname, '..');
-
-function loadBackground() {
-  const listeners = {
-    onClicked: null,
-    onActivated: null,
-    onUpdated: null,
-    onPermAdded: null,
-    onPermRemoved: null,
-  };
-  const sentRuntimeMessages = [];
-  const sentTabMessages = [];
-  const local = {};
-  const session = {};
-
-  // Odpowiedź chrome.tabs.sendMessage sterowana przez test — domyślnie "job
-  // nadal żyje" (żeby recoverOrphanedJob nic nie robił, dopóki test tego
-  // jawnie nie zmieni).
-  const tabResponder = { current: () => ({ job: null }) };
-
-  const chromeMock = {
-    runtime: {
-      lastError: null,
-      sendMessage: (msg, cb) => {
-        sentRuntimeMessages.push(msg);
-        if (cb) cb();
-      },
-      onMessage: { addListener() {} },
-    },
-    action: { onClicked: { addListener: (fn) => { listeners.onClicked = fn; } } },
-    sidePanel: { setPanelBehavior: async () => {}, open: async () => {} },
-    tabs: {
-      onActivated: { addListener: (fn) => { listeners.onActivated = fn; } },
-      onUpdated: { addListener: (fn) => { listeners.onUpdated = fn; } },
-      sendMessage: (tabId, msg, cb) => {
-        sentTabMessages.push({ tabId, msg });
-        cb(tabResponder.current());
-      },
-    },
-    scripting: { insertCSS: async () => {}, executeScript: async () => {} },
-    permissions: {
-      contains: (perms, cb) => cb(true), // domena zawsze "zatwierdzona" w tym teście
-      onAdded: { addListener: (fn) => { listeners.onPermAdded = fn; } },
-      onRemoved: { addListener: (fn) => { listeners.onPermRemoved = fn; } },
-    },
-    storage: {
-      local: {
-        get: (keys, cb) => cb(local),
-        set: (obj, cb) => { Object.assign(local, obj); cb && cb(); },
-        remove: (keys, cb) => { for (const k of keys) delete local[k]; cb && cb(); },
-      },
-      session: {
-        get: (keys, cb) => cb(session),
-        set: (obj, cb) => { Object.assign(session, obj); cb && cb(); },
-        remove: (keys, cb) => { for (const k of keys) delete session[k]; cb && cb(); },
-      },
-    },
-  };
-
-  // importScripts nie istnieje poza service workerem — symulujemy je,
-  // wczytując te same pliki współdzielone ręcznie (ścieżki w background.js
-  // są względne wobec katalogu background/, dokładnie jak w prawdziwym SW).
-  globalThis.importScripts = (...paths) => {
-    for (const rel of paths) {
-      const abs = path.resolve(path.join(ROOT, 'background'), rel);
-      new Function(fs.readFileSync(abs, 'utf8'))();
-      if (globalThis.window?.IonScrape) globalThis.IonScrape = globalThis.window.IonScrape;
-    }
-  };
-
-  // Service worker nie ma `window`, tylko `self` (== globalThis) — shared/storage.js
-  // rozróżnia oba środowiska (`typeof window !== 'undefined' ? window : self`).
-  const injected = ['chrome', 'self'];
-  const saved = {};
-  for (const name of injected) saved[name] = globalThis[name];
-  globalThis.chrome = chromeMock;
-  globalThis.self = globalThis;
-
-  const code = fs.readFileSync(path.join(ROOT, 'background/background.js'), 'utf8');
-  new Function(code)();
-
-  const cleanup = () => {
-    delete globalThis.importScripts;
-    for (const name of injected) {
-      if (saved[name] === undefined) delete globalThis[name];
-      else globalThis[name] = saved[name];
-    }
-  };
-
-  return { listeners, local, session, sentRuntimeMessages, sentTabMessages, tabResponder, cleanup };
-}
+const { suite, assertEqual, assertTrue } = require('./helpers');
+const { createFakeBrowser, loadServiceWorker, FAST_CONFIG } = require('./fakeBrowser');
 
 module.exports = async function run() {
-  suite('background.js — odzyskiwanie jobów osieroconych przez nawigację');
+  suite('background.js — start service workera i proaktywne wstrzykiwanie');
 
   {
-    const bg = loadBackground();
-    const TAB_ID = 7;
-    const JOB_ID = 'job-123';
-
-    // Zasiej: job "w toku" zapisany dokładnie tak, jak robi to content.js
-    // (getJob/saveJobSnapshot -> storage.local; setActiveJob -> storage.session).
-    bg.local['ionscrape_job_' + JOB_ID] = { status: 'running', pagesDone: 2, rows: [{ a: '1' }, { a: '2' }] };
-    bg.session['ionscrape_active_job_' + TAB_ID] = JOB_ID;
-
-    // Scenariusz A: świeżo wstrzyknięty skrypt ZNA ten job (np. zwykła
-    // aktualizacja SPA, kontekst JS przetrwał) — recoverOrphanedJob nie
-    // powinien niczego ruszać.
-    bg.tabResponder.current = () => ({ job: { jobId: JOB_ID } });
-    await bg.listeners.onUpdated(TAB_ID, { status: 'complete' }, { url: 'https://przyklad.test/lista?p=2', active: true });
-
-    assertEqual(bg.local['ionscrape_job_' + JOB_ID].status, 'running', 'job wciąż "żywy" w skrypcie — status bez zmian');
-    assertEqual(bg.session['ionscrape_active_job_' + TAB_ID], JOB_ID, 'aktywny job wciąż zarejestrowany');
-    assertTrue(
-      !bg.sentRuntimeMessages.some((m) => m.type === 'ionscrape/extraction-done'),
-      'nie wysłano fałszywego EXTRACTION_DONE, gdy job faktycznie żyje'
-    );
-
-    // Scenariusz B: KOLEJNE przeładowanie (prawdziwa nawigacja) — świeżo
-    // wstrzyknięty skrypt NIC nie wie o tym jobie (currentJob=null).
-    bg.tabResponder.current = () => ({ job: null });
-    await bg.listeners.onUpdated(TAB_ID, { status: 'complete' }, { url: 'https://przyklad.test/lista?p=3', active: true });
-
-    const finalSnapshot = bg.local['ionscrape_job_' + JOB_ID];
-    assertEqual(finalSnapshot.status, 'stopped', 'job osierocony przez nawigację jest finalizowany jako "stopped"');
-    assertTrue(finalSnapshot.interruptedByNavigation === true, 'migawka jest oznaczona jako przerwana przez nawigację');
-    assertEqual(finalSnapshot.rows.length, 2, 'wcześniej zebrane wiersze NIE giną przy finalizacji');
-    assertEqual(bg.session['ionscrape_active_job_' + TAB_ID], undefined, 'rejestr aktywnego joba dla karty jest czyszczony');
-
-    const doneMsg = bg.sentRuntimeMessages.find((m) => m.type === 'ionscrape/extraction-done');
-    assertTrue(!!doneMsg, 'wysłano EXTRACTION_DONE, żeby otwarty panel naturalnie zareagował');
-    assertEqual(doneMsg.jobId, JOB_ID, 'EXTRACTION_DONE niesie właściwe jobId');
-    assertEqual(doneMsg.status, 'stopped', 'EXTRACTION_DONE niesie status "stopped"');
-    assertEqual(doneMsg.interruptedByNavigation, true, 'EXTRACTION_DONE niesie flagę interruptedByNavigation');
-    assertEqual(doneMsg.rowCount, 2, 'EXTRACTION_DONE niesie liczbę zebranych wierszy');
-
-    bg.cleanup();
+    const browser = createFakeBrowser({ pages: { 'https://ok.test/a': '<p>x</p>', 'https://obca.test/a': '<p>y</p>' }, granted: ['https://ok.test/*'] });
+    const { IS, cleanup } = loadServiceWorker(browser, FAST_CONFIG);
+    assertTrue(!!IS.TaskRunner && !!IS.Scheduler && !!IS.History && !!IS.Tasks, 'importScripts ładuje runner, harmonogram, historię i kolejkę');
+    await browser.openTab('https://ok.test/a');
+    await new Promise((r) => setTimeout(r, 30));
+    assertEqual(browser.stats.injections.filter((u) => u === 'https://ok.test/a').length, 1, 'po załadowaniu zatwierdzonej domeny content script jest wstrzykiwany');
+    await browser.openTab('https://obca.test/a');
+    await new Promise((r) => setTimeout(r, 30));
+    assertEqual(browser.stats.injections.filter((u) => u.startsWith('https://obca.test')).length, 0, 'na niezatwierdzonej domenie NIC nie jest wstrzykiwane');
+    cleanup();
   }
 
-  {
-    // Brak jakiegokolwiek aktywnego joba dla karty — recoverOrphanedJob nie
-    // powinien nic wysyłać ani dotykać storage.
-    const bg = loadBackground();
-    await bg.listeners.onUpdated(99, { status: 'complete' }, { url: 'https://przyklad.test/inna', active: true });
-    assertTrue(
-      !bg.sentRuntimeMessages.some((m) => m.type === 'ionscrape/extraction-done'),
-      'bez aktywnego joba recoverOrphanedJob nic nie finalizuje (inne wiadomości, np. SET_TARGET_TAB, to osobna, poprawna ścieżka)'
-    );
-    bg.cleanup();
-  }
+  suite('background.js — synchronizacja whitelisty i polecenia z panelu');
 
   {
-    // Job już zakończony ('done'/'stopped') — nie powinien być ponownie
-    // "finalizowany" ani generować drugiego EXTRACTION_DONE.
-    const bg = loadBackground();
-    bg.local['ionscrape_job_x'] = { status: 'done', rows: [] };
-    bg.session['ionscrape_active_job_5'] = 'x';
-    await bg.listeners.onUpdated(5, { status: 'complete' }, { url: 'https://przyklad.test/x', active: true });
-    assertTrue(
-      !bg.sentRuntimeMessages.some((m) => m.type === 'ionscrape/extraction-done'),
-      'job już zakończony (status inny niż "running") nie jest ponownie finalizowany'
+    const browser = createFakeBrowser({ pages: {}, granted: ['https://ok.test/*'] });
+    const { IS, cleanup } = loadServiceWorker(browser, FAST_CONFIG);
+    await IS.Storage.addDomain('ok.test', 'https://ok.test/*');
+    browser.revoke('https://ok.test/*');
+    await browser.api.__permRemoved({ origins: ['https://ok.test/*'] });
+    const domains = await IS.Storage.getDomains();
+    assertEqual(domains['ok.test'].active, false, 'cofnięcie zgody poza UI dezaktywuje domenę na whiteliście');
+
+    const res = await browser.sendToBackground({ type: IS.MSG.TASK_START, spec: { recipe: { list: null, fields: [] }, startUrl: 'https://ok.test/' } });
+    assertTrue(res && /listy albo pól/.test(res.error), 'TASK_START z niekompletnym przepisem zwraca czytelny błąd');
+    const ctl = await browser.sendToBackground({ type: IS.MSG.TASK_CONTROL, taskId: 'nie-ma', action: 'pause' });
+    assertTrue(ctl && ctl.error, 'TASK_CONTROL dla nieistniejącego zadania zwraca błąd');
+    const unknown = await browser.sendToBackground({ type: 'ionscrape/cos-innego' });
+    assertEqual(unknown, undefined, 'nieznane wiadomości nie są obsługiwane przez worker');
+    cleanup();
+  }
+
+  suite('background.js — menu kontekstowe „Zrzut / Drukuj” (rejestracja i routing)');
+
+  {
+    const browser = createFakeBrowser({ pages: {}, granted: [] });
+    const { IS, cleanup } = loadServiceWorker(browser, FAST_CONFIG);
+    assertEqual(browser.menus.items.size, 0, 'samo uruchomienie workera nie tworzy menu (rejestracja w onInstalled)');
+    assertEqual(browser.menus.clickListeners.length, 1, 'listener onClicked jest rejestrowany synchronicznie przy starcie (działa po uśpieniu workera)');
+
+    await browser.fireInstalled();
+    const ids = [...browser.menus.items.keys()];
+    assertEqual(
+      ids.join(','),
+      'ionscrape-shot-page,ionscrape-shot-element,ionscrape-print-page,ionscrape-print-element',
+      'onInstalled rejestruje 4 pozycje menu'
     );
-    assertEqual(bg.local['ionscrape_job_x'].status, 'done', 'status już zakończonego joba pozostaje bez zmian');
-    bg.cleanup();
+    const titles = [...browser.menus.items.values()].map((m) => m.title);
+    assertEqual(
+      titles.join(' | '),
+      'Zrzut całej strony | Zrzut tego elementu/ramki | Drukuj całą stronę | Drukuj ten element/ramkę',
+      'tytuły pozycji menu (z shared/strings.js)'
+    );
+    const shotEl = browser.menus.items.get('ionscrape-shot-element');
+    assertTrue(shotEl.contexts.includes('frame') && shotEl.contexts.includes('page'), 'menu dostępne na stronie i wewnątrz ramki (kontekst „frame”)');
+    assertEqual(JSON.stringify(shotEl.documentUrlPatterns), JSON.stringify(['http://*/*', 'https://*/*']), 'menu tylko na stronach http(s) — bez żadnego uprawnienia do hosta');
+
+    // Ponowna rejestracja (aktualizacja wtyczki / start przeglądarki) — idempotentna.
+    await browser.fireInstalled();
+    await browser.fireStartup();
+    assertEqual(browser.menus.items.size, 4, 'ponowna rejestracja nie dubluje pozycji');
+    const creates = browser.menus.log.filter((e) => e[0] === 'create').length;
+    const removes = browser.menus.log.filter((e) => e[0] === 'removeAll').length;
+    assertTrue(removes === 3 && creates === 12, 'każda rejestracja zaczyna od removeAll() (brak błędu „duplicate id”)');
+
+    // Routing: kliknięcie w ramce → akcja z info.frameId, panel otwarty, akcja w storage.session.
+    const tab = { id: 42, windowId: 7, url: 'https://strona.test/a' };
+    await browser.clickMenu({ menuItemId: 'ionscrape-shot-element', frameId: 5, frameUrl: 'https://obca-ramka.test/embed', pageUrl: 'https://strona.test/a' }, tab);
+    assertEqual(browser.sidePanelOpens.length, 1, 'kliknięcie w menu otwiera panel boczny (gest użytkownika)');
+    assertEqual(browser.sidePanelOpens[0].windowId, 7, 'panel otwierany w oknie karty');
+    const pending = browser.session.data[IS.CAPTURE_PENDING_KEY];
+    assertTrue(pending && pending.kind === 'shot-element', 'akcja zapisana w chrome.storage.session (panel mógł być zamknięty)');
+    assertEqual(pending.frameId, 5, 'akcja niesie info.frameId ramki, w której kliknięto');
+    assertEqual(pending.frameUrl, 'https://obca-ramka.test/embed', 'akcja niesie adres ramki (frameUrl)');
+    assertEqual(pending.tabId, 42, 'akcja dotyczy karty, na której kliknięto');
+    const broadcast = browser.runtimeMessages.filter((m) => m.type === IS.MSG.CAPTURE_ACTION);
+    assertTrue(broadcast.length === 1 && broadcast[0].action.id === pending.id, 'otwarty panel dostaje tę samą akcję (to samo id — panel wykona ją raz)');
+
+    const routes = {
+      'ionscrape-shot-page': 'shot-page',
+      'ionscrape-print-page': 'print-page',
+      'ionscrape-print-element': 'print-element',
+    };
+    for (const [menuItemId, kind] of Object.entries(routes)) {
+      const a = IS.CaptureMenu.routeClick({ menuItemId }, tab);
+      assertTrue(a && a.kind === kind && a.frameId === 0 && a.frameUrl === null, `routing: ${menuItemId} → ${kind} (ramka główna)`);
+    }
+    assertEqual(IS.CaptureMenu.routeClick({ menuItemId: 'cos-obcego' }, tab), null, 'nieznana pozycja menu jest ignorowana');
+    const a1 = IS.CaptureMenu.routeClick({ menuItemId: 'ionscrape-shot-page' }, tab);
+    const a2 = IS.CaptureMenu.routeClick({ menuItemId: 'ionscrape-shot-page' }, tab);
+    assertTrue(a1.id !== a2.id, 'każde kliknięcie ma unikalne id akcji');
+    cleanup();
+
+    // „Uśpienie” i ponowny start workera: listener znów jest na miejscu,
+    // a menu (utrwalone przez Chrome) nie jest tworzone drugi raz.
+    const again = loadServiceWorker(browser, FAST_CONFIG);
+    assertEqual(browser.menus.clickListeners.length, 1, 'nowa instancja workera ma dokładnie jeden listener onClicked');
+    await browser.clickMenu({ menuItemId: 'ionscrape-print-page', frameId: 0, pageUrl: tab.url }, tab);
+    assertEqual(browser.session.data[again.IS.CAPTURE_PENDING_KEY].kind, 'print-page', 'kliknięcie po „przebudzeniu” workera jest obsłużone');
+    again.cleanup();
   }
 };
