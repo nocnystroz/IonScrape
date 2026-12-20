@@ -38,8 +38,10 @@ module.exports = async function run() {
     const missing = API.filter((n) => typeof P[n] !== 'function');
     check(missing.length === 0, 'funkcje modułu quickStep są zdefiniowane', missing.join(', '));
     assertEqual(P.els.quickCard.style.display, '', 'karta widoczna od razu na zatwierdzonej domenie (bez konfiguracji pól)');
-    const cards = [...W.document.querySelectorAll('.ion-card')].map((c) => c.id);
-    assertTrue(cards.indexOf('quick-card') < cards.indexOf('list-card'), 'karta jest na samej górze — przed krokiem 1 (lista)');
+    // v0.1.45: „Szybkie” ma własną zakładkę (zamiast stać nad krokiem 1).
+    const quickPanel = P.els.quickCard.closest('[role="tabpanel"]');
+    assertTrue(!!quickPanel && quickPanel.id === 'ion-panel-quick', 'karta w zakładce „⚡ Szybkie” (osobny panel, nie nad krokiem 1)');
+    assertTrue(!!W.document.querySelector('#ion-tab-quick[role="tab"][aria-controls="ion-panel-quick"]'), 'zakładka „⚡ Szybkie” wskazuje swój panel');
     assertTrue(!P.els.btnQxEmails.disabled && !P.els.btnQxTables.disabled, 'przyciski ekstraktorów aktywne');
     assertEqual(P.els.btnQxEmails.textContent, '📧 E-maile', 'napisy z shared/strings.js');
   }
@@ -140,7 +142,7 @@ module.exports = async function run() {
     assertEqual(P.els.qxTables.style.display, '', 'lista tabel widoczna');
     const items = P.els.qxTablesList.querySelectorAll('.ion-qx-table');
     assertEqual(items.length, q.tables.length, 'każda tabela ma pozycję z licznikami');
-    assertTrue(items[0].textContent.includes('Cennik') && items[0].textContent.includes('3 wierszy × 2 kolumn'), 'podpis i liczba wierszy/kolumn');
+    assertTrue(items[0].textContent.includes('Cennik') && items[0].textContent.includes('3 wiersze × 2 kolumny'), 'podpis i liczba wierszy/kolumn');
     assertTrue(P.els.qxTablesList.textContent.includes('zagnieżdżona') && P.els.qxTablesList.textContent.includes('role ARIA'), 'oznaczenia: zagnieżdżona, ARIA');
 
     mock.sentToTab.length = 0;
@@ -236,7 +238,7 @@ module.exports = async function run() {
     assertEqual(P.state.recipe.source, 'table', 'wczytany przepis tabeli');
     assertEqual(P.els.qxRecipeBox.style.display, '', 'ramka wczytanego przepisu tabeli w karcie');
     assertTrue(P.els.qxRecipeLabel.textContent.includes('Sprzedaż regionów'), 'nazwa przepisu');
-    assertTrue(P.els.recipeHealth.textContent.includes('2 wierszy'), `recheck przepisu tabeli („${P.els.recipeHealth.textContent}”)`);
+    assertTrue(P.els.recipeHealth.textContent.includes('2 wiersze'), `recheck przepisu tabeli („${P.els.recipeHealth.textContent}”)`);
     assertEqual(P.els.fieldsCard.style.display, 'none', 'kroki listy/pól ukryte dla przepisu tabeli');
     const res = await P.onQuickRecipeRun();
     assertEqual(res.sets[0].rows.length, 2, '„Wyciągnij teraz” z przepisu tabeli');

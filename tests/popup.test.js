@@ -481,7 +481,7 @@ module.exports = async function run() {
 
     assertEqual(PV.state.recipe.fields[0].verifiedUpTo, 2, 'potwierdzenie zwiększa licznik zweryfikowanych elementów');
     assertEqual(PV.state.recipe.fields[0].verifyStatus, 'ok', 'status pola to "potwierdzone"');
-    assertTrue(verifyStatus.textContent.includes('Potwierdzono na 2'), 'UI pokazuje potwierdzenie');
+    assertTrue(verifyStatus.textContent.includes('Potwierdzone elementy: 2'), 'UI pokazuje potwierdzenie');
     assertEqual(PV.state.recipe.fields[0].selector, 'span.a', 'potwierdzony selektor pozostaje bez zmian');
 
     // Przypadek 2: selektor NIE generalizuje się — mechanizm go uogólnia.
@@ -1489,7 +1489,7 @@ module.exports = async function run() {
     assertEqual(batchSpec.settings.delayMs, 2500, 'ustawienia partii z formularza (odstęp)');
     assertEqual(batchSpec.settings.dedupeScope, 'per-url', 'zakres deduplikacji z formularza');
     assertEqual(batchSpec.recipe.list.itemSelector, 'li.p', 'ten sam przepis co na stronie wzorcowej');
-    assertTrue(/Zgoda udzielona dla 2/.test(PB.els.batchConsentStatus.textContent), 'komunikat o udzielonej zgodzie');
+    assertTrue(/Zgoda udzielona \(domeny: 2\)/.test(PB.els.batchConsentStatus.textContent), 'komunikat o udzielonej zgodzie');
     assertTrue(!!ctxB.mock.storage.local.ionscrape_domains['sklep.test'], 'nowe domeny trafiły do whitelisty');
     assertEqual(PB.els.btnBatchPause.style.display, '', 'w trakcie partii widać „Wstrzymaj”');
     assertEqual(PB.els.btnBatchStart.style.display, 'none', 'w trakcie partii „Start” ukryty');
@@ -1520,7 +1520,7 @@ module.exports = async function run() {
     const trs = PB.els.batchTableWrap.querySelectorAll('tbody tr');
     assertEqual(trs.length, 3, 'tabela statusów: wiersz na każdy URL');
     assertDeepEqual([...trs].map((tr) => tr.querySelector('.ion-batch-status').textContent), ['ok', 'zablokowany', 'błąd'], 'statusy per URL po polsku');
-    assertTrue(/1 z 3|3 z 3/.test(PB.els.batchProgress.textContent) && /zablokowane: 1/.test(PB.els.batchProgress.textContent), `postęp X z N + liczniki („${PB.els.batchProgress.textContent}”)`);
+    assertTrue(/URL-e: (1|3)\/3/.test(PB.els.batchProgress.textContent) && /zablokowane: 1/.test(PB.els.batchProgress.textContent), `postęp X z N + liczniki („${PB.els.batchProgress.textContent}”)`);
     assertEqual(PB.els.batchExportRow.style.display, '', 'eksport partii widoczny po zakończeniu');
     assertEqual(PB.els.btnBatchRetry.style.display, '', '„Ponów nieudane” widoczne, gdy są błędy/zablokowane');
 

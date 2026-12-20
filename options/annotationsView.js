@@ -25,6 +25,7 @@
       else if (k === 'class') n.className = v;
       else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
       else if (k === 'style') n.setAttribute('style', v);
+      else if (k.startsWith('aria-')) n.setAttribute(k, v);
       else n[k] = v;
     }
     for (const c of children) if (c) n.appendChild(c);
@@ -64,8 +65,8 @@
     const box = $('lyo-tags');
     box.textContent = '';
     for (const tag of d.tags) {
-      const name = el('input', { type: 'text', value: tag.name, maxLength: 40, class: 'lyo-tag-name', style: 'width:120px;' });
-      const color = el('input', { type: 'color', value: tag.color, class: 'lyo-tag-color' });
+      const name = el('input', { type: 'text', value: tag.name, maxLength: 40, class: 'lyo-tag-name', style: 'width:120px;', 'aria-label': t('lyOptTagNamePh') });
+      const color = el('input', { type: 'color', value: tag.color, class: 'lyo-tag-color', 'aria-label': t('ppColorAria') });
       color.addEventListener('change', async () => {
         await AN().Store.recolorTag(tag.name, color.value);
         await render();
@@ -97,7 +98,7 @@
           await render();
         },
       });
-      const row = el('div', { class: 'ion-field-row lyo-tag-row' }, color, name, el('span', { class: 'ion-muted', text: t('lyOptTagUsage', used) }), rename, del);
+      const row = el('div', { class: 'ion-field-row lyo-tag-row' }, color, name, el('span', { class: 'ion-muted', text: IonScrape.plural('cntAnnotation', used) }), rename, del);
       row.dataset.tag = tag.name;
       box.appendChild(row);
     }

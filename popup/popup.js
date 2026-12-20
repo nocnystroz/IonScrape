@@ -79,6 +79,8 @@
     cacheElements();
     bindStaticEvents();
     P.mountScheduleForm();
+    // Zakładki, zwijane karty, widok prosty/pełny, pasek akcji, toasty (v0.1.45).
+    await P.mountShell(mainSlot);
 
     chrome.runtime.onMessage.addListener((message) => {
       // W trybie przypiętym (pełna karta) ignorujemy zmiany aktywnej karty.
@@ -412,7 +414,8 @@
   function bindStaticEvents() {
     // "Zacznij od nowa" — czyści konfigurację i zapisany szkic tej karty.
     // Zapisane przepisy zostają nietknięte (usuwa się je w Ustawieniach).
-    els.btnReset.addEventListener('click', () => P.resetWorkspace({ clearStoredDraft: true }));
+    // Z powiadomieniem „Cofnij” (modules/uxShell.js).
+    els.btnReset.addEventListener('click', () => P.onResetWithUndo());
 
     // Suwak powiększenia strony docelowej.
     els.zoomSlider.addEventListener('input', () => {

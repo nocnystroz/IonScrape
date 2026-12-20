@@ -77,5 +77,36 @@
     isTabMode() {
       return window.innerWidth > TAB_MODE_BREAKPOINT;
     },
+    // Dwuetapowe potwierdzenie operacji destrukcyjnej bez blokującego
+    // window.confirm(): pierwsze kliknięcie zmienia napis na „Kliknij
+    // ponownie, aby potwierdzić” (na CONFIRM_MS), drugie wykonuje akcję.
+    // Esc albo opuszczenie przycisku fokusem anuluje.
+    confirmClick(btn, action, { ms = 4000 } = {}) {
+      let timer = null;
+      let label = null;
+      const reset = () => {
+        clearTimeout(timer);
+        timer = null;
+        if (label !== null) btn.textContent = label;
+        label = null;
+        btn.classList.remove('ion-confirming');
+      };
+      btn.addEventListener('click', async (e) => {
+        if (!btn.classList.contains('ion-confirming')) {
+          e.preventDefault();
+          label = btn.textContent;
+          btn.textContent = global.IonScrape.t ? global.IonScrape.t('opConfirmAgain') : 'opConfirmAgain';
+          btn.classList.add('ion-confirming');
+          timer = setTimeout(reset, ms);
+          return;
+        }
+        reset();
+        await action(e);
+      });
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') reset();
+      });
+      btn.addEventListener('blur', reset);
+    },
   };
 })(window);

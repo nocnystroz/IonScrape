@@ -12,7 +12,8 @@
   const { MSG, Storage, state, els } = P;
 
   const PREVIEW_DEBOUNCE_MS = 300;
-  const PREVIEW_ROWS = 20;
+  const PREVIEW_ROWS = 20; // podgląd na żywo (przed uruchomieniem)
+  const RESULT_ROWS = 200; // wyniki przebiegu — limit renderu, eksport zawiera wszystko
   const t = (k, ...a) => IonScrape.t(k, ...a);
 
   // ---------- Podgląd na żywo ----------
@@ -68,7 +69,8 @@
     if (cl && state.classFilter !== null && state.classFilter !== undefined) {
       shown = shown.filter(([, i]) => (state.classFilter === '' ? !cl.results[i].labels.length : cl.results[i].labels.includes(state.classFilter)));
     }
-    shown = shown.slice(0, PREVIEW_ROWS);
+    const matching = shown.length;
+    shown = shown.slice(0, opts.job ? RESULT_ROWS : PREVIEW_ROWS);
     const cols = IonScrape.Export.collectColumns(shown.map(([r]) => r));
     const head = cols.map((c) => `<th>${P.escapeHtml(c)}</th>`).join('');
     const body = shown
@@ -89,7 +91,11 @@
       })
       .join('');
     const summary = P.validationSummaryMarkup ? P.validationSummaryMarkup(v, opts.job && opts.job.validation) : '';
-    els.previewWrap.innerHTML = `${summary}<table class="ion-preview-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+    const note =
+      matching > shown.length
+        ? `<div class="ion-muted ion-preview-note">${P.escapeHtml(t('ppPreviewShowing', shown.length, IonScrape.plural('cntRow', matching)))}</div>`
+        : '';
+    els.previewWrap.innerHTML = `${summary}${note}<table class="ion-preview-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
     if (cl && P.classifySummaryNode) {
       const node = P.classifySummaryNode(cl, (value) => {
         state.classFilter = value;

@@ -159,7 +159,9 @@
       on('btn-alerts-dismiss-all', 'click', dismissAll);
       on('alerts-show-dismissed', 'change', renderAlerts);
       on('btn-snap-save', 'click', saveSnapshotSettings);
-      on('btn-snap-clear', 'click', clearSnapshots);
+      const snapClear = document.getElementById('btn-snap-clear');
+      if (snapClear && window.IonLayout && IonLayout.confirmClick) IonLayout.confirmClick(snapClear, clearSnapshots);
+      else on('btn-snap-clear', 'click', clearSnapshots);
       await renderAlerts();
       await renderSnapshotSettings();
       await renderSnapshots();

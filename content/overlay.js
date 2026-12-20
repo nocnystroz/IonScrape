@@ -54,9 +54,27 @@
     if (scopeBox) scopeBox.style.display = 'none';
   }
 
+  // Krótka etykieta wskazywanego elementu (tag#id.klasa) — pomaga odróżnić
+  // np. <a> od otaczającego <div> bez otwierania narzędzi deweloperskich.
+  function describeEl(el) {
+    let out = String(el.tagName || '').toLowerCase();
+    if (el.id) out += `#${el.id}`;
+    const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter((c) => c && !/^ionscrape/.test(c)).slice(0, 2) : [];
+    if (cls.length) out += `.${cls.join('.')}`;
+    return out.length > 60 ? `${out.slice(0, 59)}…` : out;
+  }
+
   function positionBox(el) {
     const box = ensureBox();
     const rect = el.getBoundingClientRect();
+    let label = box.firstElementChild;
+    if (!label) {
+      label = document.createElement('span');
+      label.className = 'ionscrape-hl-label';
+      box.appendChild(label);
+    }
+    label.textContent = describeEl(el);
+    label.classList.toggle('ionscrape-hl-label-inside', rect.top < 22);
     box.style.display = 'block';
     box.style.top = `${rect.top}px`;
     box.style.left = `${rect.left}px`;
@@ -132,9 +150,45 @@
     return { inScope: true, container: null };
   }
 
+  // ---------- Wskazówka na stronie podczas wskazywania ----------
+  // Wyraźna instrukcja „co kliknąć · Esc anuluje”. Przy górnej krawędzi, a gdy
+  // kursor się do niej zbliża — przeskakuje na dół, żeby nie zasłaniać
+  // wskazywanego elementu. pointer-events: none (nie przechwytuje kliknięć).
+  let hintEl = null;
+  const HINT_KEYS = { container: 'ovHintContainer', field: 'ovHintField', pagination: 'ovHintPagination' };
+
+  function showHint(mode) {
+    const t = global.IonScrape && global.IonScrape.t;
+    if (!t) return;
+    if (!hintEl) {
+      hintEl = document.createElement('div');
+      hintEl.id = 'ionscrape-pick-hint';
+      hintEl.setAttribute('role', 'status');
+      document.documentElement.appendChild(hintEl);
+    }
+    hintEl.textContent = t(HINT_KEYS[mode] || 'ovHintGeneric');
+    hintEl.classList.remove('ionscrape-hint-bottom');
+  }
+
+  function moveHintAway(y) {
+    if (!hintEl) return;
+    const nearTop = y < 70;
+    const nearBottom = y > window.innerHeight - 70;
+    if (nearTop) hintEl.classList.add('ionscrape-hint-bottom');
+    else if (nearBottom) hintEl.classList.remove('ionscrape-hint-bottom');
+  }
+
+  function hideHint() {
+    if (hintEl) {
+      hintEl.remove();
+      hintEl = null;
+    }
+  }
+
   function isOverlayElement(el) {
     if (!el) return false;
     return (
+      el.id === 'ionscrape-pick-hint' ||
       el.id === 'ionscrape-highlight-box' ||
       el.id === 'ionscrape-scope-box' ||
       el.id === 'ionscrape-list-layer' ||
@@ -147,6 +201,7 @@
 
   function onMouseMove(e) {
     if (!active) return;
+    moveHintAway(e.clientY);
     const el = deepElementFromPoint(e.clientX, e.clientY);
     if (!el) return;
     if (isOverlayElement(el)) return;
@@ -357,6 +412,7 @@
     document.addEventListener('click', onClick, true);
     document.addEventListener('keydown', onKeyDown, true);
     document.body.classList.add('ionscrape-picking');
+    showHint(mode);
 
     if (scopeEl) {
       // Stały, konkretny cel (np. weryfikacja na N-tym elemencie) — od razu
@@ -380,6 +436,7 @@
     lastScopeContainer = undefined;
     hideBox();
     hideScopeBox();
+    hideHint();
     if (scopeReposition) {
       window.removeEventListener('scroll', scopeReposition, true);
       window.removeEventListener('resize', scopeReposition, true);

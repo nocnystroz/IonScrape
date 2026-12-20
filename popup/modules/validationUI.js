@@ -83,7 +83,7 @@
     const errEl = body.querySelector('.field-validation-pattern-error');
     const refresh = () => {
       const n = countRules(field.validation);
-      summary.textContent = n ? t('valFieldSummary', n) : t('valFieldSummaryNone');
+      summary.textContent = n ? t('valFieldSummary', IonScrape.plural('cntRule', n)) : t('valFieldSummaryNone');
       const c = V.checkPattern(field.validation.pattern);
       errEl.textContent = c.ok ? '' : t('valPatternError', c.error);
     };
@@ -168,7 +168,7 @@
     const parts = [];
     if (jobValidation && jobValidation.verdict === 'rejected') parts.push(`<div class="ion-validation-verdict ion-error-text">${esc(t('valVerdictRejected'))}</div>`);
     if (v && (hasAnyRules(v.recipe) || v.result.invalidRows)) {
-      if (!v.result.invalidRows) parts.push(`<div class="ion-validation-ok">${esc(t('valSummaryOk', v.result.total))}</div>`);
+      if (!v.result.invalidRows) parts.push(`<div class="ion-validation-ok">${esc(t('valSummaryOk', IonScrape.plural('cntRow', v.result.total)))}</div>`);
       else {
         const byField = Object.entries(v.result.fields)
           .filter(([, st]) => st.invalid)

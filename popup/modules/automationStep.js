@@ -447,7 +447,7 @@
     });
     state.au.confirmMode = mode;
     els.auConfirm.style.display = '';
-    els.auConfirmText.textContent = t(mode === 'enable' ? 'auConfirmEnableText' : 'auConfirmText', flat.length, state.hostname || '');
+    els.auConfirmText.textContent = t(mode === 'enable' ? 'auConfirmEnableText' : 'auConfirmText', IonScrape.plural('cntStep', flat.length), state.hostname || '');
     els.auConfirmList.textContent = '';
     for (const line of flat) els.auConfirmList.appendChild(el('li', {}, line));
     els.btnAuConfirm.textContent = t(mode === 'enable' ? 'auConfirmEnable' : 'auConfirmRun');
@@ -555,7 +555,7 @@
     let text = t('auProgress', label, a.current || 0, a.total || 0, a.counts.ok, a.counts.skipped, a.counts.failed);
     if (a.awaitUser && sum.status === 'paused') text += ` ${t('auNeedsUser', a.awaitUser.message)}`;
     else if (sum.message) text += ` ${sum.message}`;
-    if (isFinal(sum.status)) text += ` ${t('auFinished', t('ppAuRows', sum.rowCount || 0))}`;
+    if (isFinal(sum.status)) text += ` ${t('auFinished', IonScrape.plural('cntRow', sum.rowCount || 0))}`;
     setStatus(text, ['error', 'blocked', 'rejected'].includes(sum.status));
     els.auProgress.style.display = '';
     els.auProgress.max = Math.max(1, a.total || 1);

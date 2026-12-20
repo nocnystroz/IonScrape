@@ -99,7 +99,7 @@
     if (target === 'runner-json') addList(t('cgNotes'), [t('cgRunnerDoc')]);
     els.btnCgDownload.disabled = false;
     els.btnCgCopy.disabled = false;
-    els.cgStatus.textContent = t('cgGenerated', res.filename, res.code.length);
+    els.cgStatus.textContent = t('cgGenerated', res.filename, IonScrape.plural('cntChar', res.code.length));
     return res;
   };
 
@@ -153,7 +153,7 @@
       els.whPreview.textContent = t('whPreviewNone');
     } else {
       const d = W().describe(c, rows);
-      els.whPreview.textContent = d.error ? t('whInvalid', d.error) : t('whPreview', d.rows, d.columns, d.batches, d.address, d.headerName ? t('whPreviewHeader', d.headerName) : '');
+      els.whPreview.textContent = d.error ? t('whInvalid', d.error) : t('whPreview', IonScrape.plural('cntRow', d.rows), IonScrape.plural('cntColumn', d.columns), IonScrape.plural('cntBatch', d.batches), d.address, d.headerName ? t('whPreviewHeader', d.headerName) : '');
     }
     els.btnWhSend.disabled = !(c.enabled && c.url && rows.length);
     els.btnWhPing.disabled = !c.url;

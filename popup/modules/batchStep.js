@@ -164,7 +164,7 @@
           const label = g === true ? t('batchDomainGranted') : g === false ? t('batchDomainMissing') : '…';
           return `<li data-origin="${P.escapeAttr(origin)}">${esc(Permissions.hostnameFromOrigin(origin))} (${esc(
             origin.split(':')[0]
-          )}) — ${esc(t('batchDomainUrls', count))} — ${esc(label)}</li>`;
+          )}) — ${esc(IonScrape.plural('cntUrl', count))} — ${esc(label)}</li>`;
         })
         .join('');
       parts.push(`<div>${esc(t('batchPreviewDomainsTitle'))}</div><ul class="ion-batch-preview-list ion-batch-domains">${li}</ul>`);

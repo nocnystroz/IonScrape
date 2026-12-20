@@ -338,8 +338,8 @@
           <label><input type="checkbox" class="field-strip-html" /> ${P.escapeHtml(t('ppTrStripHtml'))}</label>
         </div>
         <div class="ion-field-row">
-          <input type="text" class="field-find" placeholder="${P.escapeAttr(t('ppTrFindPh'))}" style="flex:1 1 90px;" />
-          <input type="text" class="field-replace" placeholder="${P.escapeAttr(t('ppTrReplacePh'))}" style="flex:1 1 90px;" />
+          <input type="text" class="field-find" aria-label="${P.escapeAttr(t('ppTrFindPh'))}" placeholder="${P.escapeAttr(t('ppTrFindPh'))}" style="flex:1 1 90px;" />
+          <input type="text" class="field-replace" aria-label="${P.escapeAttr(t('ppTrReplacePh'))}" placeholder="${P.escapeAttr(t('ppTrReplacePh'))}" style="flex:1 1 90px;" />
           <label><input type="checkbox" class="field-is-regex" /> ${P.escapeHtml(t('ppRegexLabel'))}</label>
         </div>
       </details>`;

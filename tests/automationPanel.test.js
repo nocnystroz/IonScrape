@@ -130,7 +130,7 @@ module.exports = async function run() {
     d.getElementById('btn-au-run').click();
     await tick();
     const box = d.getElementById('au-confirm');
-    assertTrue(box.style.display !== 'none' && /wykona 2 kroków na stronie przyklad\.test/.test(d.getElementById('au-confirm-text').textContent), 'potwierdzenie: „Ten przepis wykona 2 kroków na stronie przyklad.test”');
+    assertTrue(box.style.display !== 'none' && /wykona na stronie przyklad\.test następujące kroki \(2 kroki\)/.test(d.getElementById('au-confirm-text').textContent), 'potwierdzenie: „Ten przepis wykona 2 kroków na stronie przyklad.test”');
     assertEqual(d.querySelectorAll('#au-confirm-list li').length, 2, 'podgląd listy kroków przed uruchomieniem');
     assertTrue(!runtime.some((m) => m.type === M.TASK_START), 'bez potwierdzenia nic nie jest uruchamiane');
     d.getElementById('btn-au-confirm').click();

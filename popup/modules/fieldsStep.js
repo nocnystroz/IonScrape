@@ -131,8 +131,8 @@
   function fieldRowMarkup(field) {
     const esc = P.escapeHtml;
     return `
-      <input type="text" class="field-name" value="${P.escapeAttr(field.name)}" />
-      <select class="field-attr">
+      <input type="text" class="field-name" value="${P.escapeAttr(field.name)}" aria-label="${P.escapeAttr(IonScrape.t('ppFieldNameAria'))}" />
+      <select class="field-attr" aria-label="${P.escapeAttr(IonScrape.t('ppFieldAttrAria'))}">
         <option value="text">${esc(t('ppAttrText'))}</option>
         <option value="href">${esc(t('ppAttrHref'))}</option>
         <option value="src">${esc(t('ppAttrSrc'))}</option>
@@ -140,10 +140,10 @@
         <option value="html">${esc(t('ppAttrHtml'))}</option>
         <option value="custom">${esc(t('ppAttrCustom'))}</option>
       </select>
-      <input type="text" class="field-custom-attr" placeholder="${P.escapeAttr(t('ppAttrCustomPh'))}" style="display:none; width:70px;" />
+      <input type="text" class="field-custom-attr" aria-label="${P.escapeAttr(IonScrape.t('ppFieldCustomAttrAria'))}" placeholder="${P.escapeAttr(t('ppAttrCustomPh'))}" style="display:none; width:70px;" />
       <button class="ion-btn secondary field-toggle-xpath" type="button" title="${P.escapeAttr(t('ppToggleXpathTitle'))}">${field.selectorType.toUpperCase()}</button>
-      <button class="ion-btn danger field-remove" type="button">✕</button>
-      <input type="text" class="field-selector ion-selector-input" style="flex-basis:100%;" spellcheck="false" value="${P.escapeAttr(P.fieldSelectorValue(field))}" />
+      <button class="ion-btn danger field-remove ion-icon-btn" type="button" aria-label="${P.escapeAttr(IonScrape.t('ppFieldRemoveAria', field.name))}" title="${P.escapeAttr(IonScrape.t('ppFieldRemoveAria', field.name))}">✕</button>
+      <input type="text" class="field-selector ion-selector-input" style="flex-basis:100%;" spellcheck="false" aria-label="${P.escapeAttr(IonScrape.t('ppFieldSelectorAria'))}" value="${P.escapeAttr(P.fieldSelectorValue(field))}" />
       <div class="ion-field-verify-row" style="flex-basis:100%; display:flex; align-items:center; gap:6px;">
         <button class="ion-btn secondary field-verify" type="button">${esc(t('ppVerifyButton'))}</button>
         <span class="field-verify-status ion-muted"></span>
@@ -164,10 +164,10 @@
   // Typy, czyszczenie i walidacja — te same widżety co dla pól CSS/XPath.
   function structRowMarkup(field) {
     return `
-      <input type="text" class="field-name" value="${P.escapeAttr(field.name)}" />
+      <input type="text" class="field-name" value="${P.escapeAttr(field.name)}" aria-label="${P.escapeAttr(IonScrape.t('ppFieldNameAria'))}" />
       <span class="ion-qx-badge ion-sd-badge" data-str-title="sdFieldPathTitle">${P.escapeHtml(IonScrape.t('sdFieldBadge'))}</span>
-      <button class="ion-btn danger field-remove" type="button">✕</button>
-      <input type="text" class="field-selector ion-selector-input" style="flex-basis:100%;" spellcheck="false" title="${P.escapeAttr(IonScrape.t('sdFieldPathTitle'))}" value="${P.escapeAttr(field.selector || '')}" />
+      <button class="ion-btn danger field-remove ion-icon-btn" type="button" aria-label="${P.escapeAttr(IonScrape.t('ppFieldRemoveAria', field.name))}" title="${P.escapeAttr(IonScrape.t('ppFieldRemoveAria', field.name))}">✕</button>
+      <input type="text" class="field-selector ion-selector-input" style="flex-basis:100%;" spellcheck="false" aria-label="${P.escapeAttr(IonScrape.t('ppFieldSelectorAria'))}" title="${P.escapeAttr(IonScrape.t('sdFieldPathTitle'))}" value="${P.escapeAttr(field.selector || '')}" />
       <div class="ion-field-verify-row" style="flex-basis:100%; display:flex; align-items:center; gap:6px;">
         <button class="ion-btn secondary field-verify" type="button">${P.escapeHtml(IonScrape.t('sdVerifyButton'))}</button>
         <span class="field-verify-status ion-muted ion-wrap-anywhere"></span>

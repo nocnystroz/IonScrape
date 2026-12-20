@@ -35,7 +35,7 @@
       .map(
         (c, i) => `
         <button type="button" class="ion-auto-detect-candidate" data-idx="${i}">
-          <span class="count">${P.escapeHtml(t('ppCandidateCount', c.matchCount))}</span> — <code>${P.escapeHtml(c.itemSelector)}</code>
+          <span class="count">${P.escapeHtml(IonScrape.plural('cntItem', c.matchCount))}</span> — <code>${P.escapeHtml(c.itemSelector)}</code>
           <span class="sample">${P.escapeHtml(c.sampleText || t('ppNoText'))}</span>
         </button>`
       )

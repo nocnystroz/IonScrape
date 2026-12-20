@@ -1,26 +1,103 @@
-/* IonScrape — wspólny layout popupu i strony ustawień (wzorowany na Layout.tsx z GSC Scraper) */
+/* IonScrape — wspólny layout popupu i strony ustawień (wzorowany na Layout.tsx z GSC Scraper)
+ *
+ * v0.1.45: JEDNO miejsce na tokeny wyglądu (kolory, odstępy, promienie,
+ * typografia, cienie) + tryb ciemny (prefers-color-scheme). Kolor marki
+ * (#0f6e5c) i ikony bez zmian. Bez czcionek z sieci — stos systemowy.
+ */
 
 :root {
+  color-scheme: light dark;
+  /* kolory */
   --ion-primary: #0f6e5c;
   --ion-primary-dark: #0a4d40;
-  --ion-bg: #f7faf9;
+  --ion-primary-soft: rgba(15, 110, 92, 0.09);
+  --ion-on-primary: #ffffff;
+  --ion-bg: #f2f6f5;
   --ion-card-bg: #ffffff;
-  --ion-border: #dbe5e2;
-  --ion-text: #1b2b28;
-  --ion-text-muted: #5c6b68;
-  --ion-danger: #c0392b;
-  --ion-warning-bg: #fff7e6;
-  --ion-warning-border: #f0c36d;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --ion-surface-2: #f6f9f8;
+  --ion-border: #d4dfdb;
+  --ion-border-strong: #a9bbb6;
+  --ion-text: #17282a;
+  --ion-text-muted: #4f5e5b;
+  --ion-danger: #b42318;
+  --ion-danger-soft: rgba(180, 35, 24, 0.08);
+  --ion-ok: #18723a;
+  --ion-ok-bg: #e9f6ee;
+  --ion-ok-border: #b3dcc2;
+  --ion-warn-text: #7a4f00;
+  --ion-warning-bg: #fff6e3;
+  --ion-warning-border: #e9bd62;
+  --ion-info-bg: #eef5fa;
+  --ion-info-border: #b7d3e6;
+  --ion-violet: #5b4bd6;
+  --ion-focus: #0b57d0;
+  --ion-code-bg: #1b2b28;
+  --ion-code-text: #dfeee9;
+  --ion-input-bg: #ffffff;
+  --ion-header-bg: #0f6e5c;
+  /* odstępy, promienie, cienie */
+  --ion-s1: 4px;
+  --ion-s2: 8px;
+  --ion-s3: 12px;
+  --ion-s4: 16px;
+  --ion-r-sm: 5px;
+  --ion-r: 8px;
+  --ion-r-lg: 12px;
+  --ion-shadow: 0 1px 2px rgba(16, 40, 36, 0.06), 0 1px 1px rgba(16, 40, 36, 0.04);
+  --ion-shadow-pop: 0 8px 24px rgba(16, 40, 36, 0.18);
+  /* typografia (min. 12 px dla treści, 11.5 px dla podpisów) */
+  --ion-fs-xs: 11.5px;
+  --ion-fs-sm: 12.5px;
+  --ion-fs: 13px;
+  --ion-fs-lg: 15px;
+  --ion-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Helvetica, Arial, sans-serif;
+  --ion-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-family: var(--ion-font);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ion-primary: #4cc3a5;
+    --ion-primary-dark: #7dd9c1;
+    --ion-primary-soft: rgba(76, 195, 165, 0.14);
+    --ion-on-primary: #06231d;
+    --ion-bg: #0f1615;
+    --ion-card-bg: #17211f;
+    --ion-surface-2: #1c2826;
+    --ion-border: #2e3d3a;
+    --ion-border-strong: #4a5f5a;
+    --ion-text: #e3ece9;
+    --ion-text-muted: #a3b5b0;
+    --ion-danger: #ff8f84;
+    --ion-danger-soft: rgba(255, 143, 132, 0.12);
+    --ion-ok: #74d996;
+    --ion-ok-bg: #15281c;
+    --ion-ok-border: #2c5a3c;
+    --ion-warn-text: #f2c86a;
+    --ion-warning-bg: #2a2212;
+    --ion-warning-border: #6e5523;
+    --ion-info-bg: #13232d;
+    --ion-info-border: #2c4a5e;
+    --ion-violet: #a99cff;
+    --ion-focus: #8ab4f8;
+    --ion-code-bg: #0b1210;
+    --ion-input-bg: #111a18;
+    --ion-header-bg: #0c4d41;
+    --ion-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --ion-shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.55);
+  }
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 html, body {
   margin: 0;
   padding: 0;
   color: var(--ion-text);
   background: var(--ion-bg);
+  font-size: var(--ion-fs);
+  line-height: 1.45;
 }
 
 /* Panel boczny sam narzuca swoją szerokość (użytkownik może go rozciągnąć),
@@ -33,20 +110,48 @@ body {
   min-height: 100vh;
 }
 
+/* Widoczny fokus dla klawiatury (WCAG 2.4.7) — wszędzie, także na
+   przyciskach w kolorze marki (dlatego osobny kolor fokusu). */
+:focus-visible {
+  outline: 2px solid var(--ion-focus);
+  outline-offset: 2px;
+}
+
+a { color: var(--ion-primary); }
+
+input[type='text'], input[type='number'], input[type='search'], input[type='password'],
+input:not([type]), select, textarea {
+  font: inherit;
+  font-size: var(--ion-fs-sm);
+  color: var(--ion-text);
+  background: var(--ion-input-bg);
+  border: 1px solid var(--ion-border-strong);
+  border-radius: var(--ion-r-sm);
+  min-height: 30px;
+  padding: 4px 7px;
+}
+textarea { min-height: 0; }
+input[type='checkbox'], input[type='radio'] {
+  accent-color: var(--ion-primary);
+  width: 15px;
+  height: 15px;
+  margin: 0 4px 0 0;
+  vertical-align: -2px;
+}
+input[type='color'] { min-height: 30px; padding: 2px; border-radius: var(--ion-r-sm); border: 1px solid var(--ion-border-strong); background: var(--ion-input-bg); }
+
 /* Gdy popup.html jest otwarty jako pełna karta (chrome.tabs.create), okno jest
    znacznie szersze niż panel — przełączamy na tryb "strony". Ten sam próg
    (650px) jest sprawdzany w JS w layout.js (IonLayout.init) do sterowania
    widocznością przycisku fullscreen. */
 @media (min-width: 650px) {
-  .ion-tab-mode {
-    background: #eef1f0;
-  }
   .ion-tab-mode .ion-page {
-    max-width: 900px;
-    margin: 32px auto;
+    max-width: 920px;
+    margin: 28px auto;
     background: var(--ion-card-bg);
-    border-radius: 10px;
-    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.1);
+    border: 1px solid var(--ion-border);
+    border-radius: var(--ion-r-lg);
+    box-shadow: var(--ion-shadow-pop);
     padding: 24px 28px;
   }
 }
@@ -66,19 +171,19 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 14px;
-  background: var(--ion-primary);
+  padding: 9px 14px;
+  background: var(--ion-header-bg);
   color: #fff;
 }
 
 .ion-tab-mode .ion-header {
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--ion-r-lg) var(--ion-r-lg) 0 0;
   margin: -24px -28px 20px -28px;
   padding: 14px 20px;
 }
 
 .ion-header h1 {
-  font-size: 15px;
+  font-size: var(--ion-fs-lg);
   font-weight: 700;
   margin: 0;
   letter-spacing: 0.2px;
@@ -86,12 +191,12 @@ body {
 
 .ion-fullscreen-btn {
   appearance: none;
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.55);
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
-  border-radius: 6px;
-  width: 28px;
-  height: 28px;
+  border-radius: var(--ion-r-sm);
+  width: 32px;
+  height: 32px;
   font-size: 15px;
   line-height: 1;
   cursor: pointer;
@@ -99,10 +204,11 @@ body {
 .ion-fullscreen-btn:hover {
   background: rgba(255, 255, 255, 0.24);
 }
+.ion-fullscreen-btn:focus-visible { outline-color: #fff; }
 
 #ion-main-slot {
   flex: 1;
-  padding: 14px;
+  padding: 12px;
 }
 
 .ion-tab-mode #ion-main-slot {
@@ -114,7 +220,7 @@ body {
   border-top: 1px solid var(--ion-border);
   text-align: center;
   color: var(--ion-text-muted);
-  font-size: 11px;
+  font-size: var(--ion-fs-xs);
 }
 
 .ion-tab-mode .ion-footer {
@@ -129,71 +235,107 @@ body {
   text-decoration: none;
   font-weight: 600;
   margin: 0 6px;
+  display: inline-block;
+  padding: 4px 0;
 }
 .ion-footer-links a:hover { text-decoration: underline; }
 
-/* Elementy współdzielone przez popup/options — przyciski, karty, itp. */
+/* ---------- Komponenty współdzielone przez panel i Ustawienia ---------- */
 
+/* Przyciski: primary (domyślny) / secondary / ghost / danger.
+   Min. 32 px wysokości — wygodny cel w wąskim panelu. */
 .ion-btn {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 32px;
   border: 1px solid var(--ion-primary);
   background: var(--ion-primary);
-  color: #fff;
-  border-radius: 6px;
-  padding: 7px 12px;
-  font-size: 12.5px;
+  color: var(--ion-on-primary);
+  border-radius: var(--ion-r-sm);
+  padding: 5px 11px;
+  font: inherit;
+  font-size: var(--ion-fs-sm);
   font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
   cursor: pointer;
+  max-width: 100%;
 }
-.ion-btn:hover { background: var(--ion-primary-dark); }
+.ion-btn:hover { background: var(--ion-primary-dark); border-color: var(--ion-primary-dark); }
 .ion-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .ion-btn.secondary {
+  background: var(--ion-card-bg);
+  color: var(--ion-primary);
+  border-color: var(--ion-border-strong);
+}
+.ion-btn.secondary:hover { background: var(--ion-primary-soft); border-color: var(--ion-primary); }
+
+.ion-btn.ghost {
   background: transparent;
+  border-color: transparent;
   color: var(--ion-primary);
 }
-.ion-btn.secondary:hover { background: rgba(15, 110, 92, 0.08); }
+.ion-btn.ghost:hover { background: var(--ion-primary-soft); }
 
 .ion-btn.danger {
   background: transparent;
   border-color: var(--ion-danger);
   color: var(--ion-danger);
 }
-.ion-btn.danger:hover { background: rgba(192, 57, 43, 0.08); }
+.ion-btn.danger:hover { background: var(--ion-danger-soft); }
+.ion-btn.danger-text { color: var(--ion-danger); }
+.ion-btn.danger-text:hover { background: var(--ion-danger-soft); }
+
+/* Dwuetapowe potwierdzenie (Ustawienia: usuń/wyczyść) */
+.ion-btn.ion-confirming {
+  background: var(--ion-danger);
+  border-color: var(--ion-danger);
+  color: #fff;
+}
 
 .ion-card {
   background: var(--ion-card-bg);
   border: 1px solid var(--ion-border);
-  border-radius: 8px;
+  border-radius: var(--ion-r);
+  box-shadow: var(--ion-shadow);
   padding: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .ion-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  border-radius: 8px;
-  padding: 10px 12px;
-  margin-bottom: 12px;
-  font-size: 12.5px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  border-radius: var(--ion-r);
+  padding: 9px 12px;
+  margin-bottom: 10px;
+  font-size: var(--ion-fs-sm);
 }
 .ion-banner.warn {
   background: var(--ion-warning-bg);
   border: 1px solid var(--ion-warning-border);
 }
 .ion-banner.ok {
-  background: #eaf7f0;
-  border: 1px solid #b7e3c8;
+  background: var(--ion-ok-bg);
+  border: 1px solid var(--ion-ok-border);
+}
+.ion-banner.info {
+  background: var(--ion-info-bg);
+  border: 1px solid var(--ion-info-border);
 }
 
 .ion-bio-card {
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  background: #eaf7f2;
-  border: 1px solid #bfe4d6;
+  background: var(--ion-ok-bg);
+  border: 1px solid var(--ion-ok-border);
   border-radius: 10px;
   padding: 14px;
 }
@@ -202,8 +344,17 @@ body {
   height: 56px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid #fff;
+  border: 2px solid var(--ion-card-bg);
   box-shadow: 0 0 0 1px var(--ion-border);
 }
 .ion-bio-card h3 { margin: 0 0 4px; font-size: 14px; }
-.ion-bio-card p { margin: 0 0 8px; font-size: 12.5px; color: var(--ion-text-muted); }
+.ion-bio-card p { margin: 0 0 8px; font-size: var(--ion-fs-sm); color: var(--ion-text-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

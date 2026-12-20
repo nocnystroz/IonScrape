@@ -48,6 +48,7 @@ const SUITES = [
   './layerPanel.test.js',
   './i18n.test.js',
   './wipe.test.js',
+  './uxShell.test.js',
 ];
 
 (async () => {

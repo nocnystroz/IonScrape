@@ -15,7 +15,7 @@
       <p class="ion-muted" style="margin-top:-4px;" data-str="opDomainsHint"></p>
       <div id="domains-list"></div>
       <div class="ion-add-domain-row">
-        <input type="text" id="new-domain-input" data-str-placeholder="opDomainPh" />
+        <input type="text" id="new-domain-input" data-str-placeholder="opDomainPh" data-str-aria="opDomainPh" />
         <button id="btn-add-domain" class="ion-btn" type="button" data-str="opDomainRequest"></button>
       </div>
       <div id="add-domain-error" class="ion-error-text"></div>
@@ -86,15 +86,15 @@
       <h4 data-str="lyOptTags"></h4>
       <div id="lyo-tags"></div>
       <div class="ion-field-row">
-        <input type="text" id="lyo-new-tag" maxlength="40" data-str-placeholder="lyOptTagNamePh" style="width:140px;" />
-        <input type="color" id="lyo-new-tag-color" value="#6366f1" />
+        <input type="text" id="lyo-new-tag" maxlength="40" data-str-placeholder="lyOptTagNamePh" data-str-aria="lyOptTagNamePh" style="width:140px;" />
+        <input type="color" id="lyo-new-tag-color" value="#6366f1" data-str-aria="ppColorAria" />
         <button id="btn-lyo-add-tag" class="ion-btn secondary" type="button" data-str="lyOptTagAdd"></button>
       </div>
       <h4 data-str="lyOptAnnotations"></h4>
       <div class="ion-field-row">
         <label><span data-str="lyOptFilterTag"></span> <select id="lyo-f-tag"></select></label>
-        <input type="text" id="lyo-f-domain" data-str-placeholder="lyOptFilterDomain" style="width:140px;" />
-        <input type="text" id="lyo-f-text" data-str-placeholder="lyOptFilterText" style="width:160px;" />
+        <input type="text" id="lyo-f-domain" data-str-placeholder="lyOptFilterDomain" data-str-aria="lyOptFilterDomain" style="width:140px;" />
+        <input type="text" id="lyo-f-text" data-str-placeholder="lyOptFilterText" data-str-aria="lyOptFilterText" style="width:160px;" />
         <label><span data-str="lyOptFilterRating"></span>
           <select id="lyo-f-rating">
             <option value="0">—</option>

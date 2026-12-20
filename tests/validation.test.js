@@ -697,7 +697,7 @@ module.exports = async function run() {
     req.checked = true;
     fire(window, req, 'change');
     assertEqual(P.state.recipe.fields[0].validation.required, true, '„wymagane” zapisane w polu przepisu');
-    assertTrue(/reguł 1/.test(v0.querySelector('summary').textContent), 'podsumowanie liczy reguły');
+    assertTrue(/Walidacja: 1 reguła/.test(v0.querySelector('summary').textContent), 'podsumowanie liczy reguły');
     const pat = lis[1].querySelector('[data-val="pattern"]');
     pat.value = '(a+)+';
     fire(window, pat, 'input');
@@ -719,7 +719,7 @@ module.exports = async function run() {
     await sleep(450);
     const wrap = P.els.previewWrap;
     assertEqual(wrap.querySelectorAll('tr.ion-row-invalid').length, 2, 'podgląd: 2 wiersze łamiące reguły wyróżnione');
-    assertTrue(/2 z 3 wierszy łamie reguły/.test(wrap.textContent), `podsumowanie „co by się nie zgadzało” („${(wrap.querySelector('.ion-validation-bad') || {}).textContent}”)`);
+    assertTrue(/wiersze z błędami: 2 z 3/.test(wrap.textContent), `podsumowanie „co by się nie zgadzało” („${(wrap.querySelector('.ion-validation-bad') || {}).textContent}”)`);
     assertTrue(!!wrap.querySelector('tr.ion-row-invalid td.ion-cell-error'), 'komórka z naruszeniem wyróżniona');
     const filter = wrap.querySelector('#validation-only-invalid');
     filter.checked = true;

@@ -67,14 +67,30 @@ ZIP package: `./scripts/build-zip.sh` → `dist/ionscrape-v<version>.zip` (conta
 
 ## 📖 Usage
 
+The panel has **four tabs** (work modes) and a **View: Simple / Full** switch in its header:
+
+| Tab | What it's for |
+|---|---|
+| **📋 List** | collect repeating items step by step: list → fields → pagination → detail pages → run and export (+ many URLs at once) |
+| **⚡ Quick** | emails, phones, links, images and tables in one click — no setup |
+| **📄 Page** | whole page or element as Markdown, screenshot, print/PDF |
+| **🧰 Tools** | structured data & JSON capture, click automation, annotation layer (full view only) |
+
+The **simple view** (default for new users) hides advanced tools — the Tools tab, webhook, classification, validation, computed fields, schedule, image download and export as script. Nothing is turned off; if a loaded recipe uses a hidden feature, the panel says so and offers “Show full view”. Users who already have saved recipes start in the full view.
+
 1. Open a page and click the IonScrape icon — the side panel opens.
 2. First run: read the short privacy notice and click **“I understand and accept”**.
-3. If the domain isn’t approved yet, click **“Allow”** and confirm Chrome’s prompt.
-4. Fastest: **⚡ Quick extract** (e-mails, phones, links, images, tables).
-5. Full configurator: **1.** pick the list container → **2.** add fields → **3.** pagination (optional) → **4.** detail pages (optional) → **5.** run and export (save as a recipe, schedule, diff, webhook) → **6.** many URLs at once.
-6. Extra cards: structured data & JSON capture, automation, page layer, Markdown, screenshots & print, export as script.
+3. If the site isn't approved yet, click **“Allow on this site”** and confirm Chrome's prompt. Until then, empty tabs explain why.
+4. **📋 List → “Start here”**: the main button **“🔎 Detect lists automatically”** (hover a candidate to see it on the page, click to choose) or “🖱️ Pick list on page”. The page shows an instruction bar (“click one list item · Esc cancels”) and a label of the hovered element (e.g. `li.product`).
+5. **2. Fields to collect** — “➕ Add field” for each value; name (= column), what to take (text, link…), plus HTML preview, cleanup, type and validation as collapsible chips.
+6. **3. Pagination** and **4. Detail page data** are optional — each step header shows its state (“✓ 24 items”, “✓ 3 fields”, “off”), and every card can be collapsed (remembered).
+7. **5. Run and export** — “▶️ Run collection”; the task runs in the background. When step 5 is off-screen, a **sticky action bar** appears (Run / Stop / CSV / Show results). The preview renders up to 200 rows (“Showing 200 · N rows in total”); CSV/JSON/XLSX/MD export contains everything.
+8. **Many URLs at once** — “📋 Run on URL list”.
+9. “🆕 Start over” and “🗑 Delete recipe” can be **undone** from the notification at the bottom for a few seconds.
 
-Settings (right-click the icon → Options): approved domains, background tasks, saved recipes, webhooks, page layer, data alerts, run history, diagnostic snapshots.
+**Keyboard:** Tab/Shift+Tab with a visible focus ring, ←/→/Home/End between tabs, Enter/Space to collapse cards, Esc cancels picking on the page. **Dark mode** follows the system (`prefers-color-scheme`); motion is reduced with `prefers-reduced-motion`. UI state (view, collapsed cards, last tab per browser tab) is stored under its own key `ionscrape_ui_v1`, never in recipes.
+
+Settings (right-click the icon → Options) have a section index at the top: approved domains, background tasks, saved recipes, webhooks, page layer, data alerts, run history, diagnostic snapshots, data wipe. Deleting a domain, recipe, run, history or snapshots needs a second click to confirm.
 
 ## 🧪 Tests
 
@@ -83,7 +99,7 @@ npm install   # once (jsdom only, for tests)
 npm test
 ```
 
-2911 assertions in v0.1.44; the tests load the **real extension files** into jsdom and a fake browser (tabs, navigation, scripting, permissions, storage, alarms). No browser or network needed.
+2988 assertions in v0.1.45; the tests load the **real extension files** into jsdom and a fake browser (tabs, navigation, scripting, permissions, storage, alarms). No browser or network needed.
 
 ## ⚠️ Known limitations (highlights)
 

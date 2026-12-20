@@ -32,6 +32,8 @@
   const KEEP_FINISHED = 10;
 
   const t = (k, ...a) => (global.IonScrape && global.IonScrape.t ? global.IonScrape.t(k, ...a) : k);
+  // Licznik z odmianą („5 rekordów”) — IonScrape.plural z shared/strings.js.
+  const NP = (b, n) => (global.IonScrape && global.IonScrape.plural ? global.IonScrape.plural(b, n) : String(n));
 
   // Mapa kod → etykieta z napisem pobieranym w chwili odczytu (getter), żeby
   // zachować API `Tasks.STATUS_LABELS[kod]` i tłumaczyć dopiero przy użyciu.
@@ -258,14 +260,14 @@
     const label = STATUS_LABELS[summary.status] || summary.status;
     if (summary.batch) {
       const b = summary.batch;
-      let text = t('opDescBatch', label, b.done, b.total, b.ok, b.error, b.blocked, b.skipped, b.rejected ? t('opDescBatchRejected', b.rejected) : '', summary.rowCount || 0);
+      let text = t('opDescBatch', label, b.done, b.total, b.ok, b.error, b.blocked, b.skipped, b.rejected ? t('opDescBatchRejected', b.rejected) : '', NP('cntRecord', summary.rowCount || 0));
       if (summary.message) text += ` ${summary.message}`;
       return text;
     }
     const parts = [label];
     if (summary.status === 'running' && summary.phase) parts.push(`(${PHASE_LABELS[summary.phase] || summary.phase})`);
     const detail = summary.detailTotal ? t('opDescDetail', summary.detailDone || 0, summary.detailTotal) : '';
-    let text = t('opDescSingle', parts.join(' '), summary.rowCount || 0, summary.pagesDone || 0, detail);
+    let text = t('opDescSingle', parts.join(' '), NP('cntRecord', summary.rowCount || 0), summary.pagesDone || 0, detail);
     if (summary.message) text += ` ${summary.message}`;
     return text;
   }

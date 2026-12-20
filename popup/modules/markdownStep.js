@@ -90,7 +90,7 @@
     els.mdPreview.textContent =
       out.markdown.length > PREVIEW_CHARS ? `${out.markdown.slice(0, PREVIEW_CHARS)}\n…` : out.markdown;
     els.mdResult.style.display = '';
-    const parts = [t('mdStatusDone', out.markdown.length)];
+    const parts = [t('mdStatusDone', IonScrape.plural('cntChar', out.markdown.length))];
     if (res.removed) parts.push(t('mdStatusRemoved', res.removed));
     if (res.mode === 'page' && !out.usedReadability) parts.push(t('mdStatusNoArticle'));
     setStatus(parts.join(' '));

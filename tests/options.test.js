@@ -163,7 +163,12 @@ module.exports = async function run() {
   assertEqual(doc.querySelectorAll('.ion-history-row').length, 1, 'zmniejszenie retencji od razu przycina historię');
   assertTrue(!('ionscrape_history_rows_h2' in ctx.local.data), 'przycięte przebiegi zwalniają miejsce');
 
-  doc.querySelector('.ion-history-row .btn-history-delete').click();
+  // v0.1.45: usuwanie jest dwuetapowe — pierwsze kliknięcie tylko pyta.
+  const delBtn = doc.querySelector('.ion-history-row .btn-history-delete');
+  delBtn.click();
+  await new Promise((r) => setTimeout(r, 30));
+  assertTrue(delBtn.classList.contains('ion-confirming') && doc.querySelectorAll('.ion-history-row').length === 1, 'pierwsze kliknięcie „Usuń” prosi o potwierdzenie i niczego nie usuwa');
+  delBtn.click();
   await new Promise((r) => setTimeout(r, 60));
   assertTrue(doc.getElementById('history-list').textContent.includes('Brak zapisanych'), 'usunięcie ostatniego przebiegu');
   void window;
@@ -203,12 +208,12 @@ module.exports = async function run() {
     const d2 = c2.doc;
     const tasks = d2.querySelectorAll('.ion-task-row');
     assertEqual(tasks.length, 1, 'zadania-dzieci partii nie są pokazywane osobno');
-    assertTrue(/1 z 2 URL-i/.test(tasks[0].textContent), `partia pokazuje postęp „X z N URL-i” („${tasks[0].textContent.replace(/\s+/g, ' ').trim().slice(0, 120)}”)`);
+    assertTrue(/URL-e: 1\/2/.test(tasks[0].textContent), `partia pokazuje postęp „X z N URL-i” („${tasks[0].textContent.replace(/\s+/g, ' ').trim().slice(0, 120)}”)`);
     const rr = d2.querySelector('.ion-recipe-row[data-recipe-id="r-l"]');
     assertTrue(rr.textContent.includes('lista URL-i (2)'), 'przepis pokazuje, że ma listę URL-i');
     assertTrue(!rr.querySelector('.btn-run-recipe').disabled, 'przepis z listą da się uruchomić bez adresu startowego');
     const hr = d2.querySelector('.ion-history-row[data-run-id="hb"]');
-    assertTrue(hr.textContent.includes('Partia: 2 URL-i · ok: 1 · błędy: 0 · zablokowane: 1'), 'historia: metadane partii');
+    assertTrue(hr.textContent.includes('Partia: 2 adresy URL · ok: 1 · błędy: 0 · zablokowane: 1'), 'historia: metadane partii');
     const captured = [];
     c2.window.IonScrape.Export.exportCsv = (rows, cols) => captured.push({ rows, cols });
     hr.querySelector('.btn-history-csv').click();

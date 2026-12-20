@@ -76,7 +76,7 @@
     "description": "Karta „Strona jako Markdown”"
   },
   "mdStatusDone": {
-    "message": "Gotowe: $COUNT$ znaków Markdown.",
+    "message": "Gotowe: Markdown, $COUNT$.",
     "description": "Karta „Strona jako Markdown”",
     "placeholders": {
       "count": {
@@ -291,7 +291,7 @@
     }
   },
   "capStatusParts": {
-    "message": "Wynik przekracza limit płótna (ok. 16 tys. px) — podzielono na $COUNT$ plików PNG.",
+    "message": "Wynik przekracza limit płótna (ok. 16 tys. px) — podzielono na pliki PNG: $COUNT$.",
     "description": "Karta „Zrzuty ekranu i druk” — popup/modules/captureStep.js",
     "placeholders": {
       "count": {
@@ -635,15 +635,6 @@
     "message": "brak zgody — Start poprosi",
     "description": "„Wiele URL-i naraz” — popup/modules/batchStep.js"
   },
-  "batchDomainUrls": {
-    "message": "$COUNT$ URL-i",
-    "description": "„Wiele URL-i naraz” — popup/modules/batchStep.js",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "batchErrorNoUrls": {
     "message": "⚠️ Lista nie zawiera żadnego poprawnego adresu http(s).",
     "description": "„Wiele URL-i naraz” — popup/modules/batchStep.js"
@@ -696,7 +687,7 @@
     }
   },
   "batchConsentAsking": {
-    "message": "Proszę o zgodę na $COUNT$ domen jednym oknem Chrome…",
+    "message": "Proszę o zgodę jednym oknem Chrome (domeny: $COUNT$)…",
     "description": "„Wiele URL-i naraz” — popup/modules/batchStep.js",
     "placeholders": {
       "count": {
@@ -705,7 +696,7 @@
     }
   },
   "batchConsentDenied": {
-    "message": "⚠️ Nie udzielono zgody na $COUNT$ domen — ich adresy dostaną status „zablokowany”, reszta partii ruszy.",
+    "message": "⚠️ Brak zgody (domeny: $COUNT$) — ich adresy dostaną status „zablokowany”, reszta partii ruszy.",
     "description": "„Wiele URL-i naraz” — popup/modules/batchStep.js",
     "placeholders": {
       "count": {
@@ -714,7 +705,7 @@
     }
   },
   "batchConsentGranted": {
-    "message": "✅ Zgoda udzielona dla $COUNT$ domen.",
+    "message": "✅ Zgoda udzielona (domeny: $COUNT$).",
     "description": "„Wiele URL-i naraz” — popup/modules/batchStep.js",
     "placeholders": {
       "count": {
@@ -727,7 +718,7 @@
     "description": "„Wiele URL-i naraz” — popup/modules/batchStep.js"
   },
   "batchProgress": {
-    "message": "$DONE$ z $TOTAL$ URL-i · ok: $OK$ · błędy: $ERRORS$ · zablokowane: $BLOCKED$ · pominięte: $SKIPPED$ · rekordów: $RECORDS$",
+    "message": "URL-e: $DONE$/$TOTAL$ · ok: $OK$ · błędy: $ERRORS$ · zablokowane: $BLOCKED$ · pominięte: $SKIPPED$ · rekordy: $RECORDS$",
     "description": "„Wiele URL-i naraz” — popup/modules/batchStep.js",
     "placeholders": {
       "done": {
@@ -778,7 +769,7 @@
     "description": "„Wiele URL-i naraz” — popup/modules/batchStep.js"
   },
   "historyBatchMeta": {
-    "message": "Partia: $TOTAL$ URL-i · ok: $OK$ · błędy: $ERRORS$ · zablokowane: $BLOCKED$ · pominięte: $SKIPPED$",
+    "message": "Partia: $TOTAL$ · ok: $OK$ · błędy: $ERRORS$ · zablokowane: $BLOCKED$ · pominięte: $SKIPPED$",
     "description": "„Wiele URL-i naraz” — popup/modules/batchStep.js",
     "placeholders": {
       "total": {
@@ -989,7 +980,7 @@
     "description": "„Szybkie wyciąganie” i tryb tabeli — popup/modules/quickStep.js"
   },
   "qxStatusTruncated": {
-    "message": "⚠️ Wynik przycięto do $COUNT$ wierszy.",
+    "message": "⚠️ Wynik przycięto do limitu: $COUNT$.",
     "description": "„Szybkie wyciąganie” i tryb tabeli — popup/modules/quickStep.js",
     "placeholders": {
       "count": {
@@ -1092,7 +1083,7 @@
     "description": "„Szybkie wyciąganie” i tryb tabeli — popup/modules/quickStep.js"
   },
   "qxStatusTableData": {
-    "message": "Wyciągnięto $TABLES$ tabel, łącznie $ROWS$ wierszy.",
+    "message": "Wynik: $TABLES$, łącznie $ROWS$.",
     "description": "„Szybkie wyciąganie” i tryb tabeli — popup/modules/quickStep.js",
     "placeholders": {
       "tables": {
@@ -1104,7 +1095,7 @@
     }
   },
   "qxStatusCopied": {
-    "message": "✅ Skopiowano do schowka ($COUNT$ wierszy, format TSV — wklej do arkusza).",
+    "message": "✅ Skopiowano do schowka ($COUNT$, format TSV — wklej do arkusza).",
     "description": "„Szybkie wyciąganie” i tryb tabeli — popup/modules/quickStep.js",
     "placeholders": {
       "count": {
@@ -1184,7 +1175,7 @@
     }
   },
   "qxTableMeta": {
-    "message": "$ROWS$ wierszy × $COLUMNS$ kolumn",
+    "message": "$ROWS$ × $COLUMNS$",
     "description": "„Szybkie wyciąganie” i tryb tabeli — popup/modules/quickStep.js",
     "placeholders": {
       "rows": {
@@ -1221,7 +1212,7 @@
     }
   },
   "qxPreviewShowing": {
-    "message": "Podgląd: $SHOWN$ z $TOTAL$ wierszy.",
+    "message": "Podgląd: pokazano $SHOWN$ · łącznie $TOTAL$.",
     "description": "„Szybkie wyciąganie” i tryb tabeli — popup/modules/quickStep.js",
     "placeholders": {
       "shown": {
@@ -1916,14 +1907,14 @@
     "description": "Import/eksport przepisów — shared/recipeTransferView.js"
   },
   "rtExported": {
-    "message": "💾 Zapisano $COUNT$ przepis(ów) do pliku $FILE$.",
+    "message": "💾 Zapisano do pliku $FILE$: $COUNT$.",
     "description": "Import/eksport przepisów — shared/recipeTransferView.js",
     "placeholders": {
-      "count": {
-        "content": "$1"
-      },
       "file": {
         "content": "$2"
+      },
+      "count": {
+        "content": "$1"
       }
     }
   },
@@ -1949,7 +1940,7 @@
     }
   },
   "rtSummary": {
-    "message": "W pliku: $COUNT$ przepisów (konflikty: $CONFLICTS$, odrzucone: $REJECTED$).",
+    "message": "W pliku: $COUNT$ (konflikty: $CONFLICTS$, odrzucone: $REJECTED$).",
     "description": "Import/eksport przepisów — shared/recipeTransferView.js",
     "placeholders": {
       "count": {
@@ -2043,7 +2034,7 @@
     "description": "Walidacja wyniku i alerty danych (v0.1.39) — popup/modules/validationUI.js, options"
   },
   "valFieldSummary": {
-    "message": "✅ Walidacja: reguł $COUNT$",
+    "message": "✅ Walidacja: $COUNT$",
     "description": "Walidacja wyniku i alerty danych (v0.1.39) — popup/modules/validationUI.js, options",
     "placeholders": {
       "count": {
@@ -2169,7 +2160,7 @@
     "description": "Walidacja wyniku i alerty danych (v0.1.39) — popup/modules/validationUI.js, options"
   },
   "valSummaryOk": {
-    "message": "✅ Walidacja: $COUNT$ wierszy bez naruszeń reguł.",
+    "message": "✅ Walidacja: $COUNT$ bez naruszeń reguł.",
     "description": "Walidacja wyniku i alerty danych (v0.1.39) — popup/modules/validationUI.js, options",
     "placeholders": {
       "count": {
@@ -2178,7 +2169,7 @@
     }
   },
   "valSummaryBad": {
-    "message": "⚠️ Walidacja: $INVALID$ z $TOTAL$ wierszy łamie reguły — $DETAILS$",
+    "message": "⚠️ Walidacja: wiersze z błędami: $INVALID$ z $TOTAL$ — $DETAILS$",
     "description": "Walidacja wyniku i alerty danych (v0.1.39) — popup/modules/validationUI.js, options",
     "placeholders": {
       "invalid": {
@@ -2471,7 +2462,7 @@
     }
   },
   "sdListItemBlock": {
-    "message": "📋 Pierwszy element listy (ścieżki względne, $COUNT$ elementów)",
+    "message": "📋 Pierwszy element listy (ścieżki względne, $COUNT$)",
     "description": "Dane strukturalne i podsłuch JSON (v0.1.40) — popup/modules/structStep.js",
     "placeholders": {
       "count": {
@@ -2546,7 +2537,7 @@
     }
   },
   "sdListSet": {
-    "message": "✅ Lista ze struktury: $PATH$ ($COUNT$ elementów).",
+    "message": "✅ Lista ze struktury: $PATH$ ($COUNT$).",
     "description": "Dane strukturalne i podsłuch JSON (v0.1.40) — popup/modules/structStep.js",
     "placeholders": {
       "path": {
@@ -2760,7 +2751,7 @@
     "description": "Dane strukturalne i podsłuch JSON (v0.1.40) — popup/modules/structStep.js"
   },
   "netStatusOn": {
-    "message": "🎧 Podsłuch aktywny$SINCE$ — przechwycono $COUNT$ odpowiedzi JSON (ok. $SIZE_KB$ KB).",
+    "message": "🎧 Podsłuch aktywny$SINCE$ — przechwycono: $COUNT$ (JSON, ok. $SIZE_KB$ KB).",
     "description": "Dane strukturalne i podsłuch JSON (v0.1.40) — popup/modules/structStep.js",
     "placeholders": {
       "since": {
@@ -2847,15 +2838,6 @@
   },
   "netItems": {
     "message": "[$COUNT$]",
-    "description": "Dane strukturalne i podsłuch JSON (v0.1.40) — popup/modules/structStep.js",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "netGroupCount": {
-    "message": "$COUNT$ odpowiedzi",
     "description": "Dane strukturalne i podsłuch JSON (v0.1.40) — popup/modules/structStep.js",
     "placeholders": {
       "count": {
@@ -3003,7 +2985,7 @@
     }
   },
   "epPreviewRows": {
-    "message": "Podgląd: $RECORDS$ rekordów, pokazano $ROWS$ wierszy.",
+    "message": "Podgląd: $RECORDS$, pokazano: $ROWS$.",
     "description": "Dane strukturalne i podsłuch JSON (v0.1.40) — popup/modules/structStep.js",
     "placeholders": {
       "records": {
@@ -3097,7 +3079,7 @@
     "description": "Eksport jako skrypt (v0.1.41, shared/codegen/*, popup/modules/bridgeStep.js)"
   },
   "cgGenerated": {
-    "message": "✅ Wygenerowano $FILE$ ($CHARS$ znaków).",
+    "message": "✅ Wygenerowano $FILE$ ($CHARS$).",
     "description": "Eksport jako skrypt (v0.1.41, shared/codegen/*, popup/modules/bridgeStep.js)",
     "placeholders": {
       "file": {
@@ -3211,7 +3193,7 @@
     "description": "Webhook (v0.1.41, shared/webhook.js)"
   },
   "whPreview": {
-    "message": "Zostanie wysłane: $ROWS$ wierszy, $COLUMNS$ kolumn, $BATCHES$ paczek (POST JSON) → $URL$$HEADER$",
+    "message": "Zostanie wysłane: $ROWS$, $COLUMNS$, $BATCHES$ (POST JSON) → $URL$$HEADER$",
     "description": "Webhook (v0.1.41, shared/webhook.js)",
     "placeholders": {
       "rows": {
@@ -3518,7 +3500,7 @@
     "description": "Karta „🤖 Automatyzacja” (v0.1.42) — modules/automationStep.js"
   },
   "auInputsLoaded": {
-    "message": "Wczytano $COUNT$ wartości.",
+    "message": "Wczytano wartości: $COUNT$.",
     "description": "Karta „🤖 Automatyzacja” (v0.1.42) — modules/automationStep.js",
     "placeholders": {
       "count": {
@@ -3543,19 +3525,19 @@
     "description": "Karta „🤖 Automatyzacja” (v0.1.42) — modules/automationStep.js"
   },
   "auConfirmText": {
-    "message": "Ten przepis wykona $COUNT$ kroków na stronie $DOMAIN$. Sprawdź listę:",
+    "message": "Ten przepis wykona na stronie $DOMAIN$ następujące kroki ($COUNT$). Sprawdź listę:",
     "description": "Karta „🤖 Automatyzacja” (v0.1.42) — modules/automationStep.js",
     "placeholders": {
-      "count": {
-        "content": "$1"
-      },
       "domain": {
         "content": "$2"
+      },
+      "count": {
+        "content": "$1"
       }
     }
   },
   "auConfirmEnableText": {
-    "message": "Włączasz automatyzację ($COUNT$ kroków) w przepisie z pliku. Sprawdź, co będzie klikane na stronie $DOMAIN$:",
+    "message": "Włączasz automatyzację ($COUNT$) w przepisie z pliku. Sprawdź, co będzie klikane na stronie $DOMAIN$:",
     "description": "Karta „🤖 Automatyzacja” (v0.1.42) — modules/automationStep.js",
     "placeholders": {
       "count": {
@@ -3888,7 +3870,7 @@
     "description": "„🧩 Warstwa nad stroną” (v0.1.43): adnotacje, tagi, reguły ukrywania"
   },
   "lyStatus": {
-    "message": "Na tej stronie: $ANNOTATIONS$ adnotacji strony/domeny, $MARKERS$ znaczników przy linkach/elementach · ukryto $HIDDEN$ elementów",
+    "message": "Na tej stronie — adnotacje strony/domeny: $ANNOTATIONS$ · znaczniki przy linkach/elementach: $MARKERS$ · ukryte elementy: $HIDDEN$",
     "description": "„🧩 Warstwa nad stroną” (v0.1.43): adnotacje, tagi, reguły ukrywania",
     "placeholders": {
       "annotations": {
@@ -4135,7 +4117,7 @@
     "description": "„🧩 Warstwa nad stroną” (v0.1.43): adnotacje, tagi, reguły ukrywania"
   },
   "lyRuleTestResult": {
-    "message": "Reguła pasuje do $COUNT$ elementów na tej stronie.",
+    "message": "Pasujące elementy na tej stronie: $COUNT$.",
     "description": "„🧩 Warstwa nad stroną” (v0.1.43): adnotacje, tagi, reguły ukrywania",
     "placeholders": {
       "count": {
@@ -4472,15 +4454,6 @@
       }
     }
   },
-  "lyOptTagUsage": {
-    "message": "$COUNT$ adnotacji",
-    "description": "Ustawienia → „🧩 Warstwa nad stroną”",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "lyOptAnnotations": {
     "message": "Adnotacje",
     "description": "Ustawienia → „🧩 Warstwa nad stroną”"
@@ -4653,7 +4626,7 @@
     "description": "Klasyfikacja regułami (lokalnie, bez AI) — karta 5"
   },
   "clApplyTagsDone": {
-    "message": "Dopisano tagi do $ENTITIES$ encji (pominięto $SKIPPED$ wierszy bez adresu/klucza).",
+    "message": "Dopisano tagi — encje: $ENTITIES$, pominięte wiersze bez adresu/klucza: $SKIPPED$.",
     "description": "Klasyfikacja regułami (lokalnie, bez AI) — karta 5",
     "placeholders": {
       "entities": {
@@ -4926,7 +4899,7 @@
     "description": "Ustawienia → przepisy: cecha przepisu"
   },
   "opExtraAutomation": {
-    "message": "automatyzacja: $COUNT$ kroków",
+    "message": "automatyzacja: $COUNT$",
     "description": "Ustawienia → przepisy: cecha przepisu",
     "placeholders": {
       "count": {
@@ -4935,17 +4908,8 @@
     }
   },
   "opExtraAutomationOff": {
-    "message": "automatyzacja: $COUNT$ kroków (wyłączona)",
+    "message": "automatyzacja: $COUNT$ (wyłączona)",
     "description": "Ustawienia → przepisy: cecha przepisu",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "opRecipeFields": {
-    "message": "$COUNT$ pól",
-    "description": "Ustawienia → przepisy: liczba pól",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -5061,7 +5025,7 @@
     }
   },
   "opHistoryRowsLine": {
-    "message": "$ROWS$ wierszy$STORED$, stron: $PAGES$$DIFF$",
+    "message": "$ROWS$$STORED$, stron: $PAGES$$DIFF$",
     "description": "Ustawienia → historia: wiersze, (przycięta kopia), strony, wynik diff",
     "placeholders": {
       "rows": {
@@ -5265,7 +5229,7 @@
     "description": "Komunikat nowego zadania w tle"
   },
   "opDescBatch": {
-    "message": "$STATUS$ — $DONE$ z $TOTAL$ URL-i (ok: $OK$, błędy: $ERRORS$, zablokowane: $BLOCKED$, pominięte: $SKIPPED$$REJECTED$), $ROWS$ rekordów.",
+    "message": "$STATUS$ — URL-e: $DONE$/$TOTAL$ (ok: $OK$, błędy: $ERRORS$, zablokowane: $BLOCKED$, pominięte: $SKIPPED$$REJECTED$), $ROWS$.",
     "description": "Opis postępu partii URL-i ($8 = „, odrzucone: N” albo pusto)",
     "placeholders": {
       "status": {
@@ -5307,7 +5271,7 @@
     }
   },
   "opDescSingle": {
-    "message": "$STATUS$ — $ROWS$ rekordów, stron: $PAGES$$DETAIL$.",
+    "message": "$STATUS$ — $ROWS$, stron: $PAGES$$DETAIL$.",
     "description": "Opis postępu zadania ($4 = „, podstrony: x/y” albo pusto)",
     "placeholders": {
       "status": {
@@ -5976,7 +5940,7 @@
     "description": "Partia URL-i → status URL-a"
   },
   "bgItemCancelledKept": {
-    "message": "Anulowano — zachowano $COUNT$ wierszy zebranych do tej chwili.",
+    "message": "Anulowano — zachowano zebrane dotąd wiersze: $COUNT$.",
     "description": "Partia URL-i → status URL-a",
     "placeholders": {
       "count": {
@@ -6091,17 +6055,8 @@
     "message": "Lista nie zawiera żadnego poprawnego adresu http(s).",
     "description": "Start partii URL-i → błąd"
   },
-  "bgDomainsCount": {
-    "message": "$COUNT$ domen",
-    "description": "Zadania w tle / historia → domena partii z wielu domen",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "bgBatchQueued": {
-    "message": "Partia: $COUNT$ URL-i w kolejce.",
+    "message": "Partia w kolejce: $COUNT$.",
     "description": "Partia URL-i → status",
     "placeholders": {
       "count": {
@@ -6126,7 +6081,7 @@
     "description": "Partia URL-i → status URL-a"
   },
   "bgBatchRetrying": {
-    "message": "Ponawianie $COUNT$ URL-i…",
+    "message": "Ponawianie (adresy URL: $COUNT$)…",
     "description": "Partia URL-i → status",
     "placeholders": {
       "count": {
@@ -8730,7 +8685,7 @@
     "description": "Panel → przycisk eksportu w formacie XLSX (nazwa formatu)"
   },
   "ppExportCsv": {
-    "message": "Eksportuj CSV",
+    "message": "CSV",
     "description": "Panel → wiersz eksportu wyników (krok 5, partia URL-i, szybkie wyciąganie)"
   },
   "ppRegexLabel": {
@@ -8738,7 +8693,7 @@
     "description": "Panel → pole wyrażenia regularnego (etykieta checkboxa)"
   },
   "ppStep1Title": {
-    "message": "1. Kontener listy",
+    "message": "1. Lista elementów",
     "description": "Panel → nagłówek kroku 1"
   },
   "ppFrameLabel": {
@@ -8782,7 +8737,7 @@
     "description": "Panel → krok 1, przycisk"
   },
   "ppAutoDetect": {
-    "message": "🔎 Wykryj automatycznie",
+    "message": "🔎 Wykryj listy automatycznie",
     "description": "Panel → krok 1, przycisk"
   },
   "ppScanning": {
@@ -8792,15 +8747,6 @@
   "ppNoListsFound": {
     "message": "Nie znaleziono żadnych powtarzalnych list na tej stronie. Wskaż listę ręcznie.",
     "description": "Panel → krok 1, wynik auto-wykrywania"
-  },
-  "ppCandidateCount": {
-    "message": "$COUNT$ elementów",
-    "description": "Panel → krok 1, kandydat z auto-wykrywania (liczba elementów)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
   },
   "ppNoText": {
     "message": "(brak tekstu)",
@@ -8916,7 +8862,7 @@
     }
   },
   "ppVerifyOk": {
-    "message": "✅ Potwierdzono na $COUNT$ elementach",
+    "message": "✅ Potwierdzone elementy: $COUNT$",
     "description": "Panel → krok 2, wynik weryfikacji pola",
     "placeholders": {
       "count": {
@@ -9218,7 +9164,7 @@
     "description": "Panel → nagłówek kroku 5"
   },
   "ppRunButton": {
-    "message": "▶️ Rozpocznij scrapowanie",
+    "message": "▶️ Uruchom zbieranie",
     "description": "Panel → krok 5, przycisk"
   },
   "ppPauseButton": {
@@ -9319,7 +9265,7 @@
     "description": "Panel → pasek przepisów, przycisk (title)"
   },
   "ppRecipeDelete": {
-    "message": "Usuń",
+    "message": "🗑 Usuń przepis",
     "description": "Panel → pasek przepisów, przycisk"
   },
   "ppRecipeRerunFailed": {
@@ -9347,7 +9293,7 @@
     }
   },
   "ppHealthOk": {
-    "message": "✅ Przepis wygląda spójnie ($COUNT$ dopasowań).",
+    "message": "✅ Przepis wygląda spójnie ($COUNT$).",
     "description": "Panel → kontrola wczytanego przepisu",
     "placeholders": {
       "count": {
@@ -9486,7 +9432,7 @@
     }
   },
   "ppApproveButton": {
-    "message": "Zezwól",
+    "message": "Zezwól na tej domenie",
     "description": "Panel → baner domeny, przycisk zgody"
   },
   "ppAuInvisible": {
@@ -9496,15 +9442,6 @@
   "ppAuPageNoResponse": {
     "message": "strona nie odpowiedziała",
     "description": "Panel → automatyzacja, powód błędu kroku"
-  },
-  "ppAuRows": {
-    "message": "$COUNT$ wierszy",
-    "description": "Panel → automatyzacja, wynik przebiegu",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
   },
   "ppCapFrameReadError": {
     "message": "Nie udało się odczytać kadru",
@@ -10419,7 +10356,7 @@
     }
   },
   "axRtRecBadge": {
-    "message": "⏺ IonScrape nagrywa — kroków: $COUNT$",
+    "message": "⏺ IonScrape nagrywa — kroków: $COUNT$ · zatrzymasz w panelu IonScrape",
     "description": "Automatyzacja → plakietka nagrywania na stronie",
     "placeholders": {
       "count": {
@@ -11098,5 +11035,975 @@
         "content": "$1"
       }
     }
+  },
+  "cntRow_one": {
+    "message": "$COUNT$ wiersz",
+    "description": "Licznik z odmianą (IonScrape.plural('cntRow', n)) — forma CLDR „one”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "cntRow_few": {
+    "message": "$COUNT$ wiersze",
+    "description": "Licznik z odmianą (IonScrape.plural('cntRow', n)) — forma CLDR „few”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "cntRow_many": {
+    "message": "$COUNT$ wierszy",
+    "description": "Licznik z odmianą (IonScrape.plural('cntRow', n)) — forma CLDR „many”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cntRow_other": {
+    "message": "$COUNT$ wiersza",
+    "description": "Licznik z odmianą (IonScrape.plural('cntRow', n)) — forma CLDR „other”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "cntRecord_one": {
+    "message": "$COUNT$ rekord",
+    "description": "Licznik z odmianą (IonScrape.plural('cntRecord', n)) — forma CLDR „one”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "cntRecord_few": {
+    "message": "$COUNT$ rekordy",
+    "description": "Licznik z odmianą (IonScrape.plural('cntRecord', n)) — forma CLDR „few”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "cntRecord_many": {
+    "message": "$COUNT$ rekordów",
+    "description": "Licznik z odmianą (IonScrape.plural('cntRecord', n)) — forma CLDR „many”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cntRecord_other": {
+    "message": "$COUNT$ rekordu",
+    "description": "Licznik z odmianą (IonScrape.plural('cntRecord', n)) — forma CLDR „other”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "cntField_one": {
+    "message": "$COUNT$ pole",
+    "description": "Licznik z odmianą (IonScrape.plural('cntField', n)) — forma CLDR „one”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "cntField_few": {
+    "message": "$COUNT$ pola",
+    "description": "Licznik z odmianą (IonScrape.plural('cntField', n)) — forma CLDR „few”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "cntField_many": {
+    "message": "$COUNT$ pól",
+    "description": "Licznik z odmianą (IonScrape.plural('cntField', n)) — forma CLDR „many”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cntField_other": {
+    "message": "$COUNT$ pola",
+    "description": "Licznik z odmianą (IonScrape.plural('cntField', n)) — forma CLDR „other”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "cntItem_one": {
+    "message": "$COUNT$ element",
+    "description": "Licznik z odmianą (IonScrape.plural('cntItem', n)) — forma CLDR „one”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "cntItem_few": {
+    "message": "$COUNT$ elementy",
+    "description": "Licznik z odmianą (IonScrape.plural('cntItem', n)) — forma CLDR „few”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "cntItem_many": {
+    "message": "$COUNT$ elementów",
+    "description": "Licznik z odmianą (IonScrape.plural('cntItem', n)) — forma CLDR „many”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cntItem_other": {
+    "message": "$COUNT$ elementu",
+    "description": "Licznik z odmianą (IonScrape.plural('cntItem', n)) — forma CLDR „other”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "cntUrl_one": {
+    "message": "$COUNT$ adres URL",
+    "description": "Licznik z odmianą (IonScrape.plural('cntUrl', n)) — forma CLDR „one”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "cntUrl_few": {
+    "message": "$COUNT$ adresy URL",
+    "description": "Licznik z odmianą (IonScrape.plural('cntUrl', n)) — forma CLDR „few”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "cntUrl_many": {
+    "message": "$COUNT$ adresów URL",
+    "description": "Licznik z odmianą (IonScrape.plural('cntUrl', n)) — forma CLDR „many”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cntUrl_other": {
+    "message": "$COUNT$ adresu URL",
+    "description": "Licznik z odmianą (IonScrape.plural('cntUrl', n)) — forma CLDR „other”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "cntSite_one": {
+    "message": "$COUNT$ domena",
+    "description": "Licznik z odmianą (IonScrape.plural('cntSite', n)) — forma CLDR „one”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "cntSite_few": {
+    "message": "$COUNT$ domeny",
+    "description": "Licznik z odmianą (IonScrape.plural('cntSite', n)) — forma CLDR „few”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "cntSite_many": {
+    "message": "$COUNT$ domen",
+    "description": "Licznik z odmianą (IonScrape.plural('cntSite', n)) — forma CLDR „many”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cntSite_other": {
+    "message": "$COUNT$ domeny",
+    "description": "Licznik z odmianą (IonScrape.plural('cntSite', n)) — forma CLDR „other”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "cntStep_one": {
+    "message": "$COUNT$ krok",
+    "description": "Licznik z odmianą (IonScrape.plural('cntStep', n)) — forma CLDR „one”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "cntStep_few": {
+    "message": "$COUNT$ kroki",
+    "description": "Licznik z odmianą (IonScrape.plural('cntStep', n)) — forma CLDR „few”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "cntStep_many": {
+    "message": "$COUNT$ kroków",
+    "description": "Licznik z odmianą (IonScrape.plural('cntStep', n)) — forma CLDR „many”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cntStep_other": {
+    "message": "$COUNT$ kroku",
+    "description": "Licznik z odmianą (IonScrape.plural('cntStep', n)) — forma CLDR „other”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "cntRecipe_one": {
+    "message": "$COUNT$ przepis",
+    "description": "Licznik z odmianą (IonScrape.plural('cntRecipe', n)) — forma CLDR „one”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "cntRecipe_few": {
+    "message": "$COUNT$ przepisy",
+    "description": "Licznik z odmianą (IonScrape.plural('cntRecipe', n)) — forma CLDR „few”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "cntRecipe_many": {
+    "message": "$COUNT$ przepisów",
+    "description": "Licznik z odmianą (IonScrape.plural('cntRecipe', n)) — forma CLDR „many”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cntRecipe_other": {
+    "message": "$COUNT$ przepisu",
+    "description": "Licznik z odmianą (IonScrape.plural('cntRecipe', n)) — forma CLDR „other”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "cntTable_one": {
+    "message": "$COUNT$ tabela",
+    "description": "Licznik z odmianą (IonScrape.plural('cntTable', n)) — forma CLDR „one”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "cntTable_few": {
+    "message": "$COUNT$ tabele",
+    "description": "Licznik z odmianą (IonScrape.plural('cntTable', n)) — forma CLDR „few”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "cntTable_many": {
+    "message": "$COUNT$ tabel",
+    "description": "Licznik z odmianą (IonScrape.plural('cntTable', n)) — forma CLDR „many”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cntTable_other": {
+    "message": "$COUNT$ tabeli",
+    "description": "Licznik z odmianą (IonScrape.plural('cntTable', n)) — forma CLDR „other”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "cntColumn_one": {
+    "message": "$COUNT$ kolumna",
+    "description": "Licznik z odmianą (IonScrape.plural('cntColumn', n)) — forma CLDR „one”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "cntColumn_few": {
+    "message": "$COUNT$ kolumny",
+    "description": "Licznik z odmianą (IonScrape.plural('cntColumn', n)) — forma CLDR „few”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "cntColumn_many": {
+    "message": "$COUNT$ kolumn",
+    "description": "Licznik z odmianą (IonScrape.plural('cntColumn', n)) — forma CLDR „many”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cntColumn_other": {
+    "message": "$COUNT$ kolumny",
+    "description": "Licznik z odmianą (IonScrape.plural('cntColumn', n)) — forma CLDR „other”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "cntChar_one": {
+    "message": "$COUNT$ znak",
+    "description": "Licznik z odmianą (IonScrape.plural('cntChar', n)) — forma CLDR „one”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "cntChar_few": {
+    "message": "$COUNT$ znaki",
+    "description": "Licznik z odmianą (IonScrape.plural('cntChar', n)) — forma CLDR „few”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "cntChar_many": {
+    "message": "$COUNT$ znaków",
+    "description": "Licznik z odmianą (IonScrape.plural('cntChar', n)) — forma CLDR „many”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cntChar_other": {
+    "message": "$COUNT$ znaku",
+    "description": "Licznik z odmianą (IonScrape.plural('cntChar', n)) — forma CLDR „other”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "cntAnnotation_one": {
+    "message": "$COUNT$ adnotacja",
+    "description": "Licznik z odmianą (IonScrape.plural('cntAnnotation', n)) — forma CLDR „one”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "cntAnnotation_few": {
+    "message": "$COUNT$ adnotacje",
+    "description": "Licznik z odmianą (IonScrape.plural('cntAnnotation', n)) — forma CLDR „few”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "cntAnnotation_many": {
+    "message": "$COUNT$ adnotacji",
+    "description": "Licznik z odmianą (IonScrape.plural('cntAnnotation', n)) — forma CLDR „many”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cntAnnotation_other": {
+    "message": "$COUNT$ adnotacji",
+    "description": "Licznik z odmianą (IonScrape.plural('cntAnnotation', n)) — forma CLDR „other”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "cntResponse_one": {
+    "message": "$COUNT$ odpowiedź",
+    "description": "Licznik z odmianą (IonScrape.plural('cntResponse', n)) — forma CLDR „one”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "cntResponse_few": {
+    "message": "$COUNT$ odpowiedzi",
+    "description": "Licznik z odmianą (IonScrape.plural('cntResponse', n)) — forma CLDR „few”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "cntResponse_many": {
+    "message": "$COUNT$ odpowiedzi",
+    "description": "Licznik z odmianą (IonScrape.plural('cntResponse', n)) — forma CLDR „many”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cntResponse_other": {
+    "message": "$COUNT$ odpowiedzi",
+    "description": "Licznik z odmianą (IonScrape.plural('cntResponse', n)) — forma CLDR „other”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "cntRule_one": {
+    "message": "$COUNT$ reguła",
+    "description": "Licznik z odmianą (IonScrape.plural('cntRule', n)) — forma CLDR „one”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "cntRule_few": {
+    "message": "$COUNT$ reguły",
+    "description": "Licznik z odmianą (IonScrape.plural('cntRule', n)) — forma CLDR „few”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "cntRule_many": {
+    "message": "$COUNT$ reguł",
+    "description": "Licznik z odmianą (IonScrape.plural('cntRule', n)) — forma CLDR „many”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cntRule_other": {
+    "message": "$COUNT$ reguły",
+    "description": "Licznik z odmianą (IonScrape.plural('cntRule', n)) — forma CLDR „other”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "cntMatch_one": {
+    "message": "$COUNT$ dopasowanie",
+    "description": "Licznik z odmianą (IonScrape.plural('cntMatch', n)) — forma CLDR „one”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "cntMatch_few": {
+    "message": "$COUNT$ dopasowania",
+    "description": "Licznik z odmianą (IonScrape.plural('cntMatch', n)) — forma CLDR „few”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "cntMatch_many": {
+    "message": "$COUNT$ dopasowań",
+    "description": "Licznik z odmianą (IonScrape.plural('cntMatch', n)) — forma CLDR „many”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cntMatch_other": {
+    "message": "$COUNT$ dopasowania",
+    "description": "Licznik z odmianą (IonScrape.plural('cntMatch', n)) — forma CLDR „other”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "cntBatch_one": {
+    "message": "$COUNT$ paczka",
+    "description": "Licznik z odmianą (IonScrape.plural('cntBatch', n)) — forma CLDR „one”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "cntBatch_few": {
+    "message": "$COUNT$ paczki",
+    "description": "Licznik z odmianą (IonScrape.plural('cntBatch', n)) — forma CLDR „few”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "cntBatch_many": {
+    "message": "$COUNT$ paczek",
+    "description": "Licznik z odmianą (IonScrape.plural('cntBatch', n)) — forma CLDR „many”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "cntBatch_other": {
+    "message": "$COUNT$ paczki",
+    "description": "Licznik z odmianą (IonScrape.plural('cntBatch', n)) — forma CLDR „other”",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "ppTabsLabel": {
+    "message": "Tryby pracy",
+    "description": "Panel → pasek zakładek (aria-label)"
+  },
+  "ppTabList": {
+    "message": "📋 Lista",
+    "description": "Panel → zakładka: zbieranie listy (krok po kroku)"
+  },
+  "ppTabListTitle": {
+    "message": "Zbieraj dane z listy: wskaż listę, pola, paginację, uruchom i eksportuj",
+    "description": "Panel → zakładka Lista (title)"
+  },
+  "ppTabQuick": {
+    "message": "⚡ Szybkie",
+    "description": "Panel → zakładka: szybkie wyciąganie"
+  },
+  "ppTabQuickTitle": {
+    "message": "E-maile, telefony, linki, obrazy i tabele jednym kliknięciem — bez konfiguracji",
+    "description": "Panel → zakładka Szybkie (title)"
+  },
+  "ppTabPage": {
+    "message": "📄 Strona",
+    "description": "Panel → zakładka: Markdown, zrzut, druk"
+  },
+  "ppTabPageTitle": {
+    "message": "Cała strona lub element: Markdown, zrzut ekranu, druk/PDF",
+    "description": "Panel → zakładka Strona (title)"
+  },
+  "ppTabTools": {
+    "message": "🧰 Narzędzia",
+    "description": "Panel → zakładka: narzędzia zaawansowane"
+  },
+  "ppTabToolsTitle": {
+    "message": "Dane strukturalne i podsłuch JSON, automatyzacja kliknięć, warstwa adnotacji",
+    "description": "Panel → zakładka Narzędzia (title)"
+  },
+  "ppTabUpdated": {
+    "message": "zmiany w tej zakładce",
+    "description": "Panel → kropka przy zakładce (tekst dla czytnika ekranu)"
+  },
+  "ppModeLabel": {
+    "message": "Widok",
+    "description": "Panel → przełącznik widoku prosty/pełny (legenda)"
+  },
+  "ppModeSimple": {
+    "message": "Prosty",
+    "description": "Panel → widok prosty"
+  },
+  "ppModeFull": {
+    "message": "Pełny",
+    "description": "Panel → widok pełny"
+  },
+  "ppModeHint": {
+    "message": "Widok prosty chowa narzędzia zaawansowane (zakładka Narzędzia, automatyzacja, webhook, klasyfikacja, walidacja, pola obliczane, harmonogram, eksport jako skrypt). Niczego nie wyłącza — przepisy działają tak samo.",
+    "description": "Panel → przełącznik widoku (title)"
+  },
+  "ppAdvancedInUse": {
+    "message": "Ten przepis używa funkcji ukrytych w widoku prostym: $FEATURES$.",
+    "description": "Panel → informacja w widoku prostym",
+    "placeholders": {
+      "features": {
+        "content": "$1",
+        "example": "webhook"
+      }
+    }
+  },
+  "ppAdvancedShow": {
+    "message": "Pokaż widok pełny",
+    "description": "Panel → przycisk przy informacji o funkcjach zaawansowanych"
+  },
+  "ppFeatAutomation": {
+    "message": "automatyzacja",
+    "description": "Panel → nazwa funkcji na liście ukrytych"
+  },
+  "ppFeatWebhook": {
+    "message": "webhook",
+    "description": "Panel → nazwa funkcji na liście ukrytych"
+  },
+  "ppFeatClassify": {
+    "message": "klasyfikacja",
+    "description": "Panel → nazwa funkcji na liście ukrytych"
+  },
+  "ppFeatComputed": {
+    "message": "pola obliczane",
+    "description": "Panel → nazwa funkcji na liście ukrytych"
+  },
+  "ppFeatSchedule": {
+    "message": "harmonogram",
+    "description": "Panel → nazwa funkcji na liście ukrytych"
+  },
+  "ppStartTitle": {
+    "message": "Zacznij tutaj",
+    "description": "Panel → ekran startowy (brak listy)"
+  },
+  "ppStart1": {
+    "message": "Wybierz listę powtarzających się elementów (np. produktów) — wykryj ją automatycznie albo wskaż na stronie.",
+    "description": "Panel → ekran startowy, krok 1"
+  },
+  "ppStart2": {
+    "message": "Dodaj pola: kliknij na stronie wartości do zebrania (nazwa, cena, link).",
+    "description": "Panel → ekran startowy, krok 2"
+  },
+  "ppStart3": {
+    "message": "Uruchom i pobierz wynik jako CSV, JSON, XLSX lub Markdown.",
+    "description": "Panel → ekran startowy, krok 3"
+  },
+  "ppStartOther": {
+    "message": "Nie potrzebujesz listy?",
+    "description": "Panel → ekran startowy, skróty"
+  },
+  "ppStartQuick": {
+    "message": "⚡ Wyciągnij e-maile, linki lub tabele",
+    "description": "Panel → ekran startowy, skrót do zakładki Szybkie"
+  },
+  "ppStartPage": {
+    "message": "📄 Zapisz stronę jako Markdown lub zrzut",
+    "description": "Panel → ekran startowy, skrót do zakładki Strona"
+  },
+  "ppNoAccessTitle": {
+    "message": "Ta zakładka zadziała po zgodzie na domenę",
+    "description": "Panel → stan pusty bez zgody na domenę"
+  },
+  "ppNoAccessText": {
+    "message": "Bez zgody wtyczka nie czyta tej strony i niczego na nią nie wstrzykuje. Kliknij „Zezwól na tej domenie” powyżej — zgodę cofniesz w Ustawieniach.",
+    "description": "Panel → stan pusty bez zgody na domenę"
+  },
+  "ppChipNone": {
+    "message": "nie wybrano",
+    "description": "Panel → znacznik stanu kroku (lista nie wybrana)"
+  },
+  "ppChipNoFields": {
+    "message": "brak pól",
+    "description": "Panel → znacznik stanu kroku pól"
+  },
+  "ppChipOn": {
+    "message": "włączone",
+    "description": "Panel → znacznik stanu kroku (opcja włączona)"
+  },
+  "ppChipOff": {
+    "message": "wyłączone",
+    "description": "Panel → znacznik stanu kroku (opcja wyłączona)"
+  },
+  "ppChipRunning": {
+    "message": "w toku…",
+    "description": "Panel → znacznik stanu kroku uruchomienia"
+  },
+  "ppChipNotRun": {
+    "message": "nie uruchomiono",
+    "description": "Panel → znacznik stanu kroku uruchomienia"
+  },
+  "ppChipActive": {
+    "message": "aktywne",
+    "description": "Panel → znacznik karty narzędzia (np. automatyzacja włączona)"
+  },
+  "ppBarLabel": {
+    "message": "Akcje przepisu",
+    "description": "Panel → przypięty pasek akcji (aria-label)"
+  },
+  "ppBarRun": {
+    "message": "▶️ Uruchom",
+    "description": "Panel → przypięty pasek: uruchom przepis"
+  },
+  "ppBarStop": {
+    "message": "⏹ Zatrzymaj",
+    "description": "Panel → przypięty pasek: zatrzymaj"
+  },
+  "ppBarExport": {
+    "message": "⬇️ CSV",
+    "description": "Panel → przypięty pasek: eksport CSV"
+  },
+  "ppBarExportTitle": {
+    "message": "Pobierz wyniki jako CSV",
+    "description": "Panel → przypięty pasek: eksport CSV (title)"
+  },
+  "ppBarResults": {
+    "message": "Pokaż wyniki",
+    "description": "Panel → przypięty pasek: przewiń do wyników"
+  },
+  "ppToastUndo": {
+    "message": "Cofnij",
+    "description": "Panel → powiadomienie: cofnij"
+  },
+  "ppToastClose": {
+    "message": "Zamknij powiadomienie",
+    "description": "Panel → powiadomienie: zamknij (aria-label)"
+  },
+  "ppResetDone": {
+    "message": "Wyczyszczono konfigurację tej karty. Zapisane przepisy zostały bez zmian.",
+    "description": "Panel → powiadomienie po „Zacznij od nowa”"
+  },
+  "ppResetUndone": {
+    "message": "Przywrócono konfigurację (wyniki trzeba zebrać ponownie).",
+    "description": "Panel → powiadomienie po cofnięciu „Zacznij od nowa”"
+  },
+  "ppRecipeDeleted": {
+    "message": "Usunięto przepis „$NAME$”.",
+    "description": "Panel → powiadomienie po usunięciu przepisu",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "ppRecipeRestored": {
+    "message": "Przywrócono przepis „$NAME$”.",
+    "description": "Panel → powiadomienie po cofnięciu usunięcia",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "ppPreviewShowing": {
+    "message": "Pokazano $SHOWN$ · łącznie $TOTAL$. Eksport zawiera wszystkie wiersze.",
+    "description": "Panel → podgląd wyników (limit renderu)",
+    "placeholders": {
+      "shown": {
+        "content": "$1",
+        "example": "20"
+      },
+      "total": {
+        "content": "$2",
+        "example": "24 wiersze"
+      }
+    }
+  },
+  "ppExportLabel": {
+    "message": "Pobierz:",
+    "description": "Panel → etykieta wiersza eksportu"
+  },
+  "ppRefreshFramesAria": {
+    "message": "Odśwież listę ramek",
+    "description": "Panel → przycisk-ikona (aria-label)"
+  },
+  "ppZoomResetAria": {
+    "message": "Przywróć powiększenie 100%",
+    "description": "Panel → przycisk-ikona (aria-label)"
+  },
+  "ppZoomAria": {
+    "message": "Powiększenie strony",
+    "description": "Panel → suwak powiększenia (aria-label)"
+  },
+  "ppListSelectorAria": {
+    "message": "Selektor elementów listy",
+    "description": "Panel → pole selektora listy (aria-label)"
+  },
+  "ppPagSelectorAria": {
+    "message": "Selektor przycisku „Następna”",
+    "description": "Panel → pole selektora paginacji (aria-label)"
+  },
+  "ppPatternAria": {
+    "message": "Wzorzec adresu stron",
+    "description": "Panel → pole wzorca URL (aria-label)"
+  },
+  "ovHintContainer": {
+    "message": "IonScrape: kliknij jeden element listy (np. produkt) · Esc anuluje",
+    "description": "Strona → wskazówka w trybie wskazywania listy"
+  },
+  "ovHintField": {
+    "message": "IonScrape: kliknij wartość wewnątrz elementu listy (pomarańczowa ramka) · Esc anuluje",
+    "description": "Strona → wskazówka w trybie wskazywania pola"
+  },
+  "ovHintPagination": {
+    "message": "IonScrape: kliknij przycisk lub link „Następna” · Esc anuluje",
+    "description": "Strona → wskazówka w trybie wskazywania paginacji"
+  },
+  "ovHintGeneric": {
+    "message": "IonScrape: kliknij element na stronie · Esc anuluje",
+    "description": "Strona → wskazówka w trybie wskazywania"
+  },
+  "opConfirmAgain": {
+    "message": "Kliknij ponownie, aby potwierdzić",
+    "description": "Ustawienia → dwuetapowe potwierdzenie usunięcia"
+  },
+  "opNavLabel": {
+    "message": "Sekcje ustawień",
+    "description": "Ustawienia → spis sekcji (aria-label)"
+  },
+  "ppFieldNameAria": {
+    "message": "Nazwa pola (nagłówek kolumny)",
+    "description": "Panel → pole przepisu: nazwa (aria-label)"
+  },
+  "ppFieldAttrAria": {
+    "message": "Co pobrać z elementu",
+    "description": "Panel → pole przepisu: atrybut (aria-label)"
+  },
+  "ppFieldSelectorAria": {
+    "message": "Selektor pola",
+    "description": "Panel → pole przepisu: selektor (aria-label)"
+  },
+  "ppFieldRemoveAria": {
+    "message": "Usuń pole „$NAME$”",
+    "description": "Panel → pole przepisu: przycisk ✕ (aria-label)",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "cena"
+      }
+    }
+  },
+  "ppFieldCustomAttrAria": {
+    "message": "Nazwa atrybutu",
+    "description": "Panel → pole przepisu: własny atrybut (aria-label)"
+  },
+  "ppColorAria": {
+    "message": "Kolor",
+    "description": "Panel/Ustawienia → wybór koloru (aria-label)"
+  },
+  "ppSelectorTypeAria": {
+    "message": "Typ selektora (CSS albo XPath)",
+    "description": "Panel → reguła ukrywania: typ selektora (aria-label)"
+  },
+  "lyRuleTagAria": {
+    "message": "Tag, po którym ukrywać",
+    "description": "Panel → reguła ukrywania po tagu (aria-label)"
+  },
+  "ppAutoInputsAria": {
+    "message": "Lista wartości (jedna w wierszu)",
+    "description": "Panel → automatyzacja: lista wartości (aria-label)"
+  },
+  "ppFrameConsentAria": {
+    "message": "Zezwól na domenę ramki",
+    "description": "Panel → zrzut ramki: przycisk zgody (aria-label, zanim pojawi się nazwa domeny)"
+  },
+  "sfUnitAria": {
+    "message": "Jednostka odstępu harmonogramu",
+    "description": "Harmonogram → jednostka (aria-label)"
   }
 }

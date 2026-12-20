@@ -176,7 +176,7 @@
       row.addEventListener('click', () => selectBlock(id));
       box.appendChild(row);
     };
-    if (sd.items && sd.items.length) addRow('item', t('sdListItemBlock', sd.itemCount), false);
+    if (sd.items && sd.items.length) addRow('item', t('sdListItemBlock', IonScrape.plural('cntItem', sd.itemCount)), false);
     for (const b of ds.blocks) addRow(b.id, blockTitle(b), !!b.error);
     els.sdExportRow.style.display = ds.blocks.some((b) => !b.error) ? '' : 'none';
   }
@@ -344,7 +344,7 @@
     }
     const path = /\[\]$/.test(s.path) ? s.path : `${s.path}[]`;
     applyStructList(path, s.value.length);
-    setStatus(t('sdListSet', path, s.value.length));
+    setStatus(t('sdListSet', path, IonScrape.plural('cntItem', s.value.length)));
     return state.recipe.list;
   };
 
@@ -563,7 +563,7 @@
     const n = state.sd.net;
     if (!status || !status.armed) return t('netStatusOff');
     if (!status.hook) return t('netStatusWaiting');
-    return t('netStatusOn', n.early ? t('netStatusEarly') : t('netStatusLate'), status.entries, kb(status.totalBytes));
+    return t('netStatusOn', n.early ? t('netStatusEarly') : t('netStatusLate'), IonScrape.plural('cntResponse', status.entries), kb(status.totalBytes));
   }
 
   P.refreshNetList = async function refreshNetList({ quiet = false } = {}) {
@@ -634,7 +634,7 @@
       const det = document.createElement('details');
       det.className = 'ion-net-group';
       const sum = document.createElement('summary');
-      sum.textContent = `${k} — ${t('netGroupCount', list.length)}`;
+      sum.textContent = `${k} — ${IonScrape.plural('cntResponse', list.length)}`;
       det.appendChild(sum);
       for (const e of [...list].reverse()) det.appendChild(entryRow(e));
       box.appendChild(det);
@@ -890,7 +890,7 @@
     const rows = res.rows.slice(0, 20);
     const columns = IonScrape.Export.collectColumns ? IonScrape.Export.collectColumns(rows) : Object.keys(rows[0] || {});
     renderPreviewTable(els.epPreview, columns, rows);
-    setEpStatus(t('epPreviewRows', res.recordCount, rows.length));
+    setEpStatus(t('epPreviewRows', IonScrape.plural('cntRecord', res.recordCount), IonScrape.plural('cntRow', rows.length)));
     return res;
   };
 

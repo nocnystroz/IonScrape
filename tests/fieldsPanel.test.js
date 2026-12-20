@@ -285,7 +285,7 @@ module.exports = async function run() {
     const pending = P.onImportRecipesFile({ target: input });
     await sleep(50);
     const slot = window.document.getElementById('recipe-transfer-slot');
-    assertTrue(/2 przepisów \(konflikty: 1/.test(slot.textContent), `podgląd importu z liczbą konfliktów („${slot.textContent.replace(/\s+/g, ' ').slice(0, 90)}”)`);
+    assertTrue(/2 przepisy \(konflikty: 1/.test(slot.textContent), `podgląd importu z liczbą konfliktów („${slot.textContent.replace(/\s+/g, ' ').slice(0, 90)}”)`);
     assertTrue(/nie nadaje zgód/.test(slot.textContent), 'podgląd informuje, że import nie nadaje zgód i nie włącza harmonogramu');
     const items = slot.querySelectorAll('.rt-item');
     assertEqual(items[0].querySelector('.rt-decision').value, 'skip', 'konflikt: domyślnie „pomiń”');

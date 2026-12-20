@@ -1,3 +1,10 @@
 [
-  { "match": "^uiLang$", "reason": "używany przez sam runtime shared/strings.js (IonScrape.uiLang() → <html lang>), który skaner pomija jako plik z mapą fallback" }
+  {
+    "match": "^uiLang$",
+    "reason": "używany przez sam runtime shared/strings.js (IonScrape.uiLang() → <html lang>), który skaner pomija jako plik z mapą fallback"
+  },
+  {
+    "match": "^cnt[A-Z][A-Za-z]*_(one|few|many|other)$",
+    "reason": "formy liczby mnogiej czytane przez IonScrape.plural('cntX', n) (shared/strings.js) jako `${baza}_${kategoria CLDR}`"
+  }
 ]

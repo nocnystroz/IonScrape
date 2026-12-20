@@ -20,7 +20,7 @@
     const transfer = `
         <button id="btn-export-recipes" class="ion-btn secondary" type="button" title="${P.escapeAttr(t('rtExportTitle'))}"${state.recipes.length ? '' : ' style="display:none;"'}>${P.escapeHtml(t('rtExportButton'))}</button>
         <button id="btn-import-recipes" class="ion-btn secondary" type="button" title="${P.escapeAttr(t('rtImportTitle'))}">${P.escapeHtml(t('rtImportButton'))}</button>
-        <button id="btn-export-script" class="ion-btn secondary" type="button" title="${P.escapeAttr(t('cgButtonTitle'))}">${P.escapeHtml(t('cgButton'))}</button>
+        <button id="btn-export-script" data-ion-adv class="ion-btn secondary" type="button" title="${P.escapeAttr(t('cgButtonTitle'))}">${P.escapeHtml(t('cgButton'))}</button>
         <input type="file" id="recipes-import-file" accept=".json,application/json" style="display:none;" />`;
     if (!state.recipes.length) {
       els.recipeBar.innerHTML = `<div class="ion-recipe-bar ion-recipe-bar-empty">${transfer}</div><div id="recipe-transfer-slot"></div>`;
@@ -59,7 +59,7 @@
       return null;
     }
     const filename = IonScrape.RecipeTransferView.exportEntries(list.map((recipe) => ({ hostname: state.hostname, recipe })));
-    if (slot) slot.textContent = IonScrape.t('rtExported', list.length, filename);
+    if (slot) slot.textContent = IonScrape.t('rtExported', IonScrape.plural('cntRecipe', list.length), filename);
     return filename;
   };
 
@@ -133,17 +133,35 @@
     } else if (expectedCount && Math.abs(count - expectedCount) / expectedCount > 0.4) {
       message = t('ppHealthChanged', expectedCount, count);
     } else {
-      message = t('ppHealthOk', count);
+      message = t('ppHealthOk', IonScrape.plural('cntMatch', count));
     }
     els.recipeHealth.textContent = message;
     els.recipeHealth.className = 'ion-muted' + (count === 0 ? ' ion-recipe-health-bad' : '');
   };
 
+  // Usunięcie bez okna confirm(), ale z „Cofnij” w powiadomieniu (v0.1.45):
+  // przywraca ten sam obiekt przepisu (to samo id). Wartość nagłówka webhooka
+  // (osobny magazyn sekretów) jest usuwana razem z przepisem i nie wraca.
   P.onDeleteRecipe = async function onDeleteRecipe() {
     const id = document.getElementById('recipe-select').value;
     if (!id) return;
-    await Storage.deleteRecipe(state.hostname, id);
+    const hostname = state.hostname;
+    const removed = state.recipes.find((r) => r.id === id);
+    await Storage.deleteRecipe(hostname, id);
     await P.loadRecipes();
+    if (removed && P.toast) {
+      const name = removed.name || t('ppUnnamed');
+      P.toast(t('ppRecipeDeleted', name), {
+        tone: 'info',
+        actionLabel: t('ppToastUndo'),
+        onAction: async () => {
+          await Storage.saveRecipe(hostname, removed);
+          if (state.hostname === hostname) await P.loadRecipes();
+          P.sendToBackground({ type: MSG.SCHEDULES_CHANGED });
+          P.toast(t('ppRecipeRestored', name), { tone: 'ok', timeout: 4000 });
+        },
+      });
+    }
   };
 
   P.mountScheduleForm = function mountScheduleForm() {

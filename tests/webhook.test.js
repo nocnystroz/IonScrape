@@ -365,7 +365,7 @@ module.exports = async function run() {
     assertTrue(els.btnWhSend.disabled, '„Wyślij” nieaktywne bez wyników');
     P.state.job = { jobId: 'j', status: 'done', finished: true, rows: [{ tytul: 'X', cena: 1 }, { tytul: 'Y', cena: 2 }], historyId: null };
     await P.renderWebhookForm();
-    assertTrue(/Zostanie wysłane: 2 wierszy, 2 kolumn, 1 paczek/.test(els.whPreview.textContent) && /hooks\.example\.com\/ionscrape\/abc/.test(els.whPreview.textContent) && /Authorization/.test(els.whPreview.textContent), 'podgląd: N wierszy, M kolumn, paczki, adres, nazwa nagłówka');
+    assertTrue(/Zostanie wysłane: 2 wiersze, 2 kolumny, 1 paczka/.test(els.whPreview.textContent) && /hooks\.example\.com\/ionscrape\/abc/.test(els.whPreview.textContent) && /Authorization/.test(els.whPreview.textContent), 'podgląd: N wierszy, M kolumn, paczki, adres, nazwa nagłówka');
     assertTrue(!els.whPreview.textContent.includes(SECRET) && !Wn.document.body.innerHTML.includes(SECRET), 'wartość nagłówka nigdzie nie jest wyświetlana');
     assertTrue(!els.btnWhSend.disabled, '„Wyślij” aktywne po przebiegu');
     requests.length = 0;

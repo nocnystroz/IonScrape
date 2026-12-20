@@ -134,7 +134,7 @@
     else if (kind === 'images') msg = t('qxStatusImages', n, s.img || 0, s.css || 0, s.pominięte || 0);
     else msg = '';
     if (!n) msg += ' ' + t('qxStatusNone');
-    if (res.truncated) msg += ' ' + t('qxStatusTruncated', n);
+    if (res.truncated) msg += ' ' + t('qxStatusTruncated', IonScrape.plural('cntRow', n));
     return msg.trim();
   }
 
@@ -212,7 +212,7 @@
     }
     const set = sets[state.quick.active];
     els.qxPreview.innerHTML = previewTableHtml(set.columns, set.rows.slice(0, PREVIEW_ROWS));
-    els.qxPreviewNote.textContent = t('qxPreviewShowing', Math.min(PREVIEW_ROWS, set.rows.length), set.rows.length);
+    els.qxPreviewNote.textContent = t('qxPreviewShowing', Math.min(PREVIEW_ROWS, set.rows.length), IonScrape.plural('cntRow', set.rows.length));
     els.qxExportHint.style.display = multi ? '' : 'none';
     els.qxSaveTableRow.style.display = r.kind === 'tables' && sets.length === 1 && sets[0].selector ? '' : 'none';
   };
@@ -238,7 +238,7 @@
             <input type="checkbox" class="qx-table-check" data-idx="${i}" ${q.selected.has(info.selector) ? 'checked' : ''} />
             <span class="ion-qx-table-body">
               <strong>${P.escapeHtml(tableTitle(info))}</strong>
-              <span class="count">${P.escapeHtml(t('qxTableMeta', info.rows, info.cols))}</span>
+              <span class="count">${P.escapeHtml(t('qxTableMeta', IonScrape.plural('cntRow', info.rows), IonScrape.plural('cntColumn', info.cols)))}</span>
               ${badges.map((b) => `<span class="ion-qx-badge">${P.escapeHtml(b)}</span>`).join('')}
               <span class="sample">${P.escapeHtml(cols)}</span>
               <span class="sample">${P.escapeHtml(info.preview || '')}</span>
@@ -343,7 +343,7 @@
     }
     q.selected.add(info.selector);
     P.renderQuickTables();
-    setStatus(`${tableTitle(info)}: ${t('qxTableMeta', info.rows, info.cols)}`);
+    setStatus(`${tableTitle(info)}: ${t('qxTableMeta', IonScrape.plural('cntRow', info.rows), IonScrape.plural('cntColumn', info.cols))}`);
   };
 
   P.onQuickExtractTables = async function onQuickExtractTables(selectorsOverride, optionsOverride) {
@@ -372,12 +372,12 @@
         continue;
       }
       sets.push({ name, columns: tbl.columns, rows: tbl.rows, selector: tbl.selector });
-      if (tbl.truncated) notes.push(t('qxStatusTruncated', tbl.rows.length));
+      if (tbl.truncated) notes.push(t('qxStatusTruncated', IonScrape.plural('cntRow', tbl.rows.length)));
     }
     q.active = 0;
     q.result = { kind: 'tables', sets, options };
     const total = sets.reduce((n, s) => n + s.rows.length, 0);
-    setStatus([t('qxStatusTableData', sets.length, total), ...notes].join(' '));
+    setStatus([t('qxStatusTableData', IonScrape.plural('cntTable', sets.length), IonScrape.plural('cntRow', total)), ...notes].join(' '));
     P.renderQuickResult();
     if (sets.length) await maybeAddHistory(startedAt);
     return q.result;
@@ -451,7 +451,7 @@
       sets.length === 1 ? X.rowsToTsv(sets[0].rows, sets[0].columns) : sets.map((s) => `${s.name}\n${X.rowsToTsv(s.rows, s.columns)}`).join('\n\n');
     const ok = await P.copyTextToClipboard(text);
     const n = sets.reduce((a, s) => a + s.rows.length, 0);
-    setStatus(ok ? t('qxStatusCopied', n) : t('qxStatusCopyFailed'));
+    setStatus(ok ? t('qxStatusCopied', IonScrape.plural('cntRow', n)) : t('qxStatusCopyFailed'));
     return ok;
   };
 
@@ -549,7 +549,7 @@
     const res = await send({ type: MSG.QUICK_TABLE_DATA, selectors: [rcp.table.selector], options: rcp.table });
     const tbl = res && res.tables && res.tables[0];
     const ok = !!tbl && !tbl.error;
-    els.recipeHealth.textContent = ok ? `✅ ${t('qxTableMeta', tbl.rows.length, (tbl.columns || []).length)}` : t('qxRecipeMissing');
+    els.recipeHealth.textContent = ok ? `✅ ${t('qxTableMeta', IonScrape.plural('cntRow', tbl.rows.length), IonScrape.plural('cntColumn', (tbl.columns || []).length))}` : t('qxRecipeMissing');
     els.recipeHealth.className = 'ion-muted' + (ok ? '' : ' ion-recipe-health-bad');
   };
 

@@ -93,7 +93,7 @@ module.exports = async function run() {
     assertEqual(browser.tabs.size, 0, 'wszystkie karty w tle zamknięte');
     assertTrue(!browser.alarms.has('ionscrape-keepalive'), 'alarm keepalive usunięty po zakończeniu');
     const s = IS.Tasks.summarize(task);
-    assertTrue(/4 z 4 URL-i/.test(IS.Tasks.describe(s)), `opis postępu partii („${IS.Tasks.describe(s)}”)`);
+    assertTrue(/URL-e: 4\/4/.test(IS.Tasks.describe(s)), `opis postępu partii („${IS.Tasks.describe(s)}”)`);
     cleanup();
   }
 

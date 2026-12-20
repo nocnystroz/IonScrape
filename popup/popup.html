@@ -26,20 +26,351 @@
         <button id="btn-cg-copy" class="ion-btn secondary" type="button" data-str="cgCopy" disabled></button>
         <button id="btn-cg-close" class="ion-btn secondary" type="button" data-str="cgClose"></button>
       </div>
-      <div id="cg-status" class="ion-muted ion-wrap-anywhere"></div>
+      <div id="cg-status" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
       <div id="cg-notes" class="ion-muted ion-cg-notes"></div>
       <pre id="cg-preview" class="ion-cg-preview" style="display:none;"></pre>
     </div>
     <div class="ion-toolbar-row">
       <label class="ion-zoom" data-str-title="ppZoomTitle">
-        🔍
-        <input type="range" id="zoom-slider" min="25" max="200" step="5" value="100" />
+        <span aria-hidden="true">🔍</span>
+        <input type="range" id="zoom-slider" min="25" max="200" step="5" value="100" data-str-aria="ppZoomAria" />
         <span id="zoom-value">100%</span>
-        <button id="btn-zoom-reset" class="ion-zoom-reset" type="button" data-str-title="ppZoomResetTitle">⟲</button>
+        <button id="btn-zoom-reset" class="ion-zoom-reset ion-icon-btn" type="button" data-str-title="ppZoomResetTitle" data-str-aria="ppZoomResetAria">⟲</button>
       </label>
-      <button id="btn-reset" class="ion-btn secondary" type="button" data-str="ppResetButton" data-str-title="ppResetTitle"></button>
+      <fieldset class="ion-mode-switch" id="ion-mode-switch" data-str-title="ppModeHint">
+        <legend data-str="ppModeLabel"></legend>
+        <label><input type="radio" name="ion-mode" value="simple" id="ion-mode-simple" /> <span data-str="ppModeSimple"></span></label>
+        <label><input type="radio" name="ion-mode" value="full" id="ion-mode-full" checked /> <span data-str="ppModeFull"></span></label>
+      </fieldset>
+      <button id="btn-reset" class="ion-btn ghost danger-text" type="button" data-str="ppResetButton" data-str-title="ppResetTitle"></button>
+    </div>
+    <div id="ion-adv-note" class="ion-banner info" hidden>
+      <span id="ion-adv-note-text"></span>
+      <button id="btn-ion-adv-show" class="ion-btn secondary" type="button" data-str="ppAdvancedShow"></button>
     </div>
 
+    <!-- Nawigacja (v0.1.45, modules/uxShell.js): cztery tryby pracy jako
+         zakładki. Karty kroków zachowują swoje id i logikę — zakładki tylko
+         grupują je i chowają resztę. -->
+    <div class="ion-tabs" role="tablist" id="ion-tabs" data-str-aria="ppTabsLabel">
+      <button type="button" role="tab" id="ion-tab-list" aria-controls="ion-panel-list" data-tab="list" data-str-title="ppTabListTitle"><span data-str="ppTabList"></span><span class="ion-tab-dot" hidden></span></button>
+      <button type="button" role="tab" id="ion-tab-quick" aria-controls="ion-panel-quick" data-tab="quick" data-str-title="ppTabQuickTitle"><span data-str="ppTabQuick"></span><span class="ion-tab-dot" hidden></span></button>
+      <button type="button" role="tab" id="ion-tab-page" aria-controls="ion-panel-page" data-tab="page" data-str-title="ppTabPageTitle"><span data-str="ppTabPage"></span><span class="ion-tab-dot" hidden></span></button>
+      <button type="button" role="tab" id="ion-tab-tools" aria-controls="ion-panel-tools" data-tab="tools" data-str-title="ppTabToolsTitle" data-ion-adv><span data-str="ppTabTools"></span><span class="ion-tab-dot" hidden></span></button>
+    </div>
+
+    <section class="ion-tabpanel" role="tabpanel" id="ion-panel-list" aria-labelledby="ion-tab-list" tabindex="-1">
+      <div class="ion-empty" data-ion-empty hidden>
+        <strong data-str="ppNoAccessTitle"></strong>
+        <p data-str="ppNoAccessText"></p>
+      </div>
+    <div class="ion-card" id="list-card">
+      <div class="ion-card-header"><strong data-str="ppStep1Title"></strong></div>
+      <div class="ion-field-row" id="frame-row" style="display:none;">
+        <label data-str-title="ppFrameTitle"><span data-str="ppFrameLabel"></span> <select id="frame-select"></select></label>
+        <button id="btn-refresh-frames" class="ion-btn secondary ion-icon-btn" type="button" data-str-title="ppRefreshFramesTitle" data-str-aria="ppRefreshFramesAria">🔄</button>
+      </div>
+      <div id="frame-status" class="ion-muted" role="status" aria-live="polite"></div>
+      <div id="list-summary" class="ion-muted" data-str="ppListNone"></div>
+      <div class="ion-field-row" id="list-selector-row" style="display:none;">
+        <input type="text" id="list-selector-input" class="ion-selector-input" spellcheck="false" data-str-aria="ppListSelectorAria" />
+        <button id="btn-list-toggle-xpath" class="ion-btn secondary" type="button" data-str-title="ppToggleXpathTitle">CSS</button>
+        <span id="list-match-count" class="ion-muted"></span>
+      </div>
+      <details class="ion-snippet-details" id="list-snippet-details" style="display:none;">
+        <summary data-str="ppSnippetSummary"></summary>
+        <pre class="ion-code-snippet"><code id="list-snippet-code"></code></pre>
+      </details>
+      <div class="ion-start" id="ion-start" hidden>
+        <p class="ion-start-title"><strong data-str="ppStartTitle"></strong></p>
+        <ol class="ion-start-steps">
+          <li data-str="ppStart1"></li>
+          <li data-str="ppStart2"></li>
+          <li data-str="ppStart3"></li>
+        </ol>
+      </div>
+      <div class="ion-btn-row">
+        <button id="btn-auto-detect" class="ion-btn secondary" type="button" data-str="ppAutoDetect"></button>
+        <button id="btn-pick-container" class="ion-btn secondary" type="button" data-str="ppPickList"></button>
+      </div>
+      <div id="auto-detect-results" style="display:none; margin-top:8px;"></div>
+      <label class="ion-highlight-toggle" data-str-title="ppHighlightTitle"><input type="checkbox" id="highlight-list" checked /> <span data-str="ppHighlightLabel"></span></label>
+      <div class="ion-start-links" id="ion-start-links" hidden>
+        <span data-str="ppStartOther"></span>
+        <button type="button" class="ion-link-btn" data-ion-goto="quick" data-str="ppStartQuick"></button>
+        <button type="button" class="ion-link-btn" data-ion-goto="page" data-str="ppStartPage"></button>
+      </div>
+    </div>
+
+    <div class="ion-card" id="fields-card" style="display:none;">
+      <div class="ion-card-header"><strong data-str="ppStep2Title"></strong></div>
+      <ul id="fields-list"></ul>
+      <div class="ion-btn-row">
+      <button id="btn-pick-field" class="ion-btn secondary" type="button" data-str="ppAddField"></button>
+      <button id="btn-sd-picker" data-ion-adv class="ion-btn secondary" type="button" data-str="sdPickerButton" data-str-title="sdPickerTitle"></button>
+      <button id="btn-add-computed" data-ion-adv class="ion-btn secondary" type="button" data-str="cmpAddButton" data-str-title="cmpAddTitle"></button>
+      </div>
+      <div class="ion-muted ion-cmp-hint" data-ion-adv data-str="cmpSecurityHint"></div>
+      <!-- Progi walidacji przebiegu (modules/validationUI.js, shared/validation.js) -->
+      <div id="validation-recipe-slot" data-ion-adv></div>
+    </div>
+
+    <div class="ion-card" id="pagination-card" style="display:none;">
+      <div class="ion-card-header"><strong data-str="ppStep3Title"></strong></div>
+      <label><input type="checkbox" id="pagination-enabled" /> <span data-str="ppPaginationEnabled"></span></label>
+      <div id="pagination-options" style="display:none; margin-top:8px;">
+        <div class="ion-pagination-modes">
+          <label><input type="radio" name="pagination-mode" value="click-next" checked /> <span data-str="ppPagModeClick"></span></label>
+          <label><input type="radio" name="pagination-mode" value="next-href" /> <span data-str="ppPagModeHref"></span></label>
+          <label><input type="radio" name="pagination-mode" value="url-pattern" /> <span data-str="ppPagModePattern"></span></label>
+          <label><input type="radio" name="pagination-mode" value="infinite-scroll" /> <span data-str="ppPagModeScroll"></span></label>
+        </div>
+        <div id="pagination-mode-hint" class="ion-muted"></div>
+        <div class="ion-field-row" id="pagination-next-row">
+          <button id="btn-pick-pagination" class="ion-btn secondary" type="button" data-str="ppPickNext"></button>
+          <span id="pagination-next-summary" class="ion-muted"></span>
+        </div>
+        <div class="ion-field-row" id="pagination-selector-row" style="display:none;">
+          <input type="text" id="pagination-selector-input" class="ion-selector-input" spellcheck="false" data-str-aria="ppPagSelectorAria" />
+          <button id="btn-pagination-toggle-xpath" class="ion-btn secondary" type="button" data-str-title="ppToggleXpathTitle">CSS</button>
+        </div>
+        <details class="ion-snippet-details" id="pagination-snippet-details" style="display:none;">
+          <summary data-str="ppSnippetSummary"></summary>
+          <pre class="ion-code-snippet"><code id="pagination-snippet-code"></code></pre>
+        </details>
+        <div id="pagination-pattern-row" style="display:none;">
+          <div class="ion-field-row">
+            <input type="text" id="pagination-pattern-input" class="ion-selector-input" spellcheck="false" data-str-placeholder="ppPatternPh" data-str-aria="ppPatternAria" />
+            <button id="btn-pattern-suggest" class="ion-btn secondary" type="button" data-str="ppPatternSuggest" data-str-title="ppPatternSuggestTitle"></button>
+          </div>
+          <div class="ion-field-row">
+            <label><span data-str="ppPatternFrom"></span> <input type="number" id="pagination-pattern-from" value="1" style="width:60px;" /></label>
+            <label data-str-title="ppPatternToTitle"><span data-str="ppPatternTo"></span> <input type="number" id="pagination-pattern-to" placeholder="—" style="width:60px;" /></label>
+            <label><span data-str="ppPatternStep"></span> <input type="number" id="pagination-pattern-step" value="1" style="width:50px;" /></label>
+          </div>
+          <div id="pagination-pattern-preview" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
+        </div>
+        <div class="ion-field-row">
+          <label><span data-str="ppPagMax"></span> <input type="number" id="pagination-max" min="1" max="300" value="20" style="width:56px;" /></label>
+          <label data-str-title="ppPagDelayTitle"><span data-str="ppPagDelay"></span> <input type="number" id="pagination-delay" min="0" max="60000" step="100" value="800" style="width:70px;" /></label>
+        </div>
+        <div class="ion-field-row">
+          <label data-str-title="ppPagTimeoutTitle"><span data-str="ppPagTimeout"></span> <input type="number" id="pagination-timeout" min="500" max="60000" step="500" value="4000" style="width:70px;" /></label>
+        </div>
+        <div class="ion-field-row">
+          <label data-str-title="ppDedupeTitle"><input type="checkbox" id="dedupe-enabled" /> <span data-str="ppDedupe"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="ion-card" id="detail-card" style="display:none;">
+      <div class="ion-card-header"><strong data-str="ppStep4Title"></strong></div>
+      <details class="ion-snippet-details">
+        <summary data-str="ppDetailHowtoSummary"></summary>
+        <ol class="ion-detail-howto">
+          <li data-str="ppDetailHowto1"></li>
+          <li data-str-rich="ppDetailHowto2"></li>
+          <li data-str="ppDetailHowto3"></li>
+          <li data-str="ppDetailHowto4"></li>
+          <li data-str-rich="ppDetailHowto5"></li>
+          <li data-str="ppDetailHowto6"></li>
+        </ol>
+      </details>
+      <label><input type="checkbox" id="detail-enabled" /> <span data-str="ppDetailEnabled"></span></label>
+      <div id="detail-options" style="display:none; margin-top:8px;">
+        <div class="ion-field-row">
+          <label><span data-str="ppDetailLinkField"></span> <select id="detail-link-field"></select></label>
+        </div>
+        <ul id="detail-fields-list"></ul>
+        <div class="ion-field-row" data-str-title="ppDetailRunTitle">
+          <label><span data-str="ppDetailConcurrency"></span> <input type="number" id="detail-concurrency" min="1" max="4" value="1" style="width:46px;" /></label>
+          <label data-str-title="ppDetailDelayTitle"><span data-str="ppDetailDelay"></span> <input type="number" id="detail-delay" min="0" max="60000" step="100" value="1000" style="width:70px;" /></label>
+          <label data-str-title="ppDetailRetriesTitle"><span data-str="ppDetailRetries"></span> <input type="number" id="detail-retries" min="0" max="5" value="2" style="width:46px;" /></label>
+        </div>
+        <div class="ion-field-row">
+          <button id="btn-add-detail-field" class="ion-btn secondary" type="button" data-str="ppAddDetailField"></button>
+          <button id="btn-close-detail-preview" class="ion-btn secondary" type="button" data-str="ppCloseDetailPreview"></button>
+        </div>
+        <div class="ion-field-row" data-ion-adv>
+          <input type="text" id="detail-struct-path" class="ion-selector-input" spellcheck="false" style="flex:1 1 140px;" data-str-placeholder="sdDetailPathPlaceholder" data-str-title="sdFieldPathTitle" />
+          <button id="btn-add-detail-struct" class="ion-btn secondary" type="button" data-str="sdDetailAdd" data-str-title="sdDetailAddTitle"></button>
+        </div>
+        <div id="detail-status" class="ion-muted" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="ion-card" id="run-card" style="display:none;">
+      <div class="ion-card-header"><strong data-str="ppStep5Title"></strong></div>
+      <div class="ion-run-row">
+        <button id="btn-run" class="ion-btn" type="button" data-str="ppRunButton"></button>
+        <button id="btn-pause" class="ion-btn secondary" type="button" style="display:none;" data-str="ppPauseButton"></button>
+        <button id="btn-stop" class="ion-btn danger" type="button" style="display:none;" data-str="ppStopButton"></button>
+      </div>
+      <div class="ion-run-row">
+        <button id="btn-batch-open" class="ion-btn secondary" type="button" data-str="batchOpenButton" data-str-title="batchOpenTitle"></button>
+      </div>
+      <div class="ion-muted ion-run-hint" data-str="ppRunHint"></div>
+      <div id="run-status" class="ion-muted ion-status" role="status" aria-live="polite"></div>
+      <div id="preview-table-wrap"></div>
+      <div class="ion-export-row" id="export-row" style="display:none;">
+        <span class="ion-export-label" data-str="ppExportLabel"></span>
+        <button class="ion-btn secondary" id="btn-export-csv" type="button" data-str="ppExportCsv"></button>
+        <button class="ion-btn secondary" id="btn-export-json" type="button" data-str="ppFmtJson"></button>
+        <button class="ion-btn secondary" id="btn-export-xlsx" type="button" data-str="ppFmtXlsx"></button>
+        <button class="ion-btn secondary" id="btn-export-md" type="button" data-str="exportMdButton" data-str-title="exportMdTitle"></button>
+        <!-- Kolumny adnotacji (v0.1.43): tylko w pliku eksportu, domyślnie wyłączone. -->
+        <div class="ion-field-row ion-ly-export" id="ly-export-cols" data-ion-adv data-str-title="lyExportColsTitle">
+          <span data-str="lyExportCols"></span>
+          <label><input type="checkbox" id="ly-ex-tags" /> <span data-str="ppLyExTags"></span></label>
+          <label><input type="checkbox" id="ly-ex-note" /> <span data-str="ppLyExNote"></span></label>
+          <label><input type="checkbox" id="ly-ex-rating" /> <span data-str="ppLyExRating"></span></label>
+        </div>
+      </div>
+      <!-- Klasyfikacja regułami (v0.1.43): modules/classifyStep.js + shared/classify.js. Lokalnie, bez AI. -->
+      <details class="ion-snippet-details ion-cl-box" id="cl-details" data-ion-adv>
+        <summary data-str="clTitle"></summary>
+        <div class="ion-muted" data-str="clHint"></div>
+        <div class="ion-field-row">
+          <label><input type="checkbox" id="cl-enabled" /> <span data-str="clEnabled"></span></label>
+          <label><span data-str="clColumn"></span> <input type="text" id="cl-column" maxlength="60" style="width:90px;" /></label>
+          <label><span data-str="clMode"></span>
+            <select id="cl-mode">
+              <option value="first" data-str="clModeFirst"></option>
+              <option value="all" data-str="clModeAll"></option>
+            </select>
+          </label>
+          <label><span data-str="clDefault"></span> <input type="text" id="cl-default" maxlength="60" style="width:90px;" /></label>
+        </div>
+        <ol id="cl-rules" class="ion-cl-rules"></ol>
+        <div class="ion-field-row">
+          <button id="btn-cl-add" class="ion-btn secondary" type="button" data-str="clAddRule"></button>
+          <button id="btn-cl-tags" class="ion-btn secondary" type="button" data-str="clApplyTags" data-str-title="clApplyTagsTitle"></button>
+        </div>
+        <div id="cl-errors" class="ion-error-text ion-wrap-anywhere" role="alert"></div>
+        <div id="cl-status" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
+      </details>
+      <!-- Pobieranie obrazów z wyników (modules/imagesStep.js, shared/imageDownload.js) -->
+      <details class="ion-snippet-details" id="images-details" data-ion-adv style="display:none;">
+        <summary data-str="imgCardTitle"></summary>
+        <div class="ion-muted" data-str="imgHint"></div>
+        <div class="ion-muted" data-str="imgColumnsLabel"></div>
+        <div id="images-columns" class="ion-field-row"></div>
+        <div class="ion-field-row">
+          <label><span data-str="imgFolderLabel"></span> <input type="text" id="images-folder" spellcheck="false" style="width:180px;" /></label>
+          <label data-str-title="imgPatternTitle"><span data-str="imgPatternLabel"></span> <input type="text" id="images-pattern" spellcheck="false" style="width:180px;" /></label>
+        </div>
+        <div class="ion-field-row">
+          <label><span data-str="imgMaxFiles"></span> <input type="number" id="images-max-files" min="1" max="5000" style="width:60px;" /></label>
+          <label><span data-str="imgMaxMb"></span> <input type="number" id="images-max-mb" min="0" max="500" style="width:50px;" /></label>
+          <label><span data-str="imgConcurrency"></span> <input type="number" id="images-concurrency" min="1" max="4" style="width:40px;" /></label>
+          <label><span data-str="imgDelay"></span> <input type="number" id="images-delay" min="0" max="60000" step="100" style="width:64px;" /></label>
+        </div>
+        <label><input type="checkbox" id="images-add-column" /> <span data-str="imgAddColumn"></span></label>
+        <label><input type="checkbox" id="images-auto" /> <span data-str="imgAuto"></span></label>
+        <div class="ion-field-row">
+          <button id="btn-images-download" class="ion-btn secondary" type="button" data-str="imgDownloadButton"></button>
+        </div>
+        <div id="images-status" class="ion-muted" role="status" aria-live="polite"></div>
+      </details>
+      <!-- Webhook (v0.1.41): modules/bridgeStep.js + shared/webhook.js. Domyślnie wyłączony. -->
+      <details class="ion-snippet-details ion-wh-box" id="wh-details" data-ion-adv>
+        <summary data-str="whTitle"></summary>
+        <div class="ion-wh-privacy" data-str="whPrivacy"></div>
+        <div id="wh-imported" class="ion-muted" style="display:none;" data-str="whImportedNote"></div>
+        <label><input type="checkbox" id="wh-enabled" /> <span data-str="whEnable"></span></label>
+        <label class="ion-ep-label"><span data-str="whUrl"></span> <input type="text" id="wh-url" class="ion-selector-input" spellcheck="false" autocomplete="off" data-str-placeholder="whUrlPlaceholder" /></label>
+        <div class="ion-field-row">
+          <label><span data-str="whHeaderName"></span> <input type="text" id="wh-header-name" spellcheck="false" autocomplete="off" style="width:140px;" data-str-placeholder="whHeaderNamePlaceholder" /></label>
+          <input type="password" id="wh-header-value" spellcheck="false" autocomplete="off" style="width:180px;" data-str-placeholder="whHeaderValuePlaceholder" data-str-aria="whHeaderValuePlaceholder" />
+          <span id="wh-header-saved" class="ion-muted" style="display:none;" data-str="whHeaderSaved"></span>
+        </div>
+        <div class="ion-muted ion-wh-warn" data-str="whHeaderWarn"></div>
+        <div class="ion-field-row">
+          <label><span data-str="whBatchSize"></span> <input type="number" id="wh-batch-size" min="1" max="5000" style="width:70px;" /></label>
+        </div>
+        <label class="ion-wh-auto"><input type="checkbox" id="wh-auto" /> <span data-str="whAuto"></span></label>
+        <div class="ion-wh-warn" id="wh-auto-warn" data-str="whAutoWarn"></div>
+        <div class="ion-field-row">
+          <button id="btn-wh-save" class="ion-btn secondary" type="button" data-str="whSave"></button>
+          <button id="btn-wh-ping" class="ion-btn secondary" type="button" data-str="whPing"></button>
+          <button id="btn-wh-send" class="ion-btn" type="button" data-str="whSend" disabled></button>
+          <button id="btn-wh-remove" class="ion-btn danger" type="button" data-str="whRemove"></button>
+        </div>
+        <div id="wh-preview" class="ion-muted ion-wrap-anywhere"></div>
+        <div id="wh-status" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
+      </details>
+      <div class="ion-save-recipe-row" id="save-recipe-row" style="display:none;">
+        <input type="text" id="recipe-name-input" data-str-placeholder="ppRecipeNamePh" data-str-aria="ppRecipeNamePh" />
+        <button class="ion-btn secondary" id="btn-save-recipe" type="button" data-str="ppSaveRecipe"></button>
+        <details class="ion-snippet-details" id="recipe-schedule-details" data-ion-adv style="flex-basis:100%;">
+          <summary data-str="ppScheduleSummary"></summary>
+          <div id="recipe-schedule-slot"></div>
+        </details>
+      </div>
+    </div>
+
+    <!-- „Wiele URL-i naraz”: ten sam przepis na liście adresów (partia w tle).
+         Napisy z shared/strings.js. Logika: modules/batchStep.js. -->
+    <div class="ion-card" id="batch-card" style="display:none;">
+      <div class="ion-card-header"><strong data-str="batchCardTitle"></strong></div>
+      <div class="ion-muted" data-str="batchCardHint"></div>
+      <details class="ion-snippet-details">
+        <summary data-str="batchHowToSummary"></summary>
+        <ol class="ion-detail-howto">
+          <li data-str="batchHowTo1"></li>
+          <li data-str="batchHowTo2"></li>
+          <li data-str="batchHowTo3"></li>
+          <li data-str="batchHowTo4"></li>
+          <li data-str="batchHowTo5"></li>
+        </ol>
+      </details>
+      <textarea id="batch-urls" class="ion-batch-urls" rows="6" spellcheck="false" data-str-placeholder="batchUrlsPlaceholder" data-str-aria="batchUrlsPlaceholder"></textarea>
+      <div class="ion-field-row">
+        <button id="btn-batch-load-file" class="ion-btn secondary" type="button" data-str="batchLoadFileButton" data-str-title="batchLoadFileTitle"></button>
+        <input type="file" id="batch-file" accept=".txt,.csv,text/plain,text/csv" style="display:none;" />
+        <button id="btn-batch-check" class="ion-btn secondary" type="button" data-str="batchCheckButton"></button>
+      </div>
+      <div id="batch-preview" class="ion-muted ion-wrap-anywhere"></div>
+      <div class="ion-field-row">
+        <label data-str-title="batchConcurrencyTitle"><span data-str="batchConcurrencyLabel"></span> <input type="number" id="batch-concurrency" min="1" max="4" value="1" style="width:46px;" /></label>
+        <label data-str-title="batchDelayTitle"><span data-str="batchDelayLabel"></span> <input type="number" id="batch-delay" min="0" max="60000" step="100" value="1500" style="width:70px;" /></label>
+        <label data-str-title="batchRetriesTitle"><span data-str="batchRetriesLabel"></span> <input type="number" id="batch-retries" min="0" max="5" value="2" style="width:46px;" /></label>
+        <label data-str-title="batchLimitTitle"><span data-str="batchLimitLabel"></span> <input type="number" id="batch-limit" min="1" max="2000" value="500" style="width:64px;" /></label>
+      </div>
+      <div class="ion-field-row">
+        <label data-str-title="batchDedupeTitle"><span data-str="batchDedupeLabel"></span>
+          <select id="batch-dedupe-scope">
+            <option value="global" data-str="batchDedupeGlobal"></option>
+            <option value="per-url" data-str="batchDedupePerUrl"></option>
+          </select>
+        </label>
+      </div>
+      <label class="ion-highlight-toggle" data-str-title="batchIncludeSourceTitle"><input type="checkbox" id="batch-include-source" checked /> <span data-str="batchIncludeSource"></span></label>
+      <label class="ion-highlight-toggle"><input type="checkbox" id="batch-save-in-recipe" /> <span data-str="batchSaveInRecipe"></span></label>
+      <div class="ion-run-row">
+        <button id="btn-batch-start" class="ion-btn" type="button" data-str="batchStartButton"></button>
+        <button id="btn-batch-pause" class="ion-btn secondary" type="button" style="display:none;" data-str="batchPauseButton"></button>
+        <button id="btn-batch-cancel" class="ion-btn danger" type="button" style="display:none;" data-str="batchCancelButton"></button>
+        <button id="btn-batch-retry" class="ion-btn secondary" type="button" style="display:none;" data-str="batchRetryButton"></button>
+      </div>
+      <div id="batch-consent-status" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
+      <div id="batch-progress" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
+      <div id="batch-table-wrap" class="ion-batch-table-wrap"></div>
+      <div class="ion-export-row" id="batch-export-row" style="display:none;">
+        <span class="ion-export-label" data-str="ppExportLabel"></span>
+        <button class="ion-btn secondary" id="btn-batch-export-csv" type="button" data-str="ppExportCsv"></button>
+        <button class="ion-btn secondary" id="btn-batch-export-json" type="button" data-str="ppFmtJson"></button>
+        <button class="ion-btn secondary" id="btn-batch-export-xlsx" type="button" data-str="ppFmtXlsx"></button>
+        <button class="ion-btn secondary" id="btn-batch-export-md" type="button" data-str="exportMdButton" data-str-title="exportMdTitle"></button>
+      </div>
+    </div>
+    </section>
+
+    <section class="ion-tabpanel" role="tabpanel" id="ion-panel-quick" aria-labelledby="ion-tab-quick" tabindex="-1">
+      <div class="ion-empty" data-ion-empty hidden>
+        <strong data-str="ppNoAccessTitle"></strong>
+        <p data-str="ppNoAccessText"></p>
+      </div>
     <!-- „Szybkie wyciąganie” (ekstraktory jednym kliknięciem) i tryb tabeli —
          dostępne od razu, bez konfiguracji listy i pól. Napisy z
          shared/strings.js. Logika: modules/quickStep.js. -->
@@ -102,7 +433,7 @@
           <button id="btn-qx-recipe-save" class="ion-btn secondary" type="button" data-str="qxRecipeSave"></button>
         </div>
       </div>
-      <div id="qx-status" class="ion-muted ion-wrap-anywhere"></div>
+      <div id="qx-status" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
       <div id="qx-tables" style="display:none;">
         <div class="ion-field-row">
           <button id="btn-qx-pick-table" class="ion-btn secondary" type="button" data-str="qxTablesPickButton" data-str-title="qxTablesPickTitle"></button>
@@ -118,6 +449,7 @@
         <div id="qx-preview-note" class="ion-muted"></div>
         <div id="qx-preview" class="ion-qx-preview"></div>
         <div class="ion-export-row ion-qx-export">
+          <span class="ion-export-label" data-str="ppExportLabel"></span>
           <button class="ion-btn secondary" id="btn-qx-export-csv" type="button" data-str="ppExportCsv"></button>
           <button class="ion-btn secondary" id="btn-qx-export-json" type="button" data-str="ppFmtJson"></button>
           <button class="ion-btn secondary" id="btn-qx-export-xlsx" type="button" data-str="ppFmtXlsx"></button>
@@ -126,12 +458,86 @@
         </div>
         <div class="ion-muted" id="qx-export-hint" data-str="qxExportHint" style="display:none;"></div>
         <div class="ion-save-recipe-row" id="qx-save-table-row" style="display:none;">
-          <input type="text" id="qx-save-table-name" data-str-placeholder="qxSaveTableName" />
+          <input type="text" id="qx-save-table-name" data-str-placeholder="qxSaveTableName" data-str-aria="qxSaveTableName" />
           <button class="ion-btn secondary" id="btn-qx-save-table" type="button" data-str="qxSaveTableButton" data-str-title="qxSaveTableTitle"></button>
         </div>
       </div>
     </div>
+    </section>
 
+    <section class="ion-tabpanel" role="tabpanel" id="ion-panel-page" aria-labelledby="ion-tab-page" tabindex="-1">
+      <div class="ion-empty" data-ion-empty hidden>
+        <strong data-str="ppNoAccessTitle"></strong>
+        <p data-str="ppNoAccessText"></p>
+      </div>
+    <!-- Zapis strony/elementu jako Markdown + „Otwórz w r.jina.ai”. Napisy
+         z shared/strings.js (data-str / data-str-title). -->
+    <div class="ion-card" id="markdown-card" style="display:none;">
+      <div class="ion-card-header"><strong data-str="mdCardTitle"></strong></div>
+      <div class="ion-muted" data-str="mdCardHint"></div>
+      <div id="md-actions">
+        <label class="ion-highlight-toggle" data-str-title="mdCleanToggleTitle"><input type="checkbox" id="md-clean" checked /> <span data-str="mdCleanToggle"></span></label>
+        <div class="ion-field-row">
+          <button id="btn-md-pick" class="ion-btn secondary" type="button" data-str="mdPickElementButton" data-str-title="mdPickElementTitle"></button>
+          <button id="btn-md-page" class="ion-btn secondary" type="button" data-str="mdPageButton" data-str-title="mdPageTitle"></button>
+        </div>
+      </div>
+      <div id="md-status" class="ion-muted" role="status" aria-live="polite"></div>
+      <div id="md-result" style="display:none;">
+        <pre class="ion-code-snippet ion-md-preview"><code id="md-preview"></code></pre>
+        <div class="ion-export-row">
+          <button id="btn-md-download" class="ion-btn secondary" type="button" data-str="mdDownloadButton"></button>
+          <button id="btn-md-copy" class="ion-btn secondary" type="button" data-str="mdCopyButton"></button>
+        </div>
+      </div>
+      <div class="ion-jina-row">
+        <button id="btn-open-jina" class="ion-btn secondary" type="button" data-str="jinaButton" data-str-title="jinaHint"></button>
+        <div class="ion-muted" id="jina-hint" data-str="jinaHint"></div>
+      </div>
+    </div>
+    <!-- Zrzuty ekranu i druk/PDF (to samo co menu PPM „IonScrape”). Napisy
+         z shared/strings.js. Logika: modules/captureStep.js. -->
+    <div class="ion-card" id="capture-card" style="display:none;">
+      <div class="ion-card-header"><strong data-str="capCardTitle"></strong></div>
+      <div class="ion-muted" data-str="capCardHint"></div>
+      <div class="ion-field-row">
+        <button id="btn-shot-page" class="ion-btn secondary" type="button" data-str="capShotPageButton" data-str-title="capShotPageTitle"></button>
+        <button id="btn-shot-pick" class="ion-btn secondary" type="button" data-str="capShotPickButton" data-str-title="capShotPickTitle"></button>
+      </div>
+      <div class="ion-field-row">
+        <button id="btn-print-page" class="ion-btn secondary" type="button" data-str="capPrintPageButton" data-str-title="capPrintPageTitle"></button>
+        <button id="btn-print-pick" class="ion-btn secondary" type="button" data-str="capPrintPickButton" data-str-title="capPrintPickTitle"></button>
+      </div>
+      <div class="ion-field-row" id="cap-frame-row" style="display:none;">
+        <label data-str-title="capFrameTitle"><span data-str="capFrameLabel"></span> <select id="cap-frame-select"></select></label>
+        <button id="btn-shot-frame" class="ion-btn secondary" type="button" data-str="capShotFrameButton"></button>
+        <button id="btn-print-frame" class="ion-btn secondary" type="button" data-str="capPrintFrameButton"></button>
+      </div>
+      <details class="ion-snippet-details">
+        <summary data-str="capOptionsSummary"></summary>
+        <label class="ion-highlight-toggle"><input type="checkbox" id="cap-preload" checked /> <span data-str="capPreloadToggle"></span></label>
+        <div class="ion-field-row">
+          <label><span data-str="capMaxFramesLabel"></span> <input type="number" id="cap-max-frames" min="1" max="300" value="80" style="width:56px;" /></label>
+          <label><span data-str="capMaxHeightLabel"></span> <input type="number" id="cap-max-height" min="500" max="200000" step="500" value="30000" style="width:76px;" /></label>
+          <label><span data-str="capPauseLabel"></span> <input type="number" id="cap-pause" min="0" max="10000" step="100" value="600" style="width:64px;" /></label>
+        </div>
+      </details>
+      <div class="ion-muted ion-cap-warning" id="cap-print-warning" data-str="capPrintWarning"></div>
+      <div class="ion-field-row">
+        <button id="btn-cap-cancel" class="ion-btn danger" type="button" style="display:none;" data-str="capCancelButton"></button>
+      </div>
+      <div id="cap-status" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
+      <div id="cap-consent" style="display:none;">
+        <button id="btn-cap-frame-consent" class="ion-btn" type="button" data-str-aria="ppFrameConsentAria"></button>
+      </div>
+    </div>
+    </section>
+
+    <section class="ion-tabpanel" role="tabpanel" id="ion-panel-tools" aria-labelledby="ion-tab-tools" tabindex="-1" data-ion-adv>
+      <div class="ion-empty" data-ion-empty hidden>
+        <strong data-str="ppNoAccessTitle"></strong>
+        <p data-str="ppNoAccessText"></p>
+      </div>
     <!-- Dane strukturalne obok DOM-u + podsłuch JSON + endpoint jako źródło
          przepisu (v0.1.40). Napisy z shared/strings.js. Logika:
          modules/structStep.js (+ modules/jsonTree.js, shared/structuredData.js,
@@ -151,10 +557,10 @@
         <label><input type="radio" name="sd-scope" value="element" id="sd-scope-element" /> <span data-str="sdScopeElement"></span></label>
         <button id="btn-sd-pick-scope" class="ion-btn secondary" type="button" data-str="sdPickScope" data-str-title="sdPickScopeTitle"></button>
       </div>
-      <div id="sd-status" class="ion-muted ion-wrap-anywhere"></div>
+      <div id="sd-status" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
       <div id="sd-blocks" class="ion-sd-blocks"></div>
       <div id="sd-tree-wrap" style="display:none;">
-        <input type="search" id="sd-search" class="ion-sd-search" data-str-placeholder="sdSearchPlaceholder" />
+        <input type="search" id="sd-search" class="ion-sd-search" data-str-placeholder="sdSearchPlaceholder" data-str-aria="sdSearchPlaceholder" />
         <div id="sd-tree" class="ion-json-tree"></div>
         <div class="ion-sd-selected">
           <code id="sd-path" class="ion-wrap-anywhere"></code>
@@ -185,9 +591,9 @@
           <button id="btn-net-reload" class="ion-btn secondary" type="button" data-str="netReload" data-str-title="netReloadTitle"></button>
           <button id="btn-net-stop" class="ion-btn danger" type="button" style="display:none;" data-str="netStop" data-str-title="netStopTitle"></button>
         </div>
-        <div id="net-status" class="ion-muted ion-wrap-anywhere"></div>
+        <div id="net-status" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
         <div class="ion-field-row">
-          <input type="search" id="net-filter" class="ion-sd-search" data-str-placeholder="netFilterPlaceholder" />
+          <input type="search" id="net-filter" class="ion-sd-search" data-str-placeholder="netFilterPlaceholder" data-str-aria="netFilterPlaceholder" />
           <label><input type="checkbox" id="net-group" /> <span data-str="netGroup"></span></label>
           <button id="btn-net-refresh" class="ion-btn secondary" type="button" data-str="netRefresh"></button>
           <button id="btn-net-clear" class="ion-btn secondary" type="button" data-str="netClear"></button>
@@ -196,7 +602,7 @@
         <div id="net-detail" style="display:none;">
           <div id="net-detail-head" class="ion-wrap-anywhere ion-net-head"></div>
           <div id="net-sensitive" class="ion-muted ion-net-warn" style="display:none;"></div>
-          <input type="search" id="net-search" class="ion-sd-search" data-str-placeholder="sdSearchPlaceholder" />
+          <input type="search" id="net-search" class="ion-sd-search" data-str-placeholder="sdSearchPlaceholder" data-str-aria="sdSearchPlaceholder" />
           <div id="net-tree" class="ion-json-tree"></div>
           <div class="ion-sd-selected">
             <code id="net-path" class="ion-wrap-anywhere"></code>
@@ -249,7 +655,7 @@
               <button id="btn-ep-use" class="ion-btn" type="button" data-str="epUse" data-str-title="epUseTitle"></button>
               <button id="btn-ep-run" class="ion-btn secondary" type="button" data-str="epRunNow"></button>
             </div>
-            <div id="ep-status" class="ion-muted ion-wrap-anywhere"></div>
+            <div id="ep-status" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
             <div id="ep-preview" class="ion-qx-preview"></div>
           </details>
         </div>
@@ -283,10 +689,10 @@
         <button id="btn-au-add" class="ion-btn secondary" type="button" data-str="auAdd"></button>
         <button id="btn-au-add-pick" class="ion-btn secondary" type="button" data-str="auAddPick" data-str-title="auAddPickTitle"></button>
       </div>
-      <div id="au-rec-status" class="ion-muted ion-wrap-anywhere"></div>
+      <div id="au-rec-status" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
       <div id="au-empty" class="ion-muted" data-str="auEmpty"></div>
       <ol id="au-steps" class="ion-au-steps"></ol>
-      <div id="au-validation" class="ion-muted ion-wrap-anywhere"></div>
+      <div id="au-validation" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
       <details class="ion-snippet-details" id="au-settings">
         <summary data-str="auSettings"></summary>
         <div class="ion-field-row">
@@ -319,7 +725,7 @@
           <label><span data-str="auInputsName"></span> <input type="text" id="au-inputs-name" maxlength="31" style="width:96px;" /></label>
           <input type="file" id="au-inputs-file" accept=".txt,.csv,text/plain,text/csv" />
         </div>
-        <textarea id="au-inputs" rows="3" class="ion-au-inputs" data-str-placeholder="auInputsPlaceholder"></textarea>
+        <textarea id="au-inputs" rows="3" class="ion-au-inputs" data-str-placeholder="auInputsPlaceholder" data-str-aria="ppAutoInputsAria"></textarea>
       </details>
       <div class="ion-field-row">
         <button id="btn-au-run" class="ion-btn" type="button" data-str="auRun"></button>
@@ -337,7 +743,7 @@
         </div>
       </div>
       <progress id="au-progress" max="1" value="0" style="display:none;"></progress>
-      <div id="au-status" class="ion-muted ion-wrap-anywhere"></div>
+      <div id="au-status" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
       <ol id="au-log" class="ion-au-log"></ol>
     </div>
 
@@ -353,7 +759,7 @@
         <label><input type="checkbox" id="ly-hide" /> <span data-str="lyHideDomain"></span></label>
       </div>
       <div id="ly-global-note" class="ion-muted" style="display:none;" data-str="lyGlobalOff"></div>
-      <div id="ly-status" class="ion-muted ion-wrap-anywhere"></div>
+      <div id="ly-status" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
       <div class="ion-field-row">
         <button id="btn-ly-domain" class="ion-btn secondary" type="button" data-str="lyTagDomain"></button>
         <button id="btn-ly-page" class="ion-btn secondary" type="button" data-str="lyTagPage"></button>
@@ -364,10 +770,10 @@
         <div id="ly-ed-existing" class="ion-muted" style="display:none;" data-str="lyEdExisting"></div>
         <div id="ly-ed-tags" class="ion-ly-tags"></div>
         <div class="ion-field-row">
-          <input type="text" id="ly-ed-newtag" maxlength="40" data-str-placeholder="lyEdNewTag" style="width:140px;" />
+          <input type="text" id="ly-ed-newtag" maxlength="40" data-str-placeholder="lyEdNewTag" data-str-aria="lyEdNewTag" style="width:140px;" />
           <button id="btn-ly-ed-addtag" class="ion-btn secondary" type="button" data-str="lyEdAddTag"></button>
         </div>
-        <textarea id="ly-ed-note" rows="3" maxlength="2000" class="ion-ly-note" data-str-placeholder="lyEdNote"></textarea>
+        <textarea id="ly-ed-note" rows="3" maxlength="2000" class="ion-ly-note" data-str-placeholder="lyEdNote" data-str-aria="lyEdNote"></textarea>
         <div class="ion-field-row">
           <label><span data-str="lyEdRating"></span>
             <select id="ly-ed-rating">
@@ -380,14 +786,14 @@
             </select>
           </label>
           <label><input type="checkbox" id="ly-ed-color-on" /> <span data-str="lyEdColorOn"></span></label>
-          <input type="color" id="ly-ed-color" value="#6366f1" />
+          <input type="color" id="ly-ed-color" value="#6366f1" data-str-aria="ppColorAria" />
         </div>
         <div class="ion-field-row">
           <button id="btn-ly-ed-save" class="ion-btn" type="button" data-str="lyEdSave"></button>
           <button id="btn-ly-ed-delete" class="ion-btn danger" type="button" data-str="lyEdDelete"></button>
           <button id="btn-ly-ed-cancel" class="ion-btn secondary" type="button" data-str="lyEdCancel"></button>
         </div>
-        <div id="ly-ed-status" class="ion-muted ion-wrap-anywhere"></div>
+        <div id="ly-ed-status" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
       </div>
       <div class="ion-muted" data-str="lyPageListTitle"></div>
       <ul id="ly-page-list" class="ion-ly-list"></ul>
@@ -415,21 +821,21 @@
           </label>
         </div>
         <div class="ion-field-row" id="ly-r-selector-row">
-          <input type="text" id="ly-r-selector" class="ion-selector-input" spellcheck="false" data-str-placeholder="lyRuleSelectorPh" />
-          <select id="ly-r-selector-type"><option value="css">CSS</option><option value="xpath">XPath</option></select>
+          <input type="text" id="ly-r-selector" class="ion-selector-input" spellcheck="false" data-str-placeholder="lyRuleSelectorPh" data-str-aria="lyRuleSelectorPh" />
+          <select id="ly-r-selector-type" data-str-aria="ppSelectorTypeAria"><option value="css">CSS</option><option value="xpath">XPath</option></select>
         </div>
         <div id="ly-r-repeat" class="ion-field-row" style="display:none;"></div>
         <div class="ion-field-row" id="ly-r-item-row">
-          <input type="text" id="ly-r-item" class="ion-selector-input" spellcheck="false" data-str-placeholder="lyRuleItemPh" />
+          <input type="text" id="ly-r-item" class="ion-selector-input" spellcheck="false" data-str-placeholder="lyRuleItemPh" data-str-aria="lyRuleItemPh" />
           <button id="btn-ly-r-use-list" class="ion-btn secondary" type="button" data-str="lyRuleUseList"></button>
         </div>
         <div class="ion-field-row" id="ly-r-text-row">
-          <input type="text" id="ly-r-text" maxlength="500" spellcheck="false" data-str-placeholder="lyRuleTextPh" />
+          <input type="text" id="ly-r-text" maxlength="500" spellcheck="false" data-str-placeholder="lyRuleTextPh" data-str-aria="lyRuleTextPh" />
           <label><input type="checkbox" id="ly-r-regex" /> <span data-str="ppRegexLabel"></span></label>
           <label><input type="checkbox" id="ly-r-icase" checked /> <span data-str="lyRuleIgnoreCase"></span></label>
         </div>
         <div class="ion-field-row" id="ly-r-tag-row">
-          <select id="ly-r-tag"></select>
+          <select id="ly-r-tag" data-str-aria="lyRuleTagAria"></select>
         </div>
         <div class="ion-field-row">
           <label><span data-str="lyRuleScope"></span>
@@ -438,362 +844,32 @@
               <option value="path" data-str="lyRuleScopePath"></option>
             </select>
           </label>
-          <input type="text" id="ly-r-path" maxlength="200" spellcheck="false" data-str-placeholder="ppLyPathPh" style="width:120px;" />
-          <input type="text" id="ly-r-label" maxlength="80" data-str-placeholder="lyRuleLabelPh" style="width:120px;" />
+          <input type="text" id="ly-r-path" maxlength="200" spellcheck="false" data-str-placeholder="ppLyPathPh" data-str-aria="ppLyPathPh" style="width:120px;" />
+          <input type="text" id="ly-r-label" maxlength="80" data-str-placeholder="lyRuleLabelPh" data-str-aria="lyRuleLabelPh" style="width:120px;" />
         </div>
         <div class="ion-field-row">
           <button id="btn-ly-r-test" class="ion-btn secondary" type="button" data-str="lyRuleTest"></button>
           <button id="btn-ly-r-add" class="ion-btn" type="button" data-str="lyRuleAdd"></button>
         </div>
-        <div id="ly-r-status" class="ion-muted ion-wrap-anywhere"></div>
+        <div id="ly-r-status" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
         <ul id="ly-rules" class="ion-ly-list"></ul>
       </details>
       <label class="ion-ly-block" data-str-title="lySkipHiddenTitle"><input type="checkbox" id="ly-skip-hidden" /> <span data-str="lySkipHidden"></span></label>
     </div>
+    </section>
 
-    <div class="ion-card" id="list-card">
-      <div class="ion-card-header"><strong data-str="ppStep1Title"></strong></div>
-      <div class="ion-field-row" id="frame-row" style="display:none;">
-        <label data-str-title="ppFrameTitle"><span data-str="ppFrameLabel"></span> <select id="frame-select"></select></label>
-        <button id="btn-refresh-frames" class="ion-btn secondary" type="button" data-str-title="ppRefreshFramesTitle">🔄</button>
-      </div>
-      <div id="frame-status" class="ion-muted"></div>
-      <div id="list-summary" class="ion-muted" data-str="ppListNone"></div>
-      <div class="ion-field-row" id="list-selector-row" style="display:none;">
-        <input type="text" id="list-selector-input" class="ion-selector-input" spellcheck="false" />
-        <button id="btn-list-toggle-xpath" class="ion-btn secondary" type="button" data-str-title="ppToggleXpathTitle">CSS</button>
-        <span id="list-match-count" class="ion-muted"></span>
-      </div>
-      <details class="ion-snippet-details" id="list-snippet-details" style="display:none;">
-        <summary data-str="ppSnippetSummary"></summary>
-        <pre class="ion-code-snippet"><code id="list-snippet-code"></code></pre>
-      </details>
-      <label class="ion-highlight-toggle" data-str-title="ppHighlightTitle"><input type="checkbox" id="highlight-list" checked /> <span data-str="ppHighlightLabel"></span></label>
-      <button id="btn-pick-container" class="ion-btn secondary" type="button" data-str="ppPickList"></button>
-      <button id="btn-auto-detect" class="ion-btn secondary" type="button" data-str="ppAutoDetect"></button>
-      <div id="auto-detect-results" style="display:none; margin-top:8px;"></div>
-    </div>
 
-    <div class="ion-card" id="fields-card" style="display:none;">
-      <div class="ion-card-header"><strong data-str="ppStep2Title"></strong></div>
-      <ul id="fields-list"></ul>
-      <button id="btn-pick-field" class="ion-btn secondary" type="button" data-str="ppAddField"></button>
-      <button id="btn-sd-picker" class="ion-btn secondary" type="button" data-str="sdPickerButton" data-str-title="sdPickerTitle"></button>
-      <button id="btn-add-computed" class="ion-btn secondary" type="button" data-str="cmpAddButton" data-str-title="cmpAddTitle"></button>
-      <div class="ion-muted ion-cmp-hint" data-str="cmpSecurityHint"></div>
-      <!-- Progi walidacji przebiegu (modules/validationUI.js, shared/validation.js) -->
-      <div id="validation-recipe-slot"></div>
+    <!-- Przypięty pasek akcji (v0.1.45): skróty do „Uruchom”/„Eksport” przy
+         długim przewijaniu — klikają oryginalne przyciski kroku 5. -->
+    <div class="ion-actionbar" id="ion-actionbar" role="region" data-str-aria="ppBarLabel" hidden>
+      <span class="ion-actionbar-status" id="ion-actionbar-status"></span>
+      <button type="button" class="ion-btn secondary" id="btn-bar-results" data-str="ppBarResults"></button>
+      <button type="button" class="ion-btn secondary" id="btn-bar-export" data-str="ppBarExport" data-str-title="ppBarExportTitle" hidden></button>
+      <button type="button" class="ion-btn danger" id="btn-bar-stop" data-str="ppBarStop" hidden></button>
+      <button type="button" class="ion-btn" id="btn-bar-run" data-str="ppBarRun"></button>
     </div>
-
-    <div class="ion-card" id="pagination-card" style="display:none;">
-      <div class="ion-card-header"><strong data-str="ppStep3Title"></strong></div>
-      <label><input type="checkbox" id="pagination-enabled" /> <span data-str="ppPaginationEnabled"></span></label>
-      <div id="pagination-options" style="display:none; margin-top:8px;">
-        <div class="ion-pagination-modes">
-          <label><input type="radio" name="pagination-mode" value="click-next" checked /> <span data-str="ppPagModeClick"></span></label>
-          <label><input type="radio" name="pagination-mode" value="next-href" /> <span data-str="ppPagModeHref"></span></label>
-          <label><input type="radio" name="pagination-mode" value="url-pattern" /> <span data-str="ppPagModePattern"></span></label>
-          <label><input type="radio" name="pagination-mode" value="infinite-scroll" /> <span data-str="ppPagModeScroll"></span></label>
-        </div>
-        <div id="pagination-mode-hint" class="ion-muted"></div>
-        <div class="ion-field-row" id="pagination-next-row">
-          <button id="btn-pick-pagination" class="ion-btn secondary" type="button" data-str="ppPickNext"></button>
-          <span id="pagination-next-summary" class="ion-muted"></span>
-        </div>
-        <div class="ion-field-row" id="pagination-selector-row" style="display:none;">
-          <input type="text" id="pagination-selector-input" class="ion-selector-input" spellcheck="false" />
-          <button id="btn-pagination-toggle-xpath" class="ion-btn secondary" type="button" data-str-title="ppToggleXpathTitle">CSS</button>
-        </div>
-        <details class="ion-snippet-details" id="pagination-snippet-details" style="display:none;">
-          <summary data-str="ppSnippetSummary"></summary>
-          <pre class="ion-code-snippet"><code id="pagination-snippet-code"></code></pre>
-        </details>
-        <div id="pagination-pattern-row" style="display:none;">
-          <div class="ion-field-row">
-            <input type="text" id="pagination-pattern-input" class="ion-selector-input" spellcheck="false" data-str-placeholder="ppPatternPh" />
-            <button id="btn-pattern-suggest" class="ion-btn secondary" type="button" data-str="ppPatternSuggest" data-str-title="ppPatternSuggestTitle"></button>
-          </div>
-          <div class="ion-field-row">
-            <label><span data-str="ppPatternFrom"></span> <input type="number" id="pagination-pattern-from" value="1" style="width:60px;" /></label>
-            <label data-str-title="ppPatternToTitle"><span data-str="ppPatternTo"></span> <input type="number" id="pagination-pattern-to" placeholder="—" style="width:60px;" /></label>
-            <label><span data-str="ppPatternStep"></span> <input type="number" id="pagination-pattern-step" value="1" style="width:50px;" /></label>
-          </div>
-          <div id="pagination-pattern-preview" class="ion-muted ion-wrap-anywhere"></div>
-        </div>
-        <div class="ion-field-row">
-          <label><span data-str="ppPagMax"></span> <input type="number" id="pagination-max" min="1" max="300" value="20" style="width:56px;" /></label>
-          <label data-str-title="ppPagDelayTitle"><span data-str="ppPagDelay"></span> <input type="number" id="pagination-delay" min="0" max="60000" step="100" value="800" style="width:70px;" /></label>
-        </div>
-        <div class="ion-field-row">
-          <label data-str-title="ppPagTimeoutTitle"><span data-str="ppPagTimeout"></span> <input type="number" id="pagination-timeout" min="500" max="60000" step="500" value="4000" style="width:70px;" /></label>
-        </div>
-        <div class="ion-field-row">
-          <label data-str-title="ppDedupeTitle"><input type="checkbox" id="dedupe-enabled" /> <span data-str="ppDedupe"></span></label>
-        </div>
-      </div>
-    </div>
-
-    <div class="ion-card" id="detail-card" style="display:none;">
-      <div class="ion-card-header"><strong data-str="ppStep4Title"></strong></div>
-      <details class="ion-snippet-details">
-        <summary data-str="ppDetailHowtoSummary"></summary>
-        <ol class="ion-detail-howto">
-          <li data-str="ppDetailHowto1"></li>
-          <li data-str-rich="ppDetailHowto2"></li>
-          <li data-str="ppDetailHowto3"></li>
-          <li data-str="ppDetailHowto4"></li>
-          <li data-str-rich="ppDetailHowto5"></li>
-          <li data-str="ppDetailHowto6"></li>
-        </ol>
-      </details>
-      <label><input type="checkbox" id="detail-enabled" /> <span data-str="ppDetailEnabled"></span></label>
-      <div id="detail-options" style="display:none; margin-top:8px;">
-        <div class="ion-field-row">
-          <label><span data-str="ppDetailLinkField"></span> <select id="detail-link-field"></select></label>
-        </div>
-        <ul id="detail-fields-list"></ul>
-        <div class="ion-field-row" data-str-title="ppDetailRunTitle">
-          <label><span data-str="ppDetailConcurrency"></span> <input type="number" id="detail-concurrency" min="1" max="4" value="1" style="width:46px;" /></label>
-          <label data-str-title="ppDetailDelayTitle"><span data-str="ppDetailDelay"></span> <input type="number" id="detail-delay" min="0" max="60000" step="100" value="1000" style="width:70px;" /></label>
-          <label data-str-title="ppDetailRetriesTitle"><span data-str="ppDetailRetries"></span> <input type="number" id="detail-retries" min="0" max="5" value="2" style="width:46px;" /></label>
-        </div>
-        <div class="ion-field-row">
-          <button id="btn-add-detail-field" class="ion-btn secondary" type="button" data-str="ppAddDetailField"></button>
-          <button id="btn-close-detail-preview" class="ion-btn secondary" type="button" data-str="ppCloseDetailPreview"></button>
-        </div>
-        <div class="ion-field-row">
-          <input type="text" id="detail-struct-path" class="ion-selector-input" spellcheck="false" style="flex:1 1 140px;" data-str-placeholder="sdDetailPathPlaceholder" data-str-title="sdFieldPathTitle" />
-          <button id="btn-add-detail-struct" class="ion-btn secondary" type="button" data-str="sdDetailAdd" data-str-title="sdDetailAddTitle"></button>
-        </div>
-        <div id="detail-status" class="ion-muted"></div>
-      </div>
-    </div>
-
-    <div class="ion-card" id="run-card" style="display:none;">
-      <div class="ion-card-header"><strong data-str="ppStep5Title"></strong></div>
-      <div class="ion-run-row">
-        <button id="btn-run" class="ion-btn" type="button" data-str="ppRunButton"></button>
-        <button id="btn-pause" class="ion-btn secondary" type="button" style="display:none;" data-str="ppPauseButton"></button>
-        <button id="btn-stop" class="ion-btn danger" type="button" style="display:none;" data-str="ppStopButton"></button>
-      </div>
-      <div class="ion-run-row">
-        <button id="btn-batch-open" class="ion-btn secondary" type="button" data-str="batchOpenButton" data-str-title="batchOpenTitle"></button>
-      </div>
-      <div class="ion-muted ion-run-hint" data-str="ppRunHint"></div>
-      <div id="run-status" class="ion-muted"></div>
-      <div id="preview-table-wrap"></div>
-      <div class="ion-export-row" id="export-row" style="display:none;">
-        <button class="ion-btn secondary" id="btn-export-csv" type="button" data-str="ppExportCsv"></button>
-        <button class="ion-btn secondary" id="btn-export-json" type="button" data-str="ppFmtJson"></button>
-        <button class="ion-btn secondary" id="btn-export-xlsx" type="button" data-str="ppFmtXlsx"></button>
-        <button class="ion-btn secondary" id="btn-export-md" type="button" data-str="exportMdButton" data-str-title="exportMdTitle"></button>
-        <!-- Kolumny adnotacji (v0.1.43): tylko w pliku eksportu, domyślnie wyłączone. -->
-        <div class="ion-field-row ion-ly-export" id="ly-export-cols" data-str-title="lyExportColsTitle">
-          <span data-str="lyExportCols"></span>
-          <label><input type="checkbox" id="ly-ex-tags" /> <span data-str="ppLyExTags"></span></label>
-          <label><input type="checkbox" id="ly-ex-note" /> <span data-str="ppLyExNote"></span></label>
-          <label><input type="checkbox" id="ly-ex-rating" /> <span data-str="ppLyExRating"></span></label>
-        </div>
-      </div>
-      <!-- Klasyfikacja regułami (v0.1.43): modules/classifyStep.js + shared/classify.js. Lokalnie, bez AI. -->
-      <details class="ion-snippet-details ion-cl-box" id="cl-details">
-        <summary data-str="clTitle"></summary>
-        <div class="ion-muted" data-str="clHint"></div>
-        <div class="ion-field-row">
-          <label><input type="checkbox" id="cl-enabled" /> <span data-str="clEnabled"></span></label>
-          <label><span data-str="clColumn"></span> <input type="text" id="cl-column" maxlength="60" style="width:90px;" /></label>
-          <label><span data-str="clMode"></span>
-            <select id="cl-mode">
-              <option value="first" data-str="clModeFirst"></option>
-              <option value="all" data-str="clModeAll"></option>
-            </select>
-          </label>
-          <label><span data-str="clDefault"></span> <input type="text" id="cl-default" maxlength="60" style="width:90px;" /></label>
-        </div>
-        <ol id="cl-rules" class="ion-cl-rules"></ol>
-        <div class="ion-field-row">
-          <button id="btn-cl-add" class="ion-btn secondary" type="button" data-str="clAddRule"></button>
-          <button id="btn-cl-tags" class="ion-btn secondary" type="button" data-str="clApplyTags" data-str-title="clApplyTagsTitle"></button>
-        </div>
-        <div id="cl-errors" class="ion-error-text ion-wrap-anywhere"></div>
-        <div id="cl-status" class="ion-muted ion-wrap-anywhere"></div>
-      </details>
-      <!-- Pobieranie obrazów z wyników (modules/imagesStep.js, shared/imageDownload.js) -->
-      <details class="ion-snippet-details" id="images-details" style="display:none;">
-        <summary data-str="imgCardTitle"></summary>
-        <div class="ion-muted" data-str="imgHint"></div>
-        <div class="ion-muted" data-str="imgColumnsLabel"></div>
-        <div id="images-columns" class="ion-field-row"></div>
-        <div class="ion-field-row">
-          <label><span data-str="imgFolderLabel"></span> <input type="text" id="images-folder" spellcheck="false" style="width:180px;" /></label>
-          <label data-str-title="imgPatternTitle"><span data-str="imgPatternLabel"></span> <input type="text" id="images-pattern" spellcheck="false" style="width:180px;" /></label>
-        </div>
-        <div class="ion-field-row">
-          <label><span data-str="imgMaxFiles"></span> <input type="number" id="images-max-files" min="1" max="5000" style="width:60px;" /></label>
-          <label><span data-str="imgMaxMb"></span> <input type="number" id="images-max-mb" min="0" max="500" style="width:50px;" /></label>
-          <label><span data-str="imgConcurrency"></span> <input type="number" id="images-concurrency" min="1" max="4" style="width:40px;" /></label>
-          <label><span data-str="imgDelay"></span> <input type="number" id="images-delay" min="0" max="60000" step="100" style="width:64px;" /></label>
-        </div>
-        <label><input type="checkbox" id="images-add-column" /> <span data-str="imgAddColumn"></span></label>
-        <label><input type="checkbox" id="images-auto" /> <span data-str="imgAuto"></span></label>
-        <div class="ion-field-row">
-          <button id="btn-images-download" class="ion-btn secondary" type="button" data-str="imgDownloadButton"></button>
-        </div>
-        <div id="images-status" class="ion-muted"></div>
-      </details>
-      <!-- Webhook (v0.1.41): modules/bridgeStep.js + shared/webhook.js. Domyślnie wyłączony. -->
-      <details class="ion-snippet-details ion-wh-box" id="wh-details">
-        <summary data-str="whTitle"></summary>
-        <div class="ion-wh-privacy" data-str="whPrivacy"></div>
-        <div id="wh-imported" class="ion-muted" style="display:none;" data-str="whImportedNote"></div>
-        <label><input type="checkbox" id="wh-enabled" /> <span data-str="whEnable"></span></label>
-        <label class="ion-ep-label"><span data-str="whUrl"></span> <input type="text" id="wh-url" class="ion-selector-input" spellcheck="false" autocomplete="off" data-str-placeholder="whUrlPlaceholder" /></label>
-        <div class="ion-field-row">
-          <label><span data-str="whHeaderName"></span> <input type="text" id="wh-header-name" spellcheck="false" autocomplete="off" style="width:140px;" data-str-placeholder="whHeaderNamePlaceholder" /></label>
-          <input type="password" id="wh-header-value" spellcheck="false" autocomplete="off" style="width:180px;" data-str-placeholder="whHeaderValuePlaceholder" />
-          <span id="wh-header-saved" class="ion-muted" style="display:none;" data-str="whHeaderSaved"></span>
-        </div>
-        <div class="ion-muted ion-wh-warn" data-str="whHeaderWarn"></div>
-        <div class="ion-field-row">
-          <label><span data-str="whBatchSize"></span> <input type="number" id="wh-batch-size" min="1" max="5000" style="width:70px;" /></label>
-        </div>
-        <label class="ion-wh-auto"><input type="checkbox" id="wh-auto" /> <span data-str="whAuto"></span></label>
-        <div class="ion-wh-warn" id="wh-auto-warn" data-str="whAutoWarn"></div>
-        <div class="ion-field-row">
-          <button id="btn-wh-save" class="ion-btn secondary" type="button" data-str="whSave"></button>
-          <button id="btn-wh-ping" class="ion-btn secondary" type="button" data-str="whPing"></button>
-          <button id="btn-wh-send" class="ion-btn" type="button" data-str="whSend" disabled></button>
-          <button id="btn-wh-remove" class="ion-btn danger" type="button" data-str="whRemove"></button>
-        </div>
-        <div id="wh-preview" class="ion-muted ion-wrap-anywhere"></div>
-        <div id="wh-status" class="ion-muted ion-wrap-anywhere"></div>
-      </details>
-      <div class="ion-save-recipe-row" id="save-recipe-row" style="display:none;">
-        <input type="text" id="recipe-name-input" data-str-placeholder="ppRecipeNamePh" />
-        <button class="ion-btn secondary" id="btn-save-recipe" type="button" data-str="ppSaveRecipe"></button>
-        <details class="ion-snippet-details" id="recipe-schedule-details" style="flex-basis:100%;">
-          <summary data-str="ppScheduleSummary"></summary>
-          <div id="recipe-schedule-slot"></div>
-        </details>
-      </div>
-    </div>
-
-    <!-- „Wiele URL-i naraz”: ten sam przepis na liście adresów (partia w tle).
-         Napisy z shared/strings.js. Logika: modules/batchStep.js. -->
-    <div class="ion-card" id="batch-card" style="display:none;">
-      <div class="ion-card-header"><strong data-str="batchCardTitle"></strong></div>
-      <div class="ion-muted" data-str="batchCardHint"></div>
-      <details class="ion-snippet-details">
-        <summary data-str="batchHowToSummary"></summary>
-        <ol class="ion-detail-howto">
-          <li data-str="batchHowTo1"></li>
-          <li data-str="batchHowTo2"></li>
-          <li data-str="batchHowTo3"></li>
-          <li data-str="batchHowTo4"></li>
-          <li data-str="batchHowTo5"></li>
-        </ol>
-      </details>
-      <textarea id="batch-urls" class="ion-batch-urls" rows="6" spellcheck="false" data-str-placeholder="batchUrlsPlaceholder"></textarea>
-      <div class="ion-field-row">
-        <button id="btn-batch-load-file" class="ion-btn secondary" type="button" data-str="batchLoadFileButton" data-str-title="batchLoadFileTitle"></button>
-        <input type="file" id="batch-file" accept=".txt,.csv,text/plain,text/csv" style="display:none;" />
-        <button id="btn-batch-check" class="ion-btn secondary" type="button" data-str="batchCheckButton"></button>
-      </div>
-      <div id="batch-preview" class="ion-muted ion-wrap-anywhere"></div>
-      <div class="ion-field-row">
-        <label data-str-title="batchConcurrencyTitle"><span data-str="batchConcurrencyLabel"></span> <input type="number" id="batch-concurrency" min="1" max="4" value="1" style="width:46px;" /></label>
-        <label data-str-title="batchDelayTitle"><span data-str="batchDelayLabel"></span> <input type="number" id="batch-delay" min="0" max="60000" step="100" value="1500" style="width:70px;" /></label>
-        <label data-str-title="batchRetriesTitle"><span data-str="batchRetriesLabel"></span> <input type="number" id="batch-retries" min="0" max="5" value="2" style="width:46px;" /></label>
-        <label data-str-title="batchLimitTitle"><span data-str="batchLimitLabel"></span> <input type="number" id="batch-limit" min="1" max="2000" value="500" style="width:64px;" /></label>
-      </div>
-      <div class="ion-field-row">
-        <label data-str-title="batchDedupeTitle"><span data-str="batchDedupeLabel"></span>
-          <select id="batch-dedupe-scope">
-            <option value="global" data-str="batchDedupeGlobal"></option>
-            <option value="per-url" data-str="batchDedupePerUrl"></option>
-          </select>
-        </label>
-      </div>
-      <label class="ion-highlight-toggle" data-str-title="batchIncludeSourceTitle"><input type="checkbox" id="batch-include-source" checked /> <span data-str="batchIncludeSource"></span></label>
-      <label class="ion-highlight-toggle"><input type="checkbox" id="batch-save-in-recipe" /> <span data-str="batchSaveInRecipe"></span></label>
-      <div class="ion-run-row">
-        <button id="btn-batch-start" class="ion-btn" type="button" data-str="batchStartButton"></button>
-        <button id="btn-batch-pause" class="ion-btn secondary" type="button" style="display:none;" data-str="batchPauseButton"></button>
-        <button id="btn-batch-cancel" class="ion-btn danger" type="button" style="display:none;" data-str="batchCancelButton"></button>
-        <button id="btn-batch-retry" class="ion-btn secondary" type="button" style="display:none;" data-str="batchRetryButton"></button>
-      </div>
-      <div id="batch-consent-status" class="ion-muted ion-wrap-anywhere"></div>
-      <div id="batch-progress" class="ion-muted ion-wrap-anywhere"></div>
-      <div id="batch-table-wrap" class="ion-batch-table-wrap"></div>
-      <div class="ion-export-row" id="batch-export-row" style="display:none;">
-        <button class="ion-btn secondary" id="btn-batch-export-csv" type="button" data-str="ppExportCsv"></button>
-        <button class="ion-btn secondary" id="btn-batch-export-json" type="button" data-str="ppFmtJson"></button>
-        <button class="ion-btn secondary" id="btn-batch-export-xlsx" type="button" data-str="ppFmtXlsx"></button>
-        <button class="ion-btn secondary" id="btn-batch-export-md" type="button" data-str="exportMdButton" data-str-title="exportMdTitle"></button>
-      </div>
-    </div>
-
-    <!-- Zapis strony/elementu jako Markdown + „Otwórz w r.jina.ai”. Napisy
-         z shared/strings.js (data-str / data-str-title). -->
-    <div class="ion-card" id="markdown-card" style="display:none;">
-      <div class="ion-card-header"><strong data-str="mdCardTitle"></strong></div>
-      <div class="ion-muted" data-str="mdCardHint"></div>
-      <div id="md-actions">
-        <label class="ion-highlight-toggle" data-str-title="mdCleanToggleTitle"><input type="checkbox" id="md-clean" checked /> <span data-str="mdCleanToggle"></span></label>
-        <div class="ion-field-row">
-          <button id="btn-md-pick" class="ion-btn secondary" type="button" data-str="mdPickElementButton" data-str-title="mdPickElementTitle"></button>
-          <button id="btn-md-page" class="ion-btn secondary" type="button" data-str="mdPageButton" data-str-title="mdPageTitle"></button>
-        </div>
-      </div>
-      <div id="md-status" class="ion-muted"></div>
-      <div id="md-result" style="display:none;">
-        <pre class="ion-code-snippet ion-md-preview"><code id="md-preview"></code></pre>
-        <div class="ion-export-row">
-          <button id="btn-md-download" class="ion-btn secondary" type="button" data-str="mdDownloadButton"></button>
-          <button id="btn-md-copy" class="ion-btn secondary" type="button" data-str="mdCopyButton"></button>
-        </div>
-      </div>
-      <div class="ion-jina-row">
-        <button id="btn-open-jina" class="ion-btn secondary" type="button" data-str="jinaButton" data-str-title="jinaHint"></button>
-        <div class="ion-muted" id="jina-hint" data-str="jinaHint"></div>
-      </div>
-    </div>
-    <!-- Zrzuty ekranu i druk/PDF (to samo co menu PPM „IonScrape”). Napisy
-         z shared/strings.js. Logika: modules/captureStep.js. -->
-    <div class="ion-card" id="capture-card" style="display:none;">
-      <div class="ion-card-header"><strong data-str="capCardTitle"></strong></div>
-      <div class="ion-muted" data-str="capCardHint"></div>
-      <div class="ion-field-row">
-        <button id="btn-shot-page" class="ion-btn secondary" type="button" data-str="capShotPageButton" data-str-title="capShotPageTitle"></button>
-        <button id="btn-shot-pick" class="ion-btn secondary" type="button" data-str="capShotPickButton" data-str-title="capShotPickTitle"></button>
-      </div>
-      <div class="ion-field-row">
-        <button id="btn-print-page" class="ion-btn secondary" type="button" data-str="capPrintPageButton" data-str-title="capPrintPageTitle"></button>
-        <button id="btn-print-pick" class="ion-btn secondary" type="button" data-str="capPrintPickButton" data-str-title="capPrintPickTitle"></button>
-      </div>
-      <div class="ion-field-row" id="cap-frame-row" style="display:none;">
-        <label data-str-title="capFrameTitle"><span data-str="capFrameLabel"></span> <select id="cap-frame-select"></select></label>
-        <button id="btn-shot-frame" class="ion-btn secondary" type="button" data-str="capShotFrameButton"></button>
-        <button id="btn-print-frame" class="ion-btn secondary" type="button" data-str="capPrintFrameButton"></button>
-      </div>
-      <details class="ion-snippet-details">
-        <summary data-str="capOptionsSummary"></summary>
-        <label class="ion-highlight-toggle"><input type="checkbox" id="cap-preload" checked /> <span data-str="capPreloadToggle"></span></label>
-        <div class="ion-field-row">
-          <label><span data-str="capMaxFramesLabel"></span> <input type="number" id="cap-max-frames" min="1" max="300" value="80" style="width:56px;" /></label>
-          <label><span data-str="capMaxHeightLabel"></span> <input type="number" id="cap-max-height" min="500" max="200000" step="500" value="30000" style="width:76px;" /></label>
-          <label><span data-str="capPauseLabel"></span> <input type="number" id="cap-pause" min="0" max="10000" step="100" value="600" style="width:64px;" /></label>
-        </div>
-      </details>
-      <div class="ion-muted ion-cap-warning" id="cap-print-warning" data-str="capPrintWarning"></div>
-      <div class="ion-field-row">
-        <button id="btn-cap-cancel" class="ion-btn danger" type="button" style="display:none;" data-str="capCancelButton"></button>
-      </div>
-      <div id="cap-status" class="ion-muted ion-wrap-anywhere"></div>
-      <div id="cap-consent" style="display:none;">
-        <button id="btn-cap-frame-consent" class="ion-btn" type="button"></button>
-      </div>
-    </div>
+    <!-- Powiadomienia (toasty) — region na żywo dla czytników ekranu. -->
+    <div class="ion-toasts" id="ion-toasts" role="status" aria-live="polite"></div>
   </template>
 
   <script src="../shared/messaging.js"></script>
@@ -867,6 +943,7 @@
   <script src="modules/automationStep.js"></script>
   <script src="modules/layerStep.js"></script>
   <script src="modules/classifyStep.js"></script>
+  <script src="modules/uxShell.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

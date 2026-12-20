@@ -24,7 +24,7 @@
         <label><input type="checkbox" class="sf-enabled" /> ${esc(t('opSfEnabled'))}</label>
         <div class="ion-field-row sf-schedule-row">
           <label>${esc(t('opSfEvery'))} <input type="number" class="sf-every" min="1" max="999" value="1" style="width:56px;" /></label>
-          <select class="sf-unit">
+          <select class="sf-unit" aria-label="${esc(t('sfUnitAria'))}">
             <option value="minutes">${esc(t('opSfUnitMinutes'))}</option>
             <option value="hours">${esc(t('opSfUnitHours'))}</option>
             <option value="days">${esc(t('opSfUnitDays'))}</option>

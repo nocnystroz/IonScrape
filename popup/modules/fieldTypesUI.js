@@ -167,7 +167,7 @@
     return `
       <div class="ion-field-row field-relative-row" style="flex-basis:100%;" title="${esc(t('relHint'))}">
         <label>${esc(t('relModeLabel'))} <select class="field-rel-mode">${opt('none', t('relModeNone'), '')}${opt('afterLabel', t('relModeAfterLabel'), '')}${opt('nextSibling', t('relModeNextSibling'), '')}</select></label>
-        <input type="text" class="field-rel-label" placeholder="${esc(t('relLabelPlaceholder'))}" style="flex:1 1 90px; display:none;" />
+        <input type="text" class="field-rel-label" aria-label="${esc(t('relLabelPlaceholder'))}" placeholder="${esc(t('relLabelPlaceholder'))}" style="flex:1 1 90px; display:none;" />
         <input type="number" class="field-rel-offset" min="-10" max="10" title="${esc(t('relOffsetTitle'))}" style="width:50px; display:none;" />
       </div>`;
   };
@@ -262,9 +262,9 @@
 
   P.computedRowMarkup = function computedRowMarkup(field) {
     return `
-      <input type="text" class="field-name" value="${P.escapeAttr(field.name)}" />
+      <input type="text" class="field-name" value="${P.escapeAttr(field.name)}" aria-label="${P.escapeAttr(IonScrape.t('ppFieldNameAria'))}" />
       <span class="ion-badge ion-badge-computed">${esc(t('cmpBadge'))}</span>
-      <button class="ion-btn danger field-remove" type="button">✕</button>
+      <button class="ion-btn danger field-remove ion-icon-btn" type="button" aria-label="${P.escapeAttr(IonScrape.t('ppFieldRemoveAria', field.name))}" title="${P.escapeAttr(IonScrape.t('ppFieldRemoveAria', field.name))}">✕</button>
       <div class="ion-field-row" style="flex-basis:100%;">
         <label>${esc(t('cmpOpLabel'))} <select class="cmp-op">${CP.OPS.map((o) => opt(o, t(OP_LABELS[o]), '')).join('')}</select></label>
       </div>

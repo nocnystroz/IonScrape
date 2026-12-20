@@ -131,7 +131,7 @@ module.exports = async function run() {
     const card = d.getElementById('layer-card');
     assertTrue(card && card.style.display !== 'none' && /Warstwa nad stroną/.test(card.textContent), 'karta widoczna na zatwierdzonej domenie');
     assertTrue(/LOKALNIE/.test(card.textContent) && /bez AI/.test(card.textContent), 'karta: lokalnie, bez AI');
-    assertTrue(/Na tej stronie: 0 adnotacji/.test(d.getElementById('ly-status').textContent), 'status nakładki z karty');
+    assertTrue(/adnotacje strony\/domeny: 0/.test(d.getElementById('ly-status').textContent), 'status nakładki z karty');
     // Oznacz domenę.
     d.getElementById('btn-ly-domain').click();
     assertEqual(d.getElementById('ly-editor').style.display, '', 'edytor adnotacji otwarty');
@@ -146,7 +146,7 @@ module.exports = async function run() {
     const items = ctx.mock.storage.local.ionscrape_annotations.items;
     assertTrue(items.length === 1 && items[0].scope === 'domain' && items[0].tags.join() === 'lead,VIP' && items[0].rating === 4, 'zapis adnotacji domeny (tagi ze słownika + nowy, notatka, ocena)');
     assertTrue(ctx.mock.storage.local.ionscrape_ann_tags.tags.some((t) => t.name === 'VIP'), 'nowy tag dopisany do słownika');
-    assertTrue(/Na tej stronie: 1 adnotacji/.test(d.getElementById('ly-status').textContent) && /domena/.test(page.PL._debug.root().querySelector('.chip').textContent), 'strona odświeżona: plakietka domeny');
+    assertTrue(/adnotacje strony\/domeny: 1/.test(d.getElementById('ly-status').textContent) && /domena/.test(page.PL._debug.root().querySelector('.chip').textContent), 'strona odświeżona: plakietka domeny');
     assertEqual(d.querySelectorAll('#ly-page-list li[data-id]').length, 1, 'lista adnotacji strony/domeny w karcie');
     // Wskaż link → encja po adresie.
     await P.onLayerPickAnnotate();
@@ -166,10 +166,10 @@ module.exports = async function run() {
     d.getElementById('ly-r-regex').checked = false;
     d.getElementById('ly-r-text').value = 'Sponsorowane';
     const tested = await P.onLayerTestRule();
-    assertTrue(tested.ok && tested.count === 1 && /pasuje do 1/.test(d.getElementById('ly-r-status').textContent), '„Sprawdź”: liczba pasujących elementów');
+    assertTrue(tested.ok && tested.count === 1 && /Pasujące elementy na tej stronie: 1/.test(d.getElementById('ly-r-status').textContent), '„Sprawdź”: liczba pasujących elementów');
     const added = await P.onLayerAddRule();
     assertTrue(added.ok && ctx.mock.storage.local.ionscrape_hide_rules.rules.length === 1, 'reguła zapisana');
-    assertTrue(page.d.getElementById('i1').getAttribute('data-ionscrape-hidden') === 'hide' && /ukryto 1/.test(d.getElementById('ly-status').textContent), 'reguła zastosowana na stronie, licznik w panelu');
+    assertTrue(page.d.getElementById('i1').getAttribute('data-ionscrape-hidden') === 'hide' && /ukryte elementy: 1/.test(d.getElementById('ly-status').textContent), 'reguła zastosowana na stronie, licznik w panelu');
     assertTrue(/ukryto: 1/.test(d.querySelector('#ly-rules li[data-id]').textContent), 'licznik przy regule');
     const cb = d.querySelector('#ly-rules .ly-rule-enabled');
     cb.checked = false;

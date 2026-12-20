@@ -249,20 +249,30 @@ Karta „🧩 Warstwa nad stroną” i sekcja w Ustawieniach — lokalnie, **bez
 
 ## 📖 Jak używać
 
+Panel ma u góry **cztery zakładki** (tryby pracy) i przełącznik **Widok: Prosty / Pełny** w nagłówku:
+
+| Zakładka | Do czego |
+|---|---|
+| **📋 Lista** | zbieranie powtarzalnych elementów krok po kroku: lista → pola → paginacja → podstrony → uruchom i eksportuj (+ wiele URL-i naraz) |
+| **⚡ Szybkie** | e-maile, telefony, linki, obrazy i tabele jednym kliknięciem — bez konfiguracji |
+| **📄 Strona** | cała strona lub element jako Markdown, zrzut ekranu, druk/PDF |
+| **🧰 Narzędzia** | dane strukturalne i podsłuch JSON, automatyzacja kliknięć, warstwa adnotacji (tylko w widoku pełnym) |
+
+**Widok prosty** (domyślny dla nowych użytkowników) chowa narzędzia zaawansowane — zakładkę Narzędzia, webhook, klasyfikację, walidację, pola obliczane, harmonogram, pobieranie obrazów i eksport jako skrypt. Niczego nie wyłącza: przepis działa tak samo, a gdy wczytany przepis używa ukrytej funkcji, panel to mówi i proponuje „Pokaż widok pełny”. Kto ma już zapisane przepisy, startuje w widoku pełnym.
+
 1. Wejdź na stronę i kliknij ikonę IonScrape — otworzy się **panel boczny**. Jeśli panel prosi o kliknięcie ikony, to celowe: zanim o to poprosisz, wtyczka nie zna nawet adresu karty.
 2. **Przy pierwszym uruchomieniu** panel pokazuje krótkie zasady prywatności (lokalnie, zgoda per domena, wyjątki r.jina.ai i webhook) — **„Rozumiem i akceptuję”** (tylko raz).
-3. Jeśli domena nie ma zgody, kliknij **„Zezwól”** — Chrome pokaże natywne okno zgody.
-4. **Najszybciej:** karta **„⚡ Szybkie wyciąganie”** — 📧 E-maile, 📞 Telefony, 🔗 Linki, 🖼 Obrazy albo 📊 Tabele, podgląd i eksport/schowek. Pełny konfigurator to kroki poniżej.
-5. **1. Kontener listy** — „🖱️ Wskaż listę na stronie” (albo „🔎 Wykryj automatycznie”) i kliknij jeden z powtarzalnych elementów.
-6. **2. Pola do zebrania** — „Dodaj pole” dla każdej wartości; nazwa, atrybut, ewentualnie typ, czyszczenie, walidacja, pole obliczane albo pole „🧬 Z danych strukturalnych”.
-7. **3. Paginacja (opcjonalnie)** — tryb, przycisk lub wzorzec, limit stron i odstępy.
-8. **4. Dane z podstron (opcjonalnie)** — pole z linkiem i pola do dociągnięcia z podstrony.
-9. **5. Uruchomienie i eksport** — „▶️ Rozpocznij scrapowanie”; zadanie działa w tle (panel można zamknąć). Po zakończeniu: eksport CSV/JSON/XLSX/MD, pobieranie obrazów, klasyfikacja, kolumny adnotacji, webhook; zapis przepisu z **⏱ harmonogramem i porównaniem z poprzednim przebiegiem**.
-10. **6. Wiele URL-i naraz** — „📋 Uruchom na liście URL-i”, wklej adresy lub wczytaj plik, „Sprawdź listę”, „▶️ Start partii” (jedno okno zgody na nowe domeny). Elementy wskazujesz tylko na stronie wzorcowej.
-11. **Karty dodatkowe**: 🧬 Dane strukturalne i podsłuch JSON, 🤖 Automatyzacja (⏺ Nagrywaj → popraw kroki → ▶ Uruchom, przy pierwszym uruchomieniu potwierdzenie), 🧩 Warstwa nad stroną, 📝 Markdown, 📸 Zrzuty i druk, 🧩 Eksport jako skrypt (pasek przepisów).
-12. „🆕 Zacznij od nowa” czyści bieżącą konfigurację (przepisy zostają).
+3. Jeśli domena nie ma zgody, kliknij **„Zezwól na tej domenie”** — Chrome pokaże natywne okno zgody. Do tego czasu zakładki pokazują, dlaczego są puste.
+4. **📋 Lista → „Zacznij tutaj”**: główny przycisk **„🔎 Wykryj listy automatycznie”** (najedź na kandydata, by zobaczyć go na stronie; kliknij, by wybrać) albo „🖱️ Wskaż listę na stronie”. Na stronie pojawia się pasek z instrukcją („kliknij jeden element listy · Esc anuluje”), a ramka podpisuje wskazywany element (np. `li.product`).
+5. **2. Pola do zebrania** — „➕ Dodaj pole” dla każdej wartości; nazwa (= kolumna), co pobrać (tekst, link…), a w rozwijanych „chipach” podgląd HTML, czyszczenie, typ i walidacja.
+6. **3. Paginacja** i **4. Dane z podstron** są opcjonalne — nagłówek każdego kroku pokazuje jego stan („✓ 24 elementy”, „✓ 3 pola”, „wyłączone”), a każdą kartę można zwinąć (panel zapamiętuje zwinięcie).
+7. **5. Uruchomienie i eksport** — „▶️ Uruchom zbieranie”; zadanie działa w tle (panel można zamknąć). Gdy krok 5 jest poza ekranem, na dole panelu pojawia się **pasek akcji** (Uruchom / Zatrzymaj / CSV / Pokaż wyniki). Podgląd wyników pokazuje do 200 wierszy (z informacją „Pokazano 200 · łącznie N”) — eksport CSV/JSON/XLSX/MD zawiera wszystko. Potem: zapis przepisu (w widoku pełnym także ⏱ harmonogram i porównanie z poprzednim przebiegiem, webhook, klasyfikacja, obrazy).
+8. **Wiele URL-i naraz** — „📋 Uruchom na liście URL-i”, wklej adresy lub wczytaj plik, „Sprawdź listę”, „▶️ Start partii” (jedno okno zgody na nowe domeny).
+9. „🆕 Zacznij od nowa” czyści konfigurację tej karty (przepisy zostają) — przez kilka sekund możesz to **cofnąć** z powiadomienia na dole. Tak samo „🗑 Usuń przepis” w pasku przepisów.
 
-Po przełączeniu karty panel przełącza się na nową stronę, a postęp na poprzedniej wraca po powrocie. **Ustawienia** (prawy klik na ikonę → Opcje): zatwierdzone domeny, zadania w tle, zapisane przepisy (harmonogram, import/eksport), webhooki, warstwa nad stroną, alerty danych, historia przebiegów, migawki diagnostyczne.
+**Klawiatura:** Tab/Shift+Tab po kontrolkach (widoczny fokus), ←/→/Home/End między zakładkami, Enter/Spacja zwija i rozwija karty, Esc anuluje wskazywanie na stronie. **Pełna karta** (⤢ w nagłówku) ma ten sam układ w szerszym oknie. **Tryb ciemny** włącza się sam według ustawień systemu (`prefers-color-scheme`), animacje znikają przy `prefers-reduced-motion`.
+
+Po przełączeniu karty przeglądarki panel przełącza się na nową stronę (wraz z ostatnio używaną zakładką tej karty), a postęp na poprzedniej wraca po powrocie. Stan interfejsu (widok, zwinięte karty, ostatnia zakładka per karta) leży w `chrome.storage.local` pod osobnym kluczem `ionscrape_ui_v1` — nie w przepisie. **Ustawienia** (prawy klik na ikonę → Opcje) mają spis sekcji u góry: zatwierdzone domeny, zadania w tle, zapisane przepisy (harmonogram, import/eksport), webhooki, warstwa nad stroną, alerty danych, historia przebiegów, migawki diagnostyczne, czyszczenie danych. Usuwanie domeny, przepisu, przebiegu, historii i migawek wymaga drugiego kliknięcia („Kliknij ponownie, aby potwierdzić”).
 
 ## 🗂 Struktura katalogów
 
@@ -301,6 +311,7 @@ IonScrape/
     popup.html  popup.css  popup.js   # szablon, style, bootstrap i zdarzenia
     modules/
       core.js                    # stan panelu, komunikacja z kartą i workerem
+      uxShell.js                 # zakładki, zwijane karty, widok prosty/pełny, pasek akcji, toasty z „Cofnij” (v0.1.45)
       recipes.js                 # pasek przepisów, zapis/wczytanie, harmonogram
       listStep.js  fieldsStep.js  paginationStep.js  detailStep.js  runStep.js   # kroki 1–5
       batchStep.js               # 6. Wiele URL-i naraz
@@ -365,7 +376,7 @@ npm install   # jednorazowo (tylko jsdom, wyłącznie do testów)
 npm test
 ```
 
-Testy (2911 asercji w v0.1.44) ładują **prawdziwe pliki wtyczki** do jsdom — tą samą metodą, którą `chrome.scripting.executeScript` wstrzykuje je na stronę — więc sprawdzają kod produkcyjny, a nie kopię. Obejmują silnik selekcji, ekstrakcji i paginacji (także błędy z praktyki: kruche selektory, urwana paginacja, duplikaty, względne URL-e), service worker end-to-end na „fałszywej przeglądarce” (zadania, partie, harmonogram, zgody), wszystkie funkcje z listy powyżej, smoke test panelu i Ustawień, eksport, generowane skrypty (`node --check`, `python3 -m py_compile` — pomijany bez `python3`), uprawnienia (manifest bez nowych uprawnień, README i PRIVACY je opisują) oraz lokalizację. Nie wymagają przeglądarki ani sieci.
+Testy (2988 asercji w v0.1.45) ładują **prawdziwe pliki wtyczki** do jsdom — tą samą metodą, którą `chrome.scripting.executeScript` wstrzykuje je na stronę — więc sprawdzają kod produkcyjny, a nie kopię. Obejmują silnik selekcji, ekstrakcji i paginacji (także błędy z praktyki: kruche selektory, urwana paginacja, duplikaty, względne URL-e), service worker end-to-end na „fałszywej przeglądarce” (zadania, partie, harmonogram, zgody), wszystkie funkcje z listy powyżej, smoke test panelu i Ustawień, podstawy dostępności i nawigacji (zakładki, nazwy kontrolek, regiony na żywo, liczba mnoga), eksport, generowane skrypty (`node --check`, `python3 -m py_compile` — pomijany bez `python3`), uprawnienia (manifest bez nowych uprawnień, README i PRIVACY je opisują) oraz lokalizację. Nie wymagają przeglądarki ani sieci.
 
 ## ⚠️ Znane ograniczenia
 

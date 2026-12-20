@@ -63,6 +63,8 @@
   // Napisy UI (shared/strings.js). Nazwa T, nie t — w pliku jest wiele
   // zmiennych lokalnych `t` (karta, zadanie).
   const T = (k, ...a) => (global.IonScrape && global.IonScrape.t ? global.IonScrape.t(k, ...a) : k);
+  // Licznik z odmianą („5 rekordów”) — IonScrape.plural z shared/strings.js.
+  const NP = (b, n) => (global.IonScrape && global.IonScrape.plural ? global.IonScrape.plural(b, n) : String(n));
 
   const config = {
     contentFiles: [
@@ -1408,7 +1410,7 @@
       recipe,
       recipeId: spec.recipeId || recipe.id || null,
       recipeName: spec.recipeName || recipe.name || '',
-      hostname: spec.hostname || (domains.size === 1 ? [...domains][0] : T('bgDomainsCount', domains.size)),
+      hostname: spec.hostname || (domains.size === 1 ? [...domains][0] : NP('cntSite', domains.size)),
       startUrl: urls[0],
       origin: null,
       tabId: null,
@@ -1416,7 +1418,7 @@
       items,
       settings,
       lastStartAt: 0,
-      message: T('bgBatchQueued', urls.length),
+      message: T('bgBatchQueued', NP('cntUrl', urls.length)),
       cursor: { pageIndex: 0, url: urls[0], needsLoad: false, visited: [] },
     });
     broadcast(task);

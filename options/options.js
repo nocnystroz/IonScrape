@@ -28,6 +28,29 @@
   }
   const MAX_TASKS_SHOWN = 15;
 
+  // Spis sekcji (v0.1.45): Ustawienia mają 9 kart — linki-kotwice na górze
+  // (przyklejone przy przewijaniu w trybie pełnej karty). Sekcje dostają
+  // nagłówki h2 dla czytników ekranu (nawigacja po nagłówkach).
+  function buildSectionNav(mainSlot) {
+    const nav = document.createElement('nav');
+    nav.className = 'ion-opt-nav';
+    nav.setAttribute('aria-label', t('opNavLabel'));
+    let i = 0;
+    for (const card of mainSlot.querySelectorAll(':scope > .ion-card')) {
+      const title = card.querySelector('.ion-section-title');
+      if (!title) continue;
+      i++;
+      if (!card.id) card.id = `opt-section-${i}`;
+      title.setAttribute('role', 'heading');
+      title.setAttribute('aria-level', '2');
+      const a = document.createElement('a');
+      a.href = `#${card.id}`;
+      a.textContent = title.textContent.split(' — ')[0].replace(/\s*\(.*\)\s*$/, '');
+      nav.appendChild(a);
+    }
+    mainSlot.insertBefore(nav, mainSlot.firstChild);
+  }
+
   document.addEventListener('DOMContentLoaded', async () => {
     const mainSlot = IonLayout.init({ title: t('opPageTitle') });
     const tpl = document.getElementById('app-template');
@@ -38,10 +61,11 @@
       if (e.key === 'Enter') onAddDomain();
     });
     document.getElementById('btn-save-retention').addEventListener('click', onSaveRetention);
-    document.getElementById('btn-clear-history').addEventListener('click', onClearHistory);
+    IonLayout.confirmClick(document.getElementById('btn-clear-history'), onClearHistory);
     document.getElementById('btn-wipe-all').addEventListener('click', onWipeAll);
     // Cały dokument: <title>, nagłówek, treść szablonu i <html lang>.
     IonScrape.applyStrings(document);
+    buildSectionNav(mainSlot);
     // Import/eksport przepisów (shared/recipeTransfer.js + recipeTransferView.js)
     document.getElementById('btn-export-all-recipes').addEventListener('click', () => exportRecipes(false));
     document.getElementById('btn-export-selected-recipes').addEventListener('click', () => exportRecipes(true));
@@ -117,7 +141,7 @@
         <span>${escapeHtml(hostname)}<span class="ion-badge ${info.active ? 'active' : 'inactive'}">${escapeHtml(info.active ? t('opDomainActive') : t('opDomainRevoked'))}</span>${webhookHosts.has(hostname) ? `<span class="ion-badge webhook" title="${escapeHtml(t('opWebhookBadgeTitle'))}">${escapeHtml(IonScrape.t('whDomainBadge'))}</span>` : ''}</span>
         <button class="ion-btn danger btn-remove-domain" type="button">${escapeHtml(t('opDomainRemove'))}</button>
       `;
-      row.querySelector('.btn-remove-domain').addEventListener('click', () => onRemoveDomain(hostname, info.origin));
+      IonLayout.confirmClick(row.querySelector('.btn-remove-domain'), () => onRemoveDomain(hostname, info.origin));
       container.appendChild(row);
     }
   }
@@ -230,14 +254,14 @@
         if (recipe.diff && recipe.diff.enabled) extras.push(t('opExtraDiff'));
         if (recipe.automation && (recipe.automation.steps || []).length) {
           const n = IonScrape.Automation ? IonScrape.Automation.countSteps(recipe.automation.steps) : recipe.automation.steps.length;
-          extras.push(t(recipe.automation.enabled ? 'opExtraAutomation' : 'opExtraAutomationOff', n));
+          extras.push(t(recipe.automation.enabled ? 'opExtraAutomation' : 'opExtraAutomationOff', IonScrape.plural('cntStep', n)));
         }
         const withList = !!(recipe.urlList && recipe.urlList.enabled && recipe.urlList.urls.length);
         if (withList) extras.push(t('recipeExtraUrlList', recipe.urlList.urls.length));
         const runnable = !!recipe.startUrl || withList;
         row.innerHTML = `
           <label class="ion-rt-select" title="${escapeHtml(t('rtExportSelectTitle'))}"><input type="checkbox" class="recipe-export-cb" value="${escapeHtml(recipe.id)}" /></label>
-          <span>${escapeHtml(recipe.name || t('opUnnamed'))} — ${recipe.source === 'table' ? escapeHtml(t('recipeExtraTable')) : escapeHtml(t('opRecipeFields', recipe.fields.length))}${extras.length ? ', ' + escapeHtml(extras.join(', ')) : ''}
+          <span>${escapeHtml(recipe.name || t('opUnnamed'))} — ${recipe.source === 'table' ? escapeHtml(t('recipeExtraTable')) : escapeHtml(IonScrape.plural('cntField', recipe.fields.length))}${extras.length ? ', ' + escapeHtml(extras.join(', ')) : ''}
             <span class="ion-muted"> · ⏱ ${escapeHtml(IonScrape.Schedule.describe(recipe.schedule))}</span></span>
           <span class="ion-recipe-actions">
             <button class="ion-btn secondary btn-run-recipe" type="button" ${runnable ? '' : `disabled title="${escapeHtml(t('opRunNoStartUrl'))}"`}>${escapeHtml(t('opRunNow'))}</button>
@@ -246,7 +270,7 @@
           </span>
           <div class="ion-schedule-slot" style="display:none; flex-basis:100%;"></div>
         `;
-        row.querySelector('.btn-remove-recipe').addEventListener('click', async () => {
+        IonLayout.confirmClick(row.querySelector('.btn-remove-recipe'), async () => {
           await Storage.deleteRecipe(hostname, recipe.id);
           await IonScrape.History.clearBaseline(recipe.id);
           await sendToBackground({ type: MSG.SCHEDULES_CHANGED });
@@ -310,7 +334,7 @@
       return null;
     }
     const filename = IonScrape.RecipeTransferView.exportEntries(entries);
-    status.textContent = t('rtExported', entries.length, filename);
+    status.textContent = t('rtExported', IonScrape.plural('cntRecipe', entries.length), filename);
     return filename;
   }
 
@@ -400,7 +424,7 @@
   }
 
   function batchText(b) {
-    return t('historyBatchMeta', b.urlCount, b.ok, b.error, b.blocked, b.skipped) + (b.rejected ? ' · ' + t('opBatchRejected', b.rejected) : '');
+    return t('historyBatchMeta', IonScrape.plural('cntUrl', b.urlCount), b.ok, b.error, b.blocked, b.skipped) + (b.rejected ? ' · ' + t('opBatchRejected', b.rejected) : '');
   }
 
   async function renderUsage() {
@@ -442,7 +466,7 @@
           <span class="ion-badge ion-status-${escapeHtml(run.status)}">${escapeHtml(Tasks.STATUS_LABELS[run.status] || run.status)}</span>
           <span class="ion-muted">${formatDate(run.finishedAt)} · ${escapeHtml(sourceLabel(run.source))}</span>
           <div class="ion-muted ion-wrap-anywhere">${escapeHtml(run.url)}</div>
-          <div class="ion-muted">${escapeHtml(t('opHistoryRowsLine', run.rowCount, stored, run.pagesDone || 0, diffText(run.diff)))}</div>
+          <div class="ion-muted">${escapeHtml(t('opHistoryRowsLine', IonScrape.plural('cntRow', run.rowCount || 0), stored, run.pagesDone || 0, diffText(run.diff)))}</div>
           ${run.batch ? `<div class="ion-muted ion-history-batch">${escapeHtml(batchText(run.batch))}</div>` : ''}
           ${run.images ? `<div class="ion-muted ion-history-images">${escapeHtml(t('opHistoryImages', run.images.ok, run.images.failed, run.images.skipped, run.images.folder))}</div>` : ''}
           ${run.message ? `<div class="ion-muted ion-wrap-anywhere">${escapeHtml(run.message)}</div>` : ''}
@@ -457,7 +481,7 @@
         </div>`;
       row.querySelector('.btn-history-csv').addEventListener('click', () => exportRun(run.id, 'csv'));
       row.querySelector('.btn-history-json').addEventListener('click', () => exportRun(run.id, 'json'));
-      row.querySelector('.btn-history-delete').addEventListener('click', async () => {
+      IonLayout.confirmClick(row.querySelector('.btn-history-delete'), async () => {
         await History.deleteRun(run.id);
         await renderHistory();
       });

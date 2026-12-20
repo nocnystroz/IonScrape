@@ -64,7 +64,7 @@
     const wrap = document.createElement('div');
     wrap.className = 'ion-rt-preview';
     wrap.innerHTML = `
-      <div class="rt-summary">${escapeHtml(t('rtSummary', parsed.items.length, conflicts, parsed.rejected.length))}</div>
+      <div class="rt-summary">${escapeHtml(t('rtSummary', IonScrape.plural('cntRecipe', parsed.items.length), conflicts, parsed.rejected.length))}</div>
       <div class="ion-muted rt-safety">${escapeHtml(t('rtSafetyNote'))}</div>
       <ul class="rt-items"></ul>
       ${parsed.rejected.length ? `<details class="rt-rejected"><summary>${escapeHtml(t('rtRejectedTitle', parsed.rejected.length))}</summary><ul>${parsed.rejected.map((r) => `<li>#${r.index + 1}: ${escapeHtml(r.reason)}</li>`).join('')}</ul></details>` : ''}

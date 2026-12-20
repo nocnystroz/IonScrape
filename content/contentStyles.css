@@ -95,3 +95,50 @@ body.ionscrape-picking * {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
   pointer-events: none;
 }
+
+/* v0.1.45 — etykieta wskazywanego elementu i wskazówka trybu wskazywania.
+   Neutralne kolory (ciemna „pigułka” z jasnym tekstem i jasną obwódką)
+   — czytelne na jasnych i ciemnych stronach. */
+#ionscrape-highlight-box .ionscrape-hl-label {
+  position: absolute;
+  left: -2px;
+  bottom: 100%;
+  margin-bottom: 2px;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 6px;
+  font: 600 11px/16px ui-monospace, Menlo, Consolas, monospace;
+  color: #fff;
+  background: #0f6e5c;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+/* Element przy górnej krawędzi okna: etykieta POD ramką (nie zasłania treści). */
+#ionscrape-highlight-box .ionscrape-hl-label.ionscrape-hl-label-inside {
+  bottom: auto;
+  top: 100%;
+  margin: 2px 0 0;
+}
+#ionscrape-pick-hint {
+  position: fixed;
+  z-index: 2147483647;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  max-width: min(560px, calc(100vw - 24px));
+  padding: 8px 14px;
+  font: 600 13px/18px system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #fff;
+  background: rgba(20, 32, 30, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  text-align: center;
+}
+#ionscrape-pick-hint.ionscrape-hint-bottom {
+  top: auto;
+  bottom: 12px;
+}

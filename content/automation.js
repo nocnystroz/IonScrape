@@ -652,6 +652,7 @@
     if (!b) {
       b = document.createElement('div');
       b.id = 'ionscrape-auto-rec';
+      b.setAttribute('role', 'status');
       document.documentElement.appendChild(b);
     }
     b.textContent = i18n('axRtRecBadge', rec.count);

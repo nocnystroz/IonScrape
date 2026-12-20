@@ -56,9 +56,9 @@
       const li = document.createElement('li');
       li.className = 'ion-field-row';
       li.innerHTML = `
-        <input type="text" class="detail-field-name" value="${P.escapeAttr(field.name)}" />
+        <input type="text" class="detail-field-name" value="${P.escapeAttr(field.name)}" aria-label="${P.escapeAttr(IonScrape.t('ppFieldNameAria'))}" />
         <code class="ion-muted">${P.escapeHtml(field.selector)}</code>
-        <button class="ion-btn danger detail-field-remove" type="button">✕</button>
+        <button class="ion-btn danger detail-field-remove ion-icon-btn" type="button" aria-label="${P.escapeAttr(IonScrape.t('ppFieldRemoveAria', field.name))}" title="${P.escapeAttr(IonScrape.t('ppFieldRemoveAria', field.name))}">✕</button>
         ${P.transformRowMarkup()}
         ${P.typeRowMarkup()}`;
       P.wireTransformRow(li, field, () => P.saveDraft());
