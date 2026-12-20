@@ -59,15 +59,44 @@
           ${a.dismissed ? '' : `<button class="ion-btn secondary btn-alert-dismiss" type="button">${escapeHtml(t('alertsDismiss'))}</button>`}
         </div>`;
       const btn = row.querySelector('.btn-alert-dismiss');
-      if (btn) {
-        btn.addEventListener('click', async () => {
-          await A.dismiss(a.id);
-          await notifyBackground();
-          await renderAlerts();
-        });
-      }
+      if (btn) btn.addEventListener('click', () => dismissOne(a));
       container.appendChild(row);
     }
+  }
+
+  // Odrzucenie alertu z „Cofnij” (v0.1.46): wraca ten sam rekord (to samo id).
+  async function dismissOne(alert) {
+    const original = JSON.parse(JSON.stringify(alert));
+    await A.dismiss(alert.id);
+    await notifyBackground();
+    await renderAlerts();
+    return window.IonLayout.undoToast(
+      t('alertsDismissed', original.recipeName || original.hostname || t('opUnnamed')),
+      async () => {
+        const res = await A.restoreAlert(original);
+        await notifyBackground();
+        await renderAlerts();
+        return res.ok ? res : { ok: false, error: t('opUndoFailed') };
+      },
+      { restoredMessage: t('alertsRestored') }
+    );
+  }
+
+  // Usunięcie migawki z „Cofnij”: ten sam wpis i HTML (to samo id).
+  async function deleteSnapshot(id) {
+    const snap = await D.get(id);
+    if (!snap) return null;
+    await D.remove(id);
+    await renderSnapshots();
+    return window.IonLayout.undoToast(
+      t('snapDeleted', snap.meta.recipeName || snap.meta.title || t('opUnnamed')),
+      async () => {
+        const res = await D.restore(snap);
+        await renderSnapshots();
+        return res.ok ? res : { ok: false, error: t('opUndoFailed') };
+      },
+      { restoredMessage: t('snapRestored') }
+    );
   }
 
   async function dismissAll() {
@@ -86,6 +115,8 @@
     el('snap-max-count').value = s.maxCount;
     el('snap-max-kb').value = Math.round(s.maxBytesPerSnapshot / 1024);
     el('snap-total-kb').value = Math.round(s.totalBytes / 1024);
+    // Walidacja inline (options.js → IonLayout.Validate): wartości z renderu.
+    if (window.IonOptionsValidation) window.IonOptionsValidation.refresh();
   }
 
   async function saveSnapshotSettings() {
@@ -127,10 +158,7 @@
           <button class="ion-btn danger btn-snap-delete" type="button">${escapeHtml(t('snapDelete'))}</button>
         </div>`;
       row.querySelector('.btn-snap-download').addEventListener('click', () => downloadSnapshot(m.id));
-      row.querySelector('.btn-snap-delete').addEventListener('click', async () => {
-        await D.remove(m.id);
-        await renderSnapshots();
-      });
+      row.querySelector('.btn-snap-delete').addEventListener('click', () => deleteSnapshot(m.id));
       container.appendChild(row);
     }
   }
@@ -160,7 +188,8 @@
       on('alerts-show-dismissed', 'change', renderAlerts);
       on('btn-snap-save', 'click', saveSnapshotSettings);
       const snapClear = document.getElementById('btn-snap-clear');
-      if (snapClear && window.IonLayout && IonLayout.confirmClick) IonLayout.confirmClick(snapClear, clearSnapshots);
+      // Zbiorczo: potwierdzenie bez „Cofnij” — wprost „nieodwracalne”.
+      if (snapClear && window.IonLayout && IonLayout.confirmClick) IonLayout.confirmClick(snapClear, clearSnapshots, { confirmLabel: t('opConfirmIrreversible') });
       else on('btn-snap-clear', 'click', clearSnapshots);
       await renderAlerts();
       await renderSnapshotSettings();
@@ -174,5 +203,5 @@
     });
   });
 
-  window.IonOptionsAlerts = { renderAlerts, renderSnapshots, renderSnapshotSettings, saveSnapshotSettings, downloadSnapshot, dismissAll, clearSnapshots };
+  window.IonOptionsAlerts = { renderAlerts, renderSnapshots, renderSnapshotSettings, saveSnapshotSettings, downloadSnapshot, dismissAll, dismissOne, deleteSnapshot, clearSnapshots };
 })();

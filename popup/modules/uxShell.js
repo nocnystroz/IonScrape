@@ -350,56 +350,10 @@
   // ---------- Powiadomienia ----------
 
   // P.toast('tekst', { tone: 'ok'|'info'|'warn'|'error', actionLabel, onAction, timeout })
-  P.toast = function toast(message, { tone = 'ok', actionLabel = '', onAction = null, timeout = 7000 } = {}) {
+  // — wspólna implementacja z Ustawieniami: IonLayout.toast (shared/layout.js).
+  P.toast = function toast(message, opts = {}) {
     if (!S.toasts) return null;
-    const node = doc.createElement('div');
-    node.className = 'ion-toast';
-    node.dataset.tone = tone;
-    if (tone === 'error') node.setAttribute('role', 'alert');
-    const icon = doc.createElement('span');
-    icon.className = 'ion-toast-icon';
-    icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = { ok: '✓', info: 'ℹ', warn: '!', error: '✕' }[tone] || 'ℹ';
-    const text = doc.createElement('span');
-    text.className = 'ion-toast-text';
-    text.textContent = message;
-    node.append(icon, text);
-    let timer = null;
-    const close = () => {
-      clearTimeout(timer);
-      node.remove();
-    };
-    if (actionLabel && onAction) {
-      const act = doc.createElement('button');
-      act.type = 'button';
-      act.className = 'ion-toast-action';
-      act.textContent = actionLabel;
-      act.addEventListener('click', async () => {
-        close();
-        await onAction();
-      });
-      node.appendChild(act);
-    }
-    const x = doc.createElement('button');
-    x.type = 'button';
-    x.className = 'ion-toast-close';
-    x.setAttribute('aria-label', t('ppToastClose'));
-    x.textContent = '×';
-    x.addEventListener('click', close);
-    node.appendChild(x);
-    S.toasts.appendChild(node);
-    // Nie znikaj spod kursora/fokusu — inaczej „Cofnij” ucieka spod ręki.
-    const arm = () => {
-      clearTimeout(timer);
-      if (timeout > 0) timer = setTimeout(close, timeout);
-    };
-    node.addEventListener('mouseenter', () => clearTimeout(timer));
-    node.addEventListener('focusin', () => clearTimeout(timer));
-    node.addEventListener('mouseleave', arm);
-    node.addEventListener('focusout', arm);
-    arm();
-    while (S.toasts.children.length > 3) S.toasts.firstElementChild.remove();
-    return { node, close };
+    return window.IonLayout.toast(S.toasts, message, opts);
   };
 
   // „Zacznij od nowa” z możliwością cofnięcia (przywraca konfigurację; wyniki
@@ -443,6 +397,8 @@
     refreshStates();
     refreshTones();
     refreshActionBar();
+    // Walidacja inline (v0.1.46): wartości wpisane programowo (render przepisu).
+    if (P.refreshInlineValidation) P.refreshInlineValidation();
   }
   P.refreshShell = refreshNow;
 

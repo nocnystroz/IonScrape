@@ -163,14 +163,13 @@ module.exports = async function run() {
   assertEqual(doc.querySelectorAll('.ion-history-row').length, 1, 'zmniejszenie retencji od razu przycina historię');
   assertTrue(!('ionscrape_history_rows_h2' in ctx.local.data), 'przycięte przebiegi zwalniają miejsce');
 
-  // v0.1.45: usuwanie jest dwuetapowe — pierwsze kliknięcie tylko pyta.
+  // v0.1.46: pojedynczy przebieg usuwa się od razu, z „Cofnij” w powiadomieniu
+  // (v0.1.45 miało tu dwuetapowe potwierdzenie).
   const delBtn = doc.querySelector('.ion-history-row .btn-history-delete');
-  delBtn.click();
-  await new Promise((r) => setTimeout(r, 30));
-  assertTrue(delBtn.classList.contains('ion-confirming') && doc.querySelectorAll('.ion-history-row').length === 1, 'pierwsze kliknięcie „Usuń” prosi o potwierdzenie i niczego nie usuwa');
   delBtn.click();
   await new Promise((r) => setTimeout(r, 60));
   assertTrue(doc.getElementById('history-list').textContent.includes('Brak zapisanych'), 'usunięcie ostatniego przebiegu');
+  assertTrue(!!doc.querySelector('#ion-toasts .ion-toast .ion-toast-action'), 'usunięcie przebiegu: powiadomienie z „Cofnij”');
   void window;
   ctx.cleanup();
 

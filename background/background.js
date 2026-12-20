@@ -187,6 +187,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     case MSG.BATCH_RETRY:
       return reply(IonScrape.TaskRunner.retryBatch(message.taskId));
     case MSG.TASK_CONTROL:
+      // Baner „Stop” na stronie (v0.1.46): content script może tylko anulować
+      // zadanie własnej karty — walidacja nadawcy w automationRunner.js.
+      if (IonScrape.AutomationRunner.fromPage(sender)) return reply(IonScrape.AutomationRunner.controlFromPage(message, sender));
       return reply(IonScrape.TaskRunner.control(message.taskId, message.action));
     case MSG.RECIPE_RUN_NOW:
       return reply(IonScrape.Scheduler.runRecipeNow(message.hostname, message.recipeId));
@@ -202,6 +205,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     case MSG.AUTO_REC_EVENT:
     case MSG.AUTO_REC_QUERY:
     case MSG.AUTO_REC_GET:
+    case MSG.AUTO_BANNER_QUERY:
       return reply(IonScrape.AutomationRunner.handleMessage(message, sender));
     default:
       return false;

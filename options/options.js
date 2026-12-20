@@ -58,14 +58,17 @@
 
     document.getElementById('btn-add-domain').addEventListener('click', onAddDomain);
     document.getElementById('new-domain-input').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') onAddDomain();
+      // Enter = kliknięcie przycisku (ta sama blokada walidacji co mysz).
+      if (e.key === 'Enter') document.getElementById('btn-add-domain').click();
     });
     document.getElementById('btn-save-retention').addEventListener('click', onSaveRetention);
-    IonLayout.confirmClick(document.getElementById('btn-clear-history'), onClearHistory);
+    // Operacje zbiorcze: potwierdzenie bez „Cofnij” — wprost „nieodwracalne”.
+    IonLayout.confirmClick(document.getElementById('btn-clear-history'), onClearHistory, { confirmLabel: t('opConfirmIrreversible') });
     document.getElementById('btn-wipe-all').addEventListener('click', onWipeAll);
     // Cały dokument: <title>, nagłówek, treść szablonu i <html lang>.
     IonScrape.applyStrings(document);
     buildSectionNav(mainSlot);
+    window.IonOptionsValidation = mountValidation(mainSlot);
     // Import/eksport przepisów (shared/recipeTransfer.js + recipeTransferView.js)
     document.getElementById('btn-export-all-recipes').addEventListener('click', () => exportRecipes(false));
     document.getElementById('btn-export-selected-recipes').addEventListener('click', () => exportRecipes(true));
@@ -94,6 +97,33 @@
     await renderRetention();
     await renderHistory();
   });
+
+  // Walidacja inline (v0.1.46): limity z shared/history.js i shared/diagSnapshots.js,
+  // adres domeny przez Permissions.originsForHostname — bez własnych reguł.
+  function mountValidation(mainSlot) {
+    const HL = History.LIMITS;
+    const DL = IonScrape.DiagSnapshots.LIMITS;
+    const V = IonLayout.Validate;
+    const kb = { scale: 1024, unit: t('unitKb') };
+    const $ = (id) => document.getElementById(id);
+    return V.form(mainSlot, {
+      fields: [
+        ['#ret-max-runs', V.fromLimits(HL.maxRuns)],
+        ['#ret-max-age', V.fromLimits(HL.maxAgeDays, { unit: t('unitDays') })],
+        ['#ret-max-rows', V.fromLimits(HL.maxRowsPerRun)],
+        ['#snap-max-count', V.fromLimits(DL.maxCount)],
+        ['#snap-max-kb', V.fromLimits(DL.maxBytesPerSnapshot, kb)],
+        ['#snap-total-kb', V.fromLimits(DL.totalBytes, kb)],
+        ['#new-domain-input', { kind: 'text', check: (raw) => (raw && !Permissions.originsForHostname(raw).length ? t('opDomainInvalid') : null) }],
+        ...IonScrape.ScheduleForm.validationFields(),
+      ],
+      actions: [
+        { el: $('btn-save-retention'), scope: [$('ret-max-runs').closest('.ion-field-row')] },
+        { el: $('btn-snap-save'), scope: [$('snap-max-count').closest('.ion-field-row')] },
+        { el: $('btn-add-domain'), scope: [$('new-domain-input').closest('.ion-add-domain-row')] },
+      ],
+    });
+  }
 
   function escapeHtml(str) {
     return String(str ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -270,13 +300,7 @@
           </span>
           <div class="ion-schedule-slot" style="display:none; flex-basis:100%;"></div>
         `;
-        IonLayout.confirmClick(row.querySelector('.btn-remove-recipe'), async () => {
-          await Storage.deleteRecipe(hostname, recipe.id);
-          await IonScrape.History.clearBaseline(recipe.id);
-          await sendToBackground({ type: MSG.SCHEDULES_CHANGED });
-          await renderRecipes();
-          await renderWebhooks();
-        });
+        row.querySelector('.btn-remove-recipe').addEventListener('click', () => onDeleteRecipe(hostname, recipe.id));
         row.querySelector('.btn-run-recipe').addEventListener('click', async () => {
           const res = await sendToBackground({ type: MSG.RECIPE_RUN_NOW, hostname, recipeId: recipe.id });
           const status = document.getElementById('recipes-status');
@@ -288,6 +312,39 @@
       }
       container.appendChild(group);
     }
+  }
+
+  // Usunięcie przepisu z „Cofnij” (v0.1.46, okno IonLayout.UNDO_MS): wraca
+  // ten sam obiekt (to samo id) na tę samą pozycję i jego linia bazowa diff.
+  // Wartość nagłówka webhooka jest usuwana celowo i NIE wraca (komunikat to mówi).
+  async function onDeleteRecipe(hostname, recipeId) {
+    const all = await Storage.getAllRecipes();
+    const list = all[hostname] || [];
+    const index = list.findIndex((r) => r.id === recipeId);
+    if (index < 0) return null;
+    const original = list[index];
+    const baseline = await History.getBaseline(recipeId);
+    const secrets = await Storage.get(Storage.KEYS.WEBHOOK_SECRETS, {});
+    const hadSecret = !!(secrets && Object.prototype.hasOwnProperty.call(secrets, recipeId));
+    await Storage.deleteRecipe(hostname, recipeId);
+    await History.clearBaseline(recipeId);
+    await sendToBackground({ type: MSG.SCHEDULES_CHANGED });
+    await renderRecipes();
+    await renderWebhooks();
+    const name = original.name || t('opUnnamed');
+    return IonLayout.undoToast(
+      hadSecret ? t('opRecipeDeletedSecret', name) : t('ppRecipeDeleted', name),
+      async () => {
+        const res = await Storage.restoreRecipe(hostname, original, index);
+        if (!res.ok) return { ok: false, error: t('opUndoFailed') };
+        if (baseline) await History.saveBaseline(recipeId, baseline);
+        await sendToBackground({ type: MSG.SCHEDULES_CHANGED });
+        await renderRecipes();
+        await renderWebhooks();
+        return res;
+      },
+      { restoredMessage: hadSecret ? t('opRecipeRestoredNoSecret', name) : t('ppRecipeRestored', name) }
+    );
   }
 
   function toggleScheduleEditor(row, hostname, recipe) {
@@ -316,6 +373,8 @@
       await renderRecipes();
     });
     slot.appendChild(save);
+    // Walidacja inline „co ile” (blokada zapisu z powodem) — IonLayout.Validate.
+    IonLayout.Validate.form(slot, { fields: IonScrape.ScheduleForm.validationFields(), actions: [{ el: save, scope: [slot] }] });
   }
 
   // ---------- Import/eksport przepisów ----------
@@ -360,6 +419,12 @@
     document.getElementById('ret-max-runs').value = s.maxRuns;
     document.getElementById('ret-max-age').value = s.maxAgeDays;
     document.getElementById('ret-max-rows').value = s.maxRowsPerRun;
+    refreshValidation();
+  }
+
+  // Wartości wpisane programowo (render) — odśwież komunikaty walidacji.
+  function refreshValidation() {
+    if (window.IonOptionsValidation) window.IonOptionsValidation.refresh();
   }
 
   async function onSaveRetention() {
@@ -481,12 +546,27 @@
         </div>`;
       row.querySelector('.btn-history-csv').addEventListener('click', () => exportRun(run.id, 'csv'));
       row.querySelector('.btn-history-json').addEventListener('click', () => exportRun(run.id, 'json'));
-      IonLayout.confirmClick(row.querySelector('.btn-history-delete'), async () => {
-        await History.deleteRun(run.id);
-        await renderHistory();
-      });
+      row.querySelector('.btn-history-delete').addEventListener('click', () => onDeleteRun(run.id));
       container.appendChild(row);
     }
+  }
+
+  // Usunięcie przebiegu z „Cofnij”: ten sam wpis (id, metadane, wiersze).
+  async function onDeleteRun(id) {
+    const saved = await History.getRun(id);
+    if (!saved) return null;
+    await History.deleteRun(id);
+    await renderHistory();
+    const name = saved.meta.recipeName || saved.meta.hostname || t('opUnnamed');
+    return IonLayout.undoToast(
+      t('opRunDeleted', name),
+      async () => {
+        const res = await History.restoreRun(saved);
+        await renderHistory();
+        return res.ok ? res : { ok: false, error: t('opUndoFailed') };
+      },
+      { restoredMessage: t('opRunRestored', name) }
+    );
   }
 
   async function exportRun(id, format) {
@@ -510,5 +590,5 @@
   }
 
   // Do testów (smoke test strony ustawień).
-  window.IonOptions = { renderWebhooks, renderDomains, validationText, renderTasks, renderRecipes, renderHistory, renderRetention, exportRun, exportRecipes, importRecipes };
+  window.IonOptions = { renderWebhooks, renderDomains, validationText, renderTasks, renderRecipes, renderHistory, renderRetention, exportRun, exportRecipes, importRecipes, onDeleteRecipe, onDeleteRun };
 })();

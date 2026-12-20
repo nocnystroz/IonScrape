@@ -358,3 +358,104 @@ input[type='color'] { min-height: 30px; padding: 2px; border-radius: var(--ion-r
     scroll-behavior: auto !important;
   }
 }
+
+/* --- powiadomienia (toasty) z „Cofnij” — panel i Ustawienia (IonLayout.toast) --- */
+.ion-toasts {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: 60px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.ion-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 440px;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--ion-r);
+  background: #1f2d2a;
+  color: #f1f7f5;
+  box-shadow: var(--ion-shadow-pop);
+  font-size: var(--ion-fs-sm);
+  animation: ion-toast-in 0.18s ease-out;
+}
+@media (prefers-color-scheme: dark) {
+  .ion-toast { background: #e6efec; color: #12201d; }
+}
+.ion-toast-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  background: #2fa786;
+  color: #fff;
+}
+.ion-toast[data-tone='info'] .ion-toast-icon { background: #3b82c4; }
+.ion-toast[data-tone='warn'] .ion-toast-icon { background: #c98a12; }
+.ion-toast[data-tone='error'] .ion-toast-icon { background: #d14343; }
+.ion-toast-text { flex: 1 1 auto; min-width: 0; }
+.ion-toast-action,
+.ion-toast-close {
+  appearance: none;
+  flex: none;
+  min-height: 30px;
+  border: 0;
+  border-radius: var(--ion-r-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ion-toast-action { padding: 0 10px; color: #7fe0c4; text-decoration: underline; text-underline-offset: 2px; }
+@media (prefers-color-scheme: dark) { .ion-toast-action { color: #0a5e4d; } }
+.ion-toast-close { width: 30px; font-size: 18px; opacity: 0.8; }
+.ion-toast-action:hover,
+.ion-toast-close:hover { background: rgba(127, 127, 127, 0.2); }
+@keyframes ion-toast-in { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* --- walidacja inline (v0.1.46, IonLayout.Validate) — błąd = kolor + ikona + tekst --- */
+input.ion-invalid,
+textarea.ion-invalid {
+  border-color: var(--ion-danger) !important;
+  background: var(--ion-danger-soft);
+  box-shadow: inset 0 0 0 1px var(--ion-danger);
+}
+.ion-field-msg {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 2px 0 4px;
+  font-size: var(--ion-fs-xs, 11.5px);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ion-danger);
+}
+.ion-field-msg-icon { flex: none; }
+.ion-action-hint {
+  flex: 1 1 100%;
+  margin: 4px 0;
+  font-size: var(--ion-fs-xs, 11.5px);
+  font-weight: 600;
+  color: var(--ion-warn-text);
+}
+.ion-btn.ion-blocked,
+button.ion-blocked {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ion-irreversible-note { font-size: var(--ion-fs-xs, 11.5px); }

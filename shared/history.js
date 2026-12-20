@@ -238,6 +238,21 @@
     await S().removeKeys([ROWS_PREFIX + id]);
   }
 
+  // „Cofnij” usunięcia przebiegu (Ustawienia, v0.1.46): ten sam wpis
+  // (to samo id, metadane i zapisane wiersze) na swoim miejscu w indeksie
+  // (kolejność od najnowszego). Bez ponownego przycinania wierszy.
+  async function restoreRun(run) {
+    const meta = run && run.meta;
+    if (!meta || !meta.id) return { ok: false, error: 'bad-record' };
+    const index = await listRuns();
+    if (index.some((r) => r.id === meta.id)) return { ok: false, error: 'exists' };
+    let at = index.findIndex((r) => (r.finishedAt || 0) < (meta.finishedAt || 0));
+    if (at < 0) at = index.length;
+    index.splice(at, 0, meta);
+    await S().setMany({ [INDEX_KEY]: index, [ROWS_PREFIX + meta.id]: run.rows || [] });
+    return { ok: true };
+  }
+
   async function clearAll() {
     const index = await listRuns();
     await S().removeKeys(index.map((r) => ROWS_PREFIX + r.id));
@@ -304,6 +319,7 @@
     listRuns,
     getRun,
     deleteRun,
+    restoreRun,
     clearAll,
     prune,
     latestRunForRecipe,

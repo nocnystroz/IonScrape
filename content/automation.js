@@ -644,6 +644,12 @@
   const rec = { active: false, count: 0, lastType: null, listeners: [] };
 
   function recBadge() {
+    // v0.1.46: baner „Nagrywanie… (N kroków)” z „Zakończ nagrywanie”
+    // (content/runBanner.js); stary znacznik tylko bez modułu banera.
+    if (IS.RunBanner) {
+      IS.RunBanner.setRecording(rec.active ? { count: rec.count } : null);
+      return;
+    }
     let b = document.getElementById('ionscrape-auto-rec');
     if (!rec.active) {
       if (b) b.remove();
@@ -841,6 +847,11 @@
         return false;
       case M.AUTO_DOC:
         sendResponse({ docId, url: global.location.href, guard: guardCheck() });
+        return false;
+      case M.AUTO_BANNER:
+        // Stan banera „Stop” (service worker → ramka główna).
+        if (IS.RunBanner) IS.RunBanner.update(message.state || null);
+        sendResponse({ ok: !!IS.RunBanner });
         return false;
       default:
         return false;

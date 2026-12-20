@@ -12,7 +12,7 @@
 (function () {
   const AN = () => IonScrape.Annotations;
   const t = (...a) => IonScrape.t(...a);
-  const view = { filter: { tag: '', domain: '', text: '', minRating: 0 }, limit: 100, data: null, confirmTag: null };
+  const view = { filter: { tag: '', domain: '', text: '', minRating: 0 }, limit: 100, data: null };
 
   function $(id) {
     return document.getElementById(id);
@@ -82,21 +82,14 @@
         },
       });
       const used = AN().tagUsage(d.annotations, tag.name);
+      // v0.1.46: zamiast dwuetapowego potwierdzenia — usunięcie z „Cofnij”
+      // (wraca tag, jego miejsce w słowniku, tag w adnotacjach i reguły „po tagu”).
       const del = el('button', {
         type: 'button',
         class: 'ion-btn danger lyo-tag-delete',
-        text: view.confirmTag === tag.name ? t('lyOptTagDeleteConfirm', tag.name, used) : t('lyOptTagDelete'),
-        onclick: async () => {
-          // Dwuetapowe potwierdzenie (bez okna confirm()).
-          if (view.confirmTag !== tag.name) {
-            view.confirmTag = tag.name;
-            renderTags(view.data);
-            return;
-          }
-          view.confirmTag = null;
-          await AN().Store.deleteTag(tag.name);
-          await render();
-        },
+        text: t('lyOptTagDelete'),
+        title: t('lyOptTagDeleteConfirm', tag.name, used),
+        onclick: () => deleteTag(tag.name),
       });
       const row = el('div', { class: 'ion-field-row lyo-tag-row' }, color, name, el('span', { class: 'ion-muted', text: IonScrape.plural('cntAnnotation', used) }), rename, del);
       row.dataset.tag = tag.name;
@@ -137,10 +130,7 @@
       type: 'button',
       class: 'ion-btn danger lyo-ann-delete',
       text: t('lyOptDelete'),
-      onclick: async () => {
-        await AN().Store.deleteAnnotation(a.id);
-        await render();
-      },
+      onclick: () => deleteAnnotation(a.id),
     });
     row.appendChild(el('div', { class: 'ion-field-row' }, tags, rating, save, del));
     row.appendChild(note);
@@ -188,16 +178,69 @@
           type: 'button',
           class: 'ion-btn danger lyo-rule-delete',
           text: t('lyOptDelete'),
-          onclick: async () => {
-            await AN().Store.deleteRule(r.id);
-            await render();
-          },
+          onclick: () => deleteRule(r.id),
         });
         const row = el('div', { class: 'ion-field-row lyo-rule-row' }, cb, el('span', { class: 'ion-wrap-anywhere', text: AN().describeRule(r) }), del);
         row.dataset.id = r.id;
         box.appendChild(row);
       }
     }
+  }
+
+  // ---------- Usuwanie z „Cofnij” (v0.1.46, IonLayout.undoToast) ----------
+  // Cofnięcie przywraca DOKŁADNIE ten sam rekord (to samo id) na jego pozycję.
+
+  async function deleteAnnotation(id) {
+    const d = await AN().Store.load();
+    const index = d.annotations.findIndex((a) => a.id === id);
+    if (index < 0) return null;
+    const record = d.annotations[index];
+    await AN().Store.deleteAnnotation(id);
+    await render();
+    return window.IonLayout.undoToast(
+      t('lyOptAnnDeleted', AN().describeTarget(record).slice(0, 80)),
+      async () => {
+        const res = await AN().Store.restoreAnnotation(record, index);
+        await render();
+        return res;
+      },
+      { restoredMessage: t('lyOptAnnRestored') }
+    );
+  }
+
+  async function deleteRule(id) {
+    const d = await AN().Store.load();
+    const index = d.rules.findIndex((r) => r.id === id);
+    if (index < 0) return null;
+    const record = d.rules[index];
+    await AN().Store.deleteRule(id);
+    await render();
+    return window.IonLayout.undoToast(
+      t('lyOptRuleDeleted', AN().describeRule(record).slice(0, 80)),
+      async () => {
+        const res = await AN().Store.restoreRule(record, index);
+        await render();
+        return res;
+      },
+      { restoredMessage: t('lyOptRuleRestored') }
+    );
+  }
+
+  async function deleteTag(name) {
+    const d = await AN().Store.load();
+    const snap = AN().Store.tagSnapshot(d, name);
+    if (!snap.tag) return null;
+    const res = await AN().Store.deleteTag(name);
+    await render();
+    return window.IonLayout.undoToast(
+      t('lyOptTagDeleted', snap.tag.name, (res.stats && res.stats.touched) || 0, (res.stats && res.stats.rulesRemoved) || 0),
+      async () => {
+        const r = await AN().Store.restoreTag(snap);
+        await render();
+        return r;
+      },
+      { restoredMessage: t('lyOptTagRestored', snap.tag.name) }
+    );
   }
 
   // ---------- Eksport / import ----------
@@ -296,5 +339,5 @@
     $('lyo-import-file').addEventListener('change', (e) => importFile(e.target));
   }
 
-  window.IonAnnotationsView = { render, bind, exportJson, exportTable, importText, importFile, view };
+  window.IonAnnotationsView = { render, bind, exportJson, exportTable, importText, importFile, deleteAnnotation, deleteRule, deleteTag, view };
 })();

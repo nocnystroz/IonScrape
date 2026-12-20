@@ -35,6 +35,12 @@
  * uśpienie workera): panel → AUTO_REC_START; content script każdej
  * załadowanej strony tej karty pyta AUTO_REC_QUERY i wznawia nagrywanie;
  * kroki (już bez wartości pól wrażliwych) przychodzą AUTO_REC_EVENT.
+ *
+ * Baner „Stop” na stronie (v0.1.46): pushBanner() przy każdym rozgłoszeniu
+ * stanu zadania wysyła AUTO_BANNER do ramki głównej karty zadania; nowy
+ * content script po nawigacji pyta AUTO_BANNER_QUERY. Przycisk banera
+ * wysyła ISTNIEJĄCE TASK_CONTROL 'cancel' / AUTO_REC_STOP — ze strony
+ * przyjmowane tylko dla zadania/nagrywania własnej karty (controlFromPage).
  */
 (function (global) {
   const IS = global.IonScrape;
@@ -536,10 +542,28 @@
     return { rec };
   }
 
-  async function recStop() {
+  // Nadawca = content script strony (baner „Stop”), a nie panel/Ustawienia
+  // (strony wtyczki mają adres chrome-extension://…, nawet otwarte w karcie).
+  function fromPage(sender) {
+    if (!sender || !sender.tab || sender.tab.id == null) return false;
+    let base = '';
+    try {
+      base = chrome.runtime.getURL('');
+    } catch {
+      base = '';
+    }
+    return !(base && String(sender.url || '').startsWith(base));
+  }
+
+  async function recStop(sender) {
     const rec = await getRec();
     if (!rec) return { rec: null };
+    const page = fromPage(sender);
+    // Baner na stronie może zakończyć WYŁĄCZNIE nagrywanie swojej karty (ramka główna).
+    if (page && (!rec.active || sender.tab.id !== rec.tabId || sender.frameId)) return { ignored: true };
     rec.active = false;
+    // Zakończone ze strony: kroki dopisze do przepisu panel (AUTO_REC_GET z ack).
+    rec.pendingPanel = page;
     await setRec(rec);
     await sendToTabAllFrames(rec.tabId, { type: IS.MSG.AUTO_REC_STOP });
     return { rec };
@@ -592,19 +616,111 @@
     }
   }
 
+  // ---------- Baner „Stop” na stronie (v0.1.46, content/runBanner.js) ----------
+
+  // Stan banera dla zadania (null = brak banera): aktywne zadanie z
+  // automatyzacją na znanej karcie. Zadanie-dziecko partii zatrzymuje całą partię.
+  function bannerState(task) {
+    if (!task || task.tabId == null || task.kind === 'batch' || !IS.Tasks.isActive(task) || !isActive(task.recipe)) return null;
+    const steps = task.recipe.automation.steps || [];
+    const nums = A().numbering(steps);
+    const c = task.autoCursor;
+    let current = 0;
+    if (c && c.inFlight && nums.map[c.inFlight.stepId]) current = nums.map[c.inFlight.stepId];
+    else if (c && c.log && c.log.length) current = c.log[c.log.length - 1].n || 0;
+    return {
+      kind: 'task',
+      taskId: task.parentId || task.id,
+      recipeName: String(task.recipeName || task.recipe.name || '').slice(0, 120),
+      current,
+      total: nums.total,
+      status: task.status,
+      phase: task.phase,
+    };
+  }
+
+  const bannerSent = new Map(); // tabId → podpis ostatnio wysłanego stanu
+  const bannerTab = new Map(); // taskId → karta z banerem
+
+  function sendBanner(tabId, state) {
+    const sig = JSON.stringify(state);
+    if (bannerSent.get(tabId) === sig) return;
+    if (state) bannerSent.set(tabId, sig);
+    else bannerSent.delete(tabId);
+    try {
+      chrome.tabs.sendMessage(tabId, { type: IS.MSG.AUTO_BANNER, state }, { frameId: 0 }, () => void chrome.runtime.lastError);
+    } catch {
+      /* karta zamknięta */
+    }
+  }
+
+  // Wołane przy każdym rozgłoszeniu stanu zadania (taskRunner.broadcast).
+  function pushBanner(task) {
+    if (!task || !task.id) return;
+    const state = bannerState(task);
+    const prev = bannerTab.get(task.id);
+    if (prev != null && prev !== task.tabId) sendBanner(prev, null);
+    if (state) bannerTab.set(task.id, task.tabId);
+    else bannerTab.delete(task.id);
+    if (task.tabId == null) return;
+    // Koniec/błąd/anulowanie: chowamy baner także po restarcie workera (puste mapy).
+    if (!state && prev == null && !bannerSent.has(task.tabId) && !isActive(task.recipe)) return;
+    sendBanner(task.tabId, state);
+  }
+
+  async function bannerQuery(sender) {
+    if (!fromPage(sender) || sender.frameId) return { state: null };
+    const tabId = sender.tab.id;
+    const task = (await IS.Tasks.listTasks()).find((t) => t.tabId === tabId && bannerState(t));
+    const state = task ? bannerState(task) : null;
+    if (state) bannerSent.set(tabId, JSON.stringify(state));
+    return { state };
+  }
+
+  // TASK_CONTROL ze strony (przycisk banera): tylko 'cancel', tylko ramka
+  // główna i tylko zadanie prowadzone NA KARCIE nadawcy (albo partia, której
+  // dziecko działa na tej karcie). Panel i Ustawienia idą zwykłą ścieżką.
+  async function controlFromPage(message, sender) {
+    const denied = { error: T('bgAutoBannerDenied') };
+    if (!fromPage(sender) || sender.frameId || !message || message.action !== 'cancel' || !message.taskId) return denied;
+    const task = await IS.Tasks.getTask(message.taskId);
+    if (!task || !IS.Tasks.isActive(task)) return denied;
+    const tabId = sender.tab.id;
+    let owns = !!bannerState(task) && task.tabId === tabId;
+    if (!owns && task.kind === 'batch') {
+      owns = (await IS.Tasks.listTasks()).some((c) => c.parentId === task.id && c.tabId === tabId && bannerState(c));
+    }
+    if (!owns) return denied;
+    return IS.TaskRunner.control(task.id, 'cancel');
+  }
+
   async function handleMessage(message, sender) {
     const M = IS.MSG;
     switch (message.type) {
       case M.AUTO_REC_START:
+        // Nagrywanie uruchamia wyłącznie panel.
+        if (fromPage(sender)) return { error: T('bgAutoBannerDenied') };
         return recStart(message.tabId);
       case M.AUTO_REC_STOP:
-        return recStop();
+        return recStop(sender);
       case M.AUTO_REC_EVENT:
         return recEvent(message, sender);
       case M.AUTO_REC_QUERY:
         return recQuery(sender);
-      case M.AUTO_REC_GET:
-        return { rec: await getRec() };
+      case M.AUTO_REC_GET: {
+        if (fromPage(sender)) return { error: T('bgAutoBannerDenied') };
+        const rec = await getRec();
+        // Panel potwierdza przejęcie kroków nagrania zakończonego ze strony
+        // (dokładnie jeden odbiorca dopisuje je do przepisu).
+        if (message.ack && rec && rec.pendingPanel) {
+          rec.pendingPanel = false;
+          await setRec(rec);
+          return { rec, acked: true };
+        }
+        return { rec };
+      }
+      case M.AUTO_BANNER_QUERY:
+        return bannerQuery(sender);
       default:
         return { error: T('bgAutoUnknownCommand') };
     }
@@ -614,5 +730,5 @@
     H = helpers;
   }
 
-  IS.AutomationRunner = { REC_KEY, isActive, initialPhase, gate, interactive, needsUser, step, historyMeta, summary, handleMessage, onTabUpdated, getRec, bind };
+  IS.AutomationRunner = { REC_KEY, isActive, initialPhase, gate, interactive, needsUser, step, historyMeta, summary, handleMessage, onTabUpdated, getRec, bind, fromPage, bannerState, pushBanner, controlFromPage };
 })(typeof window !== 'undefined' ? window : self);

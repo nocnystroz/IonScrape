@@ -1169,6 +1169,64 @@
       await this.saveRules(d.rules.filter((r) => r.id !== id));
       return { ok: true };
     },
+    // ---- „Cofnij” usunięć (Ustawienia, v0.1.46): DOKŁADNIE ten sam rekord
+    // (to samo id, znaczniki czasu) na tej samej pozycji listy. ----
+    async restoreAnnotation(record, index) {
+      if (!record || !record.id) return { ok: false, error: msg('lyErrUndoGone') };
+      const d = await this.load();
+      if (d.annotations.some((a) => a.id === record.id || a.key === record.key)) return { ok: false, error: msg('lyErrUndoExists') };
+      const items = d.annotations.slice();
+      items.splice(Math.max(0, Math.min(items.length, Number.isInteger(index) ? index : items.length)), 0, record);
+      const ens = ensureTags(d.tags, record.tags || []);
+      if (ens.error) return { ok: false, error: ens.error };
+      const budget = checkBudget(items);
+      if (budget) return { ok: false, error: budget };
+      await writeKeys({ [KEYS.ANNOTATIONS]: { schemaVersion: SCHEMA_VERSION, items }, [KEYS.TAGS]: { schemaVersion: SCHEMA_VERSION, tags: ens.tags } });
+      return { ok: true };
+    },
+    async restoreRule(record, index) {
+      if (!record || !record.id) return { ok: false, error: msg('lyErrUndoGone') };
+      const d = await this.load();
+      if (d.rules.some((r) => r.id === record.id || ruleSignature(r) === ruleSignature(record))) return { ok: false, error: msg('lyErrUndoExists') };
+      if (d.rules.length >= LIMITS.maxRules) return { ok: false, error: msg('lyErrRulesLimit', LIMITS.maxRules) };
+      const rules = d.rules.slice();
+      rules.splice(Math.max(0, Math.min(rules.length, Number.isInteger(index) ? index : rules.length)), 0, record);
+      await this.saveRules(rules);
+      return { ok: true };
+    },
+    // Migawka przed usunięciem tagu: tag (z pozycją), adnotacje z tym tagiem
+    // (pełne rekordy z pozycjami) i usunięte reguły „po tagu”.
+    tagSnapshot(d, name) {
+      const id = tagId(name);
+      const tagIndex = d.tags.findIndex((x) => x.name.toLowerCase() === id);
+      return {
+        tag: tagIndex >= 0 ? d.tags[tagIndex] : null,
+        tagIndex,
+        annotations: d.annotations.map((a, i) => ({ a, i })).filter((x) => x.a.tags.some((t) => t.toLowerCase() === id)),
+        rules: d.rules.map((r, i) => ({ r, i })).filter((x) => x.r.kind === 'tag' && tagId(x.r.tag) === id),
+      };
+    },
+    async restoreTag(snap) {
+      if (!snap || !snap.tag) return { ok: false, error: msg('lyErrUndoGone') };
+      const d = await this.load();
+      if (findTag(d.tags, snap.tag.name)) return { ok: false, error: msg('lyErrUndoExists') };
+      const tags = d.tags.slice();
+      tags.splice(Math.max(0, Math.min(tags.length, snap.tagIndex)), 0, snap.tag);
+      const items = d.annotations.slice();
+      for (const { a, i } of snap.annotations) {
+        const at = items.findIndex((x) => x.id === a.id);
+        if (at >= 0) items[at] = a; // tag wraca do adnotacji (ten sam rekord)
+        else if (!items.some((x) => x.key === a.key)) items.splice(Math.min(items.length, i), 0, a); // adnotacja usunięta kaskadą (została pusta)
+      }
+      const rules = d.rules.slice();
+      for (const { r, i } of snap.rules) if (!rules.some((x) => x.id === r.id)) rules.splice(Math.min(rules.length, i), 0, r);
+      await writeKeys({
+        [KEYS.TAGS]: { schemaVersion: SCHEMA_VERSION, tags },
+        [KEYS.ANNOTATIONS]: { schemaVersion: SCHEMA_VERSION, items },
+        [KEYS.HIDE_RULES]: { schemaVersion: SCHEMA_VERSION, rules },
+      });
+      return { ok: true };
+    },
     async setRuleEnabled(id, enabled) {
       const d = await this.load();
       await this.saveRules(d.rules.map((r) => (r.id === id ? { ...r, enabled: !!enabled, updatedAt: Date.now() } : r)));

@@ -69,12 +69,7 @@
         await render({ onChange });
         if (onChange) await onChange();
       });
-      row.querySelector('.btn-wh-delete').addEventListener('click', async () => {
-        await updateRecipeWebhook(w.hostname, w.recipeId, () => IS.Webhook.emptyConfig());
-        await IS.Webhook.removeSecret(w.recipeId);
-        await render({ onChange });
-        if (onChange) await onChange();
-      });
+      row.querySelector('.btn-wh-delete').addEventListener('click', () => deleteWebhook(w, { onChange }));
       row.querySelector('.btn-wh-revoke').addEventListener('click', async () => {
         await IS.Permissions.remove([w.origin]);
         const hostname = IS.Permissions.hostnameFromOrigin(w.origin);
@@ -90,5 +85,28 @@
     return list;
   }
 
-  global.IonWebhooksView = { render, webhookHostnames };
+  // Usunięcie webhooka z „Cofnij” (v0.1.46): wraca konfiguracja (adres, tryb,
+  // nazwa nagłówka, paczki) TEGO SAMEGO przepisu — ale NIE wartość nagłówka:
+  // sekret jest kasowany celowo (bezpieczeństwo) i trzeba go wpisać ponownie.
+  async function deleteWebhook(w, { onChange } = {}) {
+    const config = JSON.parse(JSON.stringify(w.config));
+    const hadSecret = await IS.Webhook.hasSecret(w.recipeId, config.url);
+    await updateRecipeWebhook(w.hostname, w.recipeId, () => IS.Webhook.emptyConfig());
+    await IS.Webhook.removeSecret(w.recipeId);
+    await render({ onChange });
+    if (onChange) await onChange();
+    const name = w.recipeName || t('opUnnamed');
+    return global.IonLayout.undoToast(
+      hadSecret ? t('whOptDeletedSecret', name) : t('whOptDeleted', name),
+      async () => {
+        const ok = await updateRecipeWebhook(w.hostname, w.recipeId, () => config);
+        await render({ onChange });
+        if (onChange) await onChange();
+        return ok ? { ok: true } : { ok: false, error: t('opUndoFailed') };
+      },
+      { restoredMessage: hadSecret ? t('whOptRestoredNoSecret', name, config.headerName || '') : t('whOptRestored', name) }
+    );
+  }
+
+  global.IonWebhooksView = { render, webhookHostnames, deleteWebhook };
 })(window);

@@ -96,5 +96,24 @@
     return root;
   }
 
-  global.IonScrape.ScheduleForm = { markup, fill, read, mount };
+  // Walidacja inline (v0.1.46, IonLayout.Validate): „co ile” — liczba
+  // całkowita ≥ 1, a w minutach ≥ MIN_INTERVAL_MINUTES (krótszy odstęp
+  // harmonogram i tak wydłuża do minimum — teraz mówimy to przy polu).
+  function validationFields() {
+    return [
+      [
+        '.sf-every',
+        (input) => {
+          const form = input.closest('.ion-schedule-form');
+          const unitSel = form && form.querySelector('.sf-unit');
+          const enabled = form && form.querySelector('.sf-enabled');
+          if (enabled && !enabled.checked) return { optional: true };
+          if (unitSel && unitSel.value === 'minutes') return { min: global.IonScrape.Schedule.MIN_INTERVAL_MINUTES, unit: t('opUnitMin') };
+          return { min: 1 };
+        },
+      ],
+    ];
+  }
+
+  global.IonScrape.ScheduleForm = { markup, fill, read, mount, validationFields };
 })(typeof window !== 'undefined' ? window : self);

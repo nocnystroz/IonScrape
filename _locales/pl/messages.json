@@ -12005,5 +12005,417 @@
   "sfUnitAria": {
     "message": "Jednostka odstępu harmonogramu",
     "description": "Harmonogram → jednostka (aria-label)"
+  },
+  "rbRegionLabel": {
+    "message": "IonScrape — automatyzacja na tej stronie",
+    "description": "Baner na stronie: nazwa regionu (czytnik ekranu)"
+  },
+  "rbAutoStep": {
+    "message": "IonScrape · $NAME$ · Krok $N$/$TOTAL$",
+    "description": "Baner na stronie: postęp automatyzacji",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      },
+      "n": {
+        "content": "$2",
+        "example": "3"
+      },
+      "total": {
+        "content": "$3",
+        "example": "12"
+      }
+    }
+  },
+  "rbAutoStarting": {
+    "message": "IonScrape · $NAME$ · uruchamianie automatyzacji…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "rbAutoPaused": {
+    "message": "IonScrape · $NAME$ · wstrzymane na kroku $N$/$TOTAL$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      },
+      "n": {
+        "content": "$2",
+        "example": "3"
+      },
+      "total": {
+        "content": "$3",
+        "example": "12"
+      }
+    }
+  },
+  "rbAutoCollecting": {
+    "message": "IonScrape · $NAME$ · automatyzacja zakończona, zbieranie danych…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "rbRecording": {
+    "message": "IonScrape · Nagrywanie… ($STEPS$)",
+    "description": "Baner na stronie podczas nagrywania; $1 = liczba kroków z odmianą",
+    "placeholders": {
+      "steps": {
+        "content": "$1",
+        "example": "3 kroki"
+      }
+    }
+  },
+  "rbStop": {
+    "message": "Zatrzymaj",
+    "description": "Baner na stronie: przycisk"
+  },
+  "rbStopRec": {
+    "message": "Zakończ nagrywanie"
+  },
+  "rbStopping": {
+    "message": "Zatrzymywanie…"
+  },
+  "rbStopAria": {
+    "message": "Zatrzymaj automatyzację przepisu „$NAME$”",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "rbStopRecAria": {
+    "message": "Zakończ nagrywanie kroków (kroki trafią do przepisu w panelu)"
+  },
+  "bgAutoBannerDenied": {
+    "message": "Polecenie ze strony odrzucone — ta karta nie prowadzi tego zadania.",
+    "description": "Service worker: odrzucone polecenie z banera strony"
+  },
+  "lyTipDialog": {
+    "message": "Adnotacja IonScrape",
+    "description": "Nakładka na stronie: nazwa okienka podglądu (dialog)"
+  },
+  "lyTipClose": {
+    "message": "Zamknij podgląd adnotacji (Esc)"
+  },
+  "lyTipEditHint": {
+    "message": "Edycja: panel IonScrape → 🧩 Warstwa nad stroną. Esc zamyka."
+  },
+  "lyRevealAria": {
+    "message": "Pokaż element zwinięty regułą ukrywania"
+  },
+  "lyAriaBadge": {
+    "message": "Adnotacja ($SCOPE$): $DETAILS$. Enter otwiera podgląd",
+    "placeholders": {
+      "scope": {
+        "content": "$1",
+        "example": "Encja"
+      },
+      "details": {
+        "content": "$2",
+        "example": "tagi: ważne"
+      }
+    }
+  },
+  "lyAriaTags": {
+    "message": "tagi: $TAGS$",
+    "placeholders": {
+      "tags": {
+        "content": "$1",
+        "example": "ważne, do sprawdzenia"
+      }
+    }
+  },
+  "lyAriaNoTags": {
+    "message": "bez tagów"
+  },
+  "lyAriaRating": {
+    "message": "ocena $RATING$ z 5",
+    "placeholders": {
+      "rating": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "lyAriaNote": {
+    "message": "notatka: $NOTE$",
+    "placeholders": {
+      "note": {
+        "content": "$1",
+        "example": "Sprawdzić cenę"
+      }
+    }
+  },
+  "valRange": {
+    "message": "Poza zakresem: dozwolone $MIN$–$MAX$$UNIT$.",
+    "description": "Walidacja inline pola liczbowego; $3 = jednostka ze spacją albo pusto",
+    "placeholders": {
+      "min": {
+        "content": "$1",
+        "example": "1"
+      },
+      "max": {
+        "content": "$2",
+        "example": "300"
+      },
+      "unit": {
+        "content": "$3",
+        "example": " ms"
+      }
+    }
+  },
+  "valMinOnly": {
+    "message": "Za mało: minimum $MIN$$UNIT$.",
+    "placeholders": {
+      "min": {
+        "content": "$1",
+        "example": "5"
+      },
+      "unit": {
+        "content": "$2",
+        "example": " min"
+      }
+    }
+  },
+  "valMaxOnly": {
+    "message": "Za dużo: maksimum $MAX$$UNIT$.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "100"
+      },
+      "unit": {
+        "content": "$2",
+        "example": " %"
+      }
+    }
+  },
+  "valEmptyRange": {
+    "message": "Puste pole — wpisz liczbę z zakresu $MIN$–$MAX$$UNIT$.",
+    "placeholders": {
+      "min": {
+        "content": "$1",
+        "example": "1"
+      },
+      "max": {
+        "content": "$2",
+        "example": "300"
+      },
+      "unit": {
+        "content": "$3"
+      }
+    }
+  },
+  "valEmpty": {
+    "message": "Puste pole — wpisz liczbę."
+  },
+  "valNotNumber": {
+    "message": "To nie jest liczba."
+  },
+  "valInteger": {
+    "message": "Wpisz liczbę całkowitą."
+  },
+  "valStepZero": {
+    "message": "Krok nie może wynosić 0."
+  },
+  "valBlocked": {
+    "message": "Popraw zaznaczone pola, aby kontynuować: $FIELDS$.",
+    "description": "Tekst pomocniczy przy zablokowanym przycisku akcji",
+    "placeholders": {
+      "fields": {
+        "content": "$1",
+        "example": "Maks. stron"
+      }
+    }
+  },
+  "unitMs": {
+    "message": "ms"
+  },
+  "unitMb": {
+    "message": "MB"
+  },
+  "unitKb": {
+    "message": "KB"
+  },
+  "unitPct": {
+    "message": "%"
+  },
+  "unitDays": {
+    "message": "dni"
+  },
+  "opConfirmIrreversible": {
+    "message": "Kliknij ponownie — nieodwracalne",
+    "description": "Drugi etap potwierdzenia operacji zbiorczej (bez Cofnij)"
+  },
+  "opBulkIrreversible": {
+    "message": "⚠ Usuwanie zbiorcze jest nieodwracalne (bez „Cofnij”). Pojedyncze pozycje można przywrócić przez ok. 8 s przyciskiem „Cofnij”."
+  },
+  "opUndoFailed": {
+    "message": "Nie udało się cofnąć — taki rekord już istnieje albo został zmieniony."
+  },
+  "opRecipeDeletedSecret": {
+    "message": "Usunięto przepis „$NAME$”. „Cofnij” przywróci przepis, ale nie wartość nagłówka webhooka (usuwana celowo ze względów bezpieczeństwa).",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "opRecipeRestoredNoSecret": {
+    "message": "Przywrócono przepis „$NAME$” — wartość nagłówka webhooka trzeba wpisać ponownie w panelu.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "opRunDeleted": {
+    "message": "Usunięto przebieg „$NAME$” z historii.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "opRunRestored": {
+    "message": "Przywrócono przebieg „$NAME$”.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "alertsDismissed": {
+    "message": "Odrzucono alert „$NAME$”.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "alertsRestored": {
+    "message": "Przywrócono alert."
+  },
+  "snapDeleted": {
+    "message": "Usunięto migawkę „$NAME$”.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "snapRestored": {
+    "message": "Przywrócono migawkę."
+  },
+  "whOptDeleted": {
+    "message": "Usunięto webhook przepisu „$NAME$”.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "whOptDeletedSecret": {
+    "message": "Usunięto webhook przepisu „$NAME$” razem z wartością nagłówka. „Cofnij” przywróci adres i ustawienia, ale NIE wartość nagłówka (usuwana celowo ze względów bezpieczeństwa).",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "whOptRestored": {
+    "message": "Przywrócono webhook przepisu „$NAME$”.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "whOptRestoredNoSecret": {
+    "message": "Przywrócono webhook przepisu „$NAME$” bez wartości nagłówka $HEADER$ — wpisz ją ponownie w panelu.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      },
+      "header": {
+        "content": "$2",
+        "example": "Authorization"
+      }
+    }
+  },
+  "lyOptAnnDeleted": {
+    "message": "Usunięto adnotację: $TARGET$",
+    "placeholders": {
+      "target": {
+        "content": "$1",
+        "example": "sklep.test"
+      }
+    }
+  },
+  "lyOptAnnRestored": {
+    "message": "Przywrócono adnotację."
+  },
+  "lyOptRuleDeleted": {
+    "message": "Usunięto regułę ukrywania: $RULE$",
+    "placeholders": {
+      "rule": {
+        "content": "$1",
+        "example": ".reklama"
+      }
+    }
+  },
+  "lyOptRuleRestored": {
+    "message": "Przywrócono regułę ukrywania."
+  },
+  "lyOptTagDeleted": {
+    "message": "Usunięto tag „$TAG$” (adnotacje: $ANNOTATIONS$, reguły „po tagu”: $RULES$).",
+    "placeholders": {
+      "tag": {
+        "content": "$1",
+        "example": "ważne"
+      },
+      "annotations": {
+        "content": "$2",
+        "example": "2"
+      },
+      "rules": {
+        "content": "$3",
+        "example": "1"
+      }
+    }
+  },
+  "lyOptTagRestored": {
+    "message": "Przywrócono tag „$TAG$” razem z adnotacjami i regułami.",
+    "placeholders": {
+      "tag": {
+        "content": "$1",
+        "example": "ważne"
+      }
+    }
+  },
+  "lyErrUndoGone": {
+    "message": "Brak rekordu do przywrócenia."
+  },
+  "lyErrUndoExists": {
+    "message": "Nie można cofnąć: taki rekord już istnieje (dodany ponownie?)."
   }
 }

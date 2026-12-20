@@ -312,17 +312,17 @@ module.exports = async function run() {
     assertEqual(local.data.ionscrape_annotations.items.find((a) => a.id === 'a2').note, 'zmieniona notatka', 'edycja adnotacji');
     doc.getElementById('lyo-f-text').value = '';
     doc.getElementById('lyo-f-text').dispatchEvent(new window.Event('input'));
-    // Słownik tagów: zmiana nazwy (kaskada), usunięcie z dwuetapowym potwierdzeniem (kaskada).
+    // Słownik tagów: zmiana nazwy (kaskada), usunięcie z „Cofnij” (v0.1.46; kaskada).
     const tagRow = () => doc.querySelector('.lyo-tag-row[data-tag="odrzucone"]');
     tagRow().querySelector('.lyo-tag-name').value = 'Odrzucony';
     tagRow().querySelector('.lyo-tag-rename').click();
     await tick(40);
     assertTrue(local.data.ionscrape_annotations.items.filter((a) => a.tags.includes('Odrzucony')).length === 2 && local.data.ionscrape_hide_rules.rules.find((r) => r.id === 'h1').tag === 'Odrzucony', 'zmiana nazwy tagu: kaskada na adnotacje i reguły');
     const delBtn = () => doc.querySelector('.lyo-tag-row[data-tag="Odrzucony"] .lyo-tag-delete');
-    delBtn().click();
-    assertTrue(/Usunąć tag „Odrzucony”\? Zniknie z 2 adnotacji/.test(delBtn().textContent), 'usunięcie: dwuetapowe potwierdzenie z liczbą adnotacji');
+    assertTrue(/Usunąć tag „Odrzucony”\? Zniknie z 2 adnotacji/.test(delBtn().title), 'usunięcie: skutki (liczba adnotacji) w podpowiedzi przycisku');
     delBtn().click();
     await tick(40);
+    assertTrue(/Odrzucony/.test(doc.querySelector('#ion-toasts .ion-toast').textContent) && !!doc.querySelector('#ion-toasts .ion-toast-action'), 'usunięcie tagu: powiadomienie z „Cofnij”');
     assertTrue(!local.data.ionscrape_annotations.items.some((a) => a.id === 'a3') && local.data.ionscrape_annotations.items.find((a) => a.id === 'a2').tags.join() === 'konkurencja', 'usunięcie tagu: kaskada (pusta adnotacja usunięta, inne bez tagu)');
     assertTrue(!local.data.ionscrape_hide_rules.rules.some((r) => r.id === 'h1'), 'usunięcie tagu: reguły „po tagu” usunięte');
     // Reguły: wyłączenie i usunięcie.

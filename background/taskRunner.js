@@ -86,6 +86,8 @@
       'content/pageGuard.js',
       'shared/automation.js',
       'content/automation.js',
+      // Baner „Stop” na stronie podczas automatyzacji/nagrywania (v0.1.46).
+      'content/runBanner.js',
       'shared/extractors.js',
       'content/quickExtract.js',
       'shared/screenshot.js',
@@ -193,6 +195,8 @@
     } catch {
       /* brak odbiorców (panel zamknięty) — to normalne */
     }
+    // Baner „Stop” na karcie zadania z automatyzacją (v0.1.46).
+    if (IS.AutomationRunner && IS.AutomationRunner.pushBanner) IS.AutomationRunner.pushBanner(task);
   }
 
   async function hasPermission(url) {

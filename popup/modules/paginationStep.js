@@ -140,15 +140,15 @@
       P.saveDraft();
     });
     els.paginationMax.addEventListener('input', () => {
-      p().maxPages = P.clampInt(els.paginationMax.value, 1, 300, 20);
+      p().maxPages = P.clampInt(els.paginationMax.value, ...IonScrape.RecipeSchema.PAGINATION_LIMITS.maxPages);
       P.saveDraft();
     });
     els.paginationDelay.addEventListener('input', () => {
-      p().delayMs = P.clampInt(els.paginationDelay.value, 0, 60000, 800);
+      p().delayMs = P.clampInt(els.paginationDelay.value, ...IonScrape.RecipeSchema.PAGINATION_LIMITS.delayMs);
       P.saveDraft();
     });
     els.paginationTimeout.addEventListener('input', () => {
-      p().stepTimeoutMs = P.clampInt(els.paginationTimeout.value, 500, 60000, 4000);
+      p().stepTimeoutMs = P.clampInt(els.paginationTimeout.value, ...IonScrape.RecipeSchema.PAGINATION_LIMITS.stepTimeoutMs);
       P.saveDraft();
     });
     els.dedupeEnabled.addEventListener('change', () => {

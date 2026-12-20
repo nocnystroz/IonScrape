@@ -84,6 +84,8 @@
   const PAGINATION_MODES = ['click-next', 'next-href', 'url-pattern', 'infinite-scroll'];
 
   const DETAIL_LIMITS = { concurrency: [1, 4, 1], delayMs: [0, 60000, 1000], maxRetries: [0, 5, 2] };
+  // [min, max, domyślna] — jedno źródło dla przebiegu (toRunRecipe), panelu i walidacji inline.
+  const PAGINATION_LIMITS = { maxPages: [1, 300, 20], delayMs: [0, 60000, 800], stepTimeoutMs: [500, 60000, 4000] };
 
   function clampInt(value, min, max, fallback) {
     const n = parseInt(value, 10);
@@ -483,9 +485,9 @@
         mode: p.mode,
         selector: usesSelector ? activeSelector(p) : null,
         selectorType: p.selectorType || 'css',
-        maxPages: clampInt(p.maxPages, 1, 300, 20),
-        delayMs: clampInt(p.delayMs, 0, 60000, 800),
-        stepTimeoutMs: clampInt(p.stepTimeoutMs, 500, 60000, 4000),
+        maxPages: clampInt(p.maxPages, ...PAGINATION_LIMITS.maxPages),
+        delayMs: clampInt(p.delayMs, ...PAGINATION_LIMITS.delayMs),
+        stepTimeoutMs: clampInt(p.stepTimeoutMs, ...PAGINATION_LIMITS.stepTimeoutMs),
         urlPattern: p.mode === 'url-pattern' ? { ...p.urlPattern } : null,
       },
       dedupe: { enabled: s.dedupe.enabled, keyFields: s.dedupe.keyFields },
@@ -553,6 +555,7 @@
     TABLE_HEADER_MODES,
     PAGINATION_MODES,
     DETAIL_LIMITS,
+    PAGINATION_LIMITS,
     emptyRecipe,
     emptyTableRecipe,
     emptyEndpointRecipe,

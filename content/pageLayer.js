@@ -29,7 +29,12 @@
  *    na minutę (po przekroczeniu — przerwa), obserwuje wyłącznie childList
  *    (nasze zmiany to atrybuty i węzły poza <body> → brak pętli),
  *  - elementy ukryte regułą NIE są pomijane przy zbieraniu danych, chyba
- *    że przepis ma `layer.skipHidden` (isHiddenByRule w extractor.js).
+ *    że przepis ma `layer.skipHidden` (isHiddenByRule w extractor.js),
+ *  - klawiatura (v0.1.46): znaczniki i plakietka mają tabindex=0 (kolejność
+ *    dokumentu), Enter/Spacja otwiera okienko (dialog nie-modalny z
+ *    przyciskiem ×), Esc zamyka i zwraca fokus; obsługa tylko gdy fokus jest
+ *    w naszym hoście — globalnych skrótów nie ma (patrz ROADMAP). Edycja
+ *    notatki zostaje w panelu: content script niczego nie zapisuje.
  */
 (function (global) {
   global.IonScrape = global.IonScrape || {};
@@ -38,6 +43,8 @@
   if (global.IonScrape.PageLayer) return;
 
   const HOST_ID = 'ionscrape-layer-host';
+  const TIP_ID = 'ionscrape-layer-tip';
+  const CHIP_TARGET = '__chip';
   const STYLE_ID = 'ionscrape-hide-style';
   const ATTR = 'data-ionscrape-hidden';
   const LIMITS = {
@@ -88,6 +95,8 @@
     layer: null,
     tip: null,
     chip: null,
+    opener: null, // znacznik, który otworzył okienko (powrót fokusu po Esc)
+    openFor: null, // element strony (albo plakietka) z otwartym okienkiem
     targets: [], // [{ el, anns }]
     reveals: [], // elementy zwinięte (przycisk „pokaż”)
     pageAnns: [],
@@ -206,6 +215,8 @@
   // Host nakładki (zamknięty shadow DOM)
   // ---------------------------------------------------------------------------
 
+  // v0.1.46 (klawiatura): widoczny pierścień fokusu — podwójny (niebieski +
+  // biały), czytelny na jasnych i ciemnych stronach; okienko z przyciskiem ×.
   const SHADOW_CSS = `
     :host { all: initial; }
     .layer { position: fixed; top: 0; left: 0; width: 0; height: 0; }
@@ -224,6 +235,17 @@
             pointer-events: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .rv { position: fixed; display: none; padding: 0 6px; font: 600 11px/16px system-ui, sans-serif; color: #fff;
           background: #7c3aed; border: 0; border-radius: 4px; pointer-events: auto; cursor: pointer; }
+    .b, .chip { cursor: pointer; }
+    .b:focus, .chip:focus, .rv:focus, .tip:focus, .tip .x:focus { outline: none; }
+    .b:focus-visible, .chip:focus-visible, .rv:focus-visible, .tip .x:focus-visible {
+      outline: 2px solid #2563eb; outline-offset: 2px; box-shadow: 0 0 0 4px #fff; }
+    .tip:focus-visible { outline: 2px solid #93c5fd; outline-offset: 1px; }
+    .tip.open { pointer-events: auto; padding-right: 26px; }
+    .tip .x { display: none; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; padding: 0;
+              font: 700 14px/18px system-ui, sans-serif; color: #f9fafb; background: transparent;
+              border: 1px solid rgba(249, 250, 251, 0.5); border-radius: 4px; cursor: pointer; }
+    .tip.open .x { display: block; }
+    .tip .hint { margin-top: 4px; opacity: 0.75; font-size: 11px; }
   `;
 
   function ensureHost() {
@@ -238,9 +260,22 @@
     layer.className = 'layer';
     const chip = document.createElement('div');
     chip.className = 'chip';
+    // Klawiatura (v0.1.46): plakietka domeny/strony jako pierwsza w kolejności
+    // Tab (przed znacznikami elementów), okienko = dialog nie-modalny.
+    chip.tabIndex = 0;
+    chip.setAttribute('role', 'button');
+    chip.setAttribute('aria-haspopup', 'dialog');
+    chip.setAttribute('aria-expanded', 'false');
+    chip.setAttribute('aria-controls', TIP_ID);
     const tip = document.createElement('div');
     tip.className = 'tip';
-    root.append(style, layer, chip, tip);
+    tip.id = TIP_ID;
+    tip.tabIndex = -1;
+    tip.setAttribute('role', 'dialog');
+    tip.setAttribute('aria-modal', 'false');
+    tip.setAttribute('aria-label', L('lyTipDialog'));
+    tip.addEventListener('keydown', onTipKey);
+    root.append(style, chip, layer, tip);
     // Poza <body>: obserwator mutacji <body> nie widzi naszego hosta.
     document.documentElement.appendChild(host);
     st.host = host;
@@ -248,13 +283,122 @@
     st.layer = layer;
     st.tip = tip;
     st.chip = chip;
-    chip.addEventListener('mouseenter', () => showTip(chip, st.pageAnns.filter((a) => a.scope === 'domain' || a.scope === 'page')));
-    chip.addEventListener('mouseleave', hideTip);
+    const chipAnns = () => st.pageAnns.filter((a) => a.scope === 'domain' || a.scope === 'page');
+    chip.__ionTarget = CHIP_TARGET;
+    bindOpener(chip, chipAnns);
   }
 
   function removeHost() {
     if (st.host) st.host.remove();
     st.host = st.root = st.layer = st.tip = st.chip = null;
+    st.openFor = null;
+    st.opener = null;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Klawiatura i okienko podglądu (v0.1.46). Nasłuchy WYŁĄCZNIE na naszych
+  // węzłach w zamkniętym shadow DOM — klawisze strony nie są przechwytywane;
+  // obsłużone klawisze (Enter/Spacja/Esc) nie wypływają do strony.
+  // ---------------------------------------------------------------------------
+
+  function isOpen() {
+    return !!(st.tip && st.tip.classList.contains('open'));
+  }
+
+  function setExpanded(node, on) {
+    if (node && node.setAttribute) node.setAttribute('aria-expanded', on ? 'true' : 'false');
+  }
+
+  function openTip(opener, anns, { focus = true } = {}) {
+    if (!st.tip || !anns || !anns.length) return;
+    if (st.opener && st.opener !== opener) setExpanded(st.opener, false);
+    showTip(opener, anns);
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'x';
+    close.textContent = '×';
+    close.setAttribute('aria-label', L('lyTipClose'));
+    close.addEventListener('click', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      closeTip({ returnFocus: true });
+    });
+    const hint = document.createElement('div');
+    hint.className = 'hint';
+    hint.textContent = L('lyTipEditHint');
+    st.tip.append(hint);
+    st.tip.insertBefore(close, st.tip.firstChild);
+    st.tip.classList.add('open');
+    st.opener = opener;
+    st.openFor = opener.__ionTarget || null;
+    setExpanded(opener, true);
+    if (focus) st.tip.focus();
+  }
+
+  function closeTip({ returnFocus = false } = {}) {
+    const opener = st.opener;
+    if (st.tip) {
+      st.tip.classList.remove('open');
+      hideTip();
+    }
+    setExpanded(opener, false);
+    st.opener = null;
+    st.openFor = null;
+    if (returnFocus && opener && opener.isConnected && typeof opener.focus === 'function') opener.focus();
+  }
+
+  function stop(e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  function onTipKey(e) {
+    if (e.key === 'Escape' || e.key === 'Esc') {
+      stop(e);
+      closeTip({ returnFocus: true });
+    }
+  }
+
+  // Znacznik/plakietka: Enter/Spacja/klik otwiera (albo zamyka) okienko,
+  // Esc zamyka i zostawia fokus na znaczniku; najechanie = sam podgląd.
+  function bindOpener(node, getAnns) {
+    node.addEventListener('mouseenter', () => {
+      if (!isOpen()) showTip(node, getAnns());
+    });
+    node.addEventListener('mouseleave', () => {
+      if (!isOpen()) hideTip();
+    });
+    const toggle = () => {
+      if (isOpen() && st.opener === node) closeTip({ returnFocus: true });
+      else openTip(node, getAnns());
+    };
+    node.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        stop(e);
+        toggle();
+      } else if ((e.key === 'Escape' || e.key === 'Esc') && isOpen()) {
+        stop(e);
+        closeTip({ returnFocus: true });
+      }
+    });
+    // Kliknięcie w NASZ znacznik nie trafia do strony.
+    node.addEventListener('click', (e) => {
+      stop(e);
+      toggle();
+    });
+  }
+
+  // Opis dla czytnika ekranu: zakres, tagi, ocena i początek notatki.
+  function annAria(anns) {
+    const tags = [];
+    for (const a of anns) for (const t of a.tags) if (!tags.includes(t)) tags.push(t);
+    const rating = anns.map((a) => a.rating).find((r) => r > 0);
+    const note = anns.map((a) => normText(a.note)).find(Boolean);
+    const scopes = anns.map((a) => scopeLabel(a.scope)).filter((x, i, arr) => arr.indexOf(x) === i);
+    const parts = [tags.length ? L('lyAriaTags', tags.join(', ')) : L('lyAriaNoTags')];
+    if (rating) parts.push(L('lyAriaRating', rating));
+    if (note) parts.push(L('lyAriaNote', note.slice(0, 160)));
+    return L('lyAriaBadge', scopes.join('/'), parts.join('; '));
   }
 
   function tagColor(name) {
@@ -316,22 +460,26 @@
     if (st.tip) st.tip.style.display = 'none';
   }
 
-  function makeBadge(anns) {
+  function makeBadge(anns, target) {
     const b = document.createElement('div');
     b.className = 'b';
+    // Klawiatura (v0.1.46): fokus przez Tab (kolejność dokumentu), opis dla czytnika.
+    b.tabIndex = 0;
+    b.setAttribute('role', 'button');
+    b.setAttribute('aria-haspopup', 'dialog');
+    b.setAttribute('aria-expanded', 'false');
+    b.setAttribute('aria-controls', TIP_ID);
+    b.setAttribute('aria-label', annAria(anns));
+    b.__ionTarget = target || null;
     const dot = document.createElement('span');
     dot.className = 'dot';
+    dot.setAttribute('aria-hidden', 'true');
     dot.style.background = annColor(anns);
     const txt = document.createElement('span');
+    txt.setAttribute('aria-hidden', 'true');
     txt.textContent = badgeLabel(anns);
     b.append(dot, txt);
-    b.addEventListener('mouseenter', () => showTip(b, anns));
-    b.addEventListener('mouseleave', hideTip);
-    // Kliknięcie w NASZ znacznik nie trafia do strony.
-    b.addEventListener('click', (e) => {
-      e.stopPropagation();
-      e.preventDefault();
-    });
+    bindOpener(b, () => anns);
     return b;
   }
 
@@ -339,6 +487,8 @@
     const btn = document.createElement('button');
     btn.className = 'rv';
     btn.type = 'button';
+    btn.__ionTarget = el;
+    btn.setAttribute('aria-label', L('lyRevealAria'));
     btn.textContent = L('lyReveal');
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -409,7 +559,15 @@
       out.push({ el, anns });
       if (out.length >= LIMITS.maxBadges) break;
     }
-    return out;
+    // Kolejność dokumentu = kolejność Tab po znacznikach (v0.1.46).
+    return out.sort((x, y) => docOrder(x.el, y.el));
+  }
+
+  function docOrder(a, b) {
+    if (a === b || !a.compareDocumentPosition) return 0;
+    const pos = a.compareDocumentPosition(b);
+    if (pos & 1) return 0; // różne drzewa (shadow DOM) — bez zmiany kolejności
+    return pos & 4 ? -1 : pos & 2 ? 1 : 0;
   }
 
   // ---------------------------------------------------------------------------
@@ -478,21 +636,42 @@
       return;
     }
     ensureHost();
+    // Przebudowa znaczników (np. po zmianie DOM strony) nie gubi fokusu ani
+    // otwartego okienka — odtwarzamy je dla tego samego elementu strony.
+    const active = st.root.activeElement;
+    const focusTarget = active ? (active === st.tip ? 'tip' : active.__ionTarget || null) : null;
+    const openFor = isOpen() ? st.openFor : null;
+    if (isOpen() && st.opener && st.opener !== st.chip) closeTip();
     st.layer.textContent = '';
-    if (st.overlayOn) for (const t of st.targets) st.layer.appendChild(makeBadge(t.anns));
+    if (st.overlayOn) for (const t of st.targets) st.layer.appendChild(makeBadge(t.anns, t.el));
     for (const el of st.reveals) st.layer.appendChild(makeReveal(el));
     if (st.overlayOn && chipAnns.length) {
+      st.chip.setAttribute('aria-label', annAria(chipAnns));
       st.chip.textContent = '';
       const dot = document.createElement('span');
       dot.className = 'dot';
       dot.style.background = annColor(chipAnns);
       const txt = document.createElement('span');
       txt.textContent = `${chipAnns.map((a) => scopeLabel(a.scope)).filter((x, i, arr) => arr.indexOf(x) === i).join('/')}: ${badgeLabel(chipAnns)}`;
+      dot.setAttribute('aria-hidden', 'true');
+      txt.setAttribute('aria-hidden', 'true');
       st.chip.append(dot, txt);
       st.chip.style.display = 'flex';
     } else st.chip.style.display = 'none';
     if (!st.overlayOn) st.targets = [];
     positionAll();
+    const find = (target) => (target === CHIP_TARGET ? st.chip : [...st.layer.children].find((n) => n.__ionTarget === target) || null);
+    if (openFor) {
+      const opener = find(openFor);
+      if (opener && opener.style.display !== 'none') {
+        if (!(st.opener === opener && isOpen())) openTip(opener, opener === st.chip ? chipAnns : (st.targets.find((t) => t.el === openFor) || {}).anns, { focus: false });
+        if (focusTarget === 'tip') st.tip.focus();
+      } else closeTip();
+    }
+    if (focusTarget && focusTarget !== 'tip') {
+      const node = find(focusTarget);
+      if (node && typeof node.focus === 'function') node.focus();
+    }
   }
 
   // ---------------------------------------------------------------------------

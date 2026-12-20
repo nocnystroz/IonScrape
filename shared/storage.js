@@ -123,6 +123,21 @@
     }
   }
 
+  // „Cofnij” usunięcia (Ustawienia, v0.1.46): ten sam obiekt przepisu (to
+  // samo id, te same znaczniki czasu) na tej samej pozycji listy. Nie
+  // przywraca wartości nagłówka webhooka — deleteRecipe kasuje ją celowo.
+  async function restoreRecipe(hostname, recipe, index) {
+    if (!recipe || !recipe.id) return { ok: false, error: 'bad-record' };
+    const all = await getAllRecipes();
+    const list = all[hostname] || [];
+    if (list.some((r) => r.id === recipe.id)) return { ok: false, error: 'exists' };
+    const at = Math.max(0, Math.min(list.length, Number.isInteger(index) ? index : list.length));
+    list.splice(at, 0, recipe);
+    all[hostname] = list;
+    await set(KEYS.RECIPES, all);
+    return { ok: true };
+  }
+
   // ---- Joby (postęp długich ekstrakcji z paginacją) ----
   // shape per job: { tabId, recipeId, status, pagesDone, rows, startedAt, updatedAt }
 
@@ -238,6 +253,7 @@
     getRecipesForDomain,
     saveRecipe,
     deleteRecipe,
+    restoreRecipe,
     getJob,
     saveJobSnapshot,
     clearJob,

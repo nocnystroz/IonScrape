@@ -95,6 +95,18 @@
     return list;
   }
 
+  // „Cofnij” odrzucenia alertu (Ustawienia, v0.1.46): przywraca dokładnie
+  // zapamiętany rekord (to samo id) w miejscu bieżącego.
+  async function restoreAlert(record) {
+    if (!record || !record.id) return { ok: false, error: 'bad-record' };
+    const list = await listAlerts();
+    const i = list.findIndex((a) => a.id === record.id);
+    if (i < 0) return { ok: false, error: 'missing' };
+    list[i] = record;
+    await S().set(ALERTS_KEY, list);
+    return { ok: true };
+  }
+
   async function dismissAll() {
     const list = await listAlerts();
     for (const a of list) a.dismissed = true;
@@ -159,6 +171,7 @@
     activeAlerts,
     addAlerts,
     dismiss,
+    restoreAlert,
     dismissAll,
     clearAll,
     activeCount,

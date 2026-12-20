@@ -88,9 +88,11 @@ The **simple view** (default for new users) hides advanced tools — the Tools t
 8. **Many URLs at once** — “📋 Run on URL list”.
 9. “🆕 Start over” and “🗑 Delete recipe” can be **undone** from the notification at the bottom for a few seconds.
 
+**On-page “Stop” banner (v0.1.46):** while an automation runs, its tab shows “IonScrape · recipe · Step 3/12” with a **Stop** button (same command as Stop in the panel); while recording — “Recording… (N steps)” with **Finish recording**. It survives page reloads during the sequence, disappears on finish/error/cancel, moves away from the cursor, has `role=status`, works from the keyboard and lives in a closed shadow DOM (synthetic clicks are ignored). The **annotation overlay** is keyboard-accessible: Tab through markers in document order, Enter/Space opens a non-modal preview, Esc closes it and returns focus (no global shortcut). **Inline validation**: out-of-range values (pagination, delays, concurrency, schedule, URL batches, validation limits, regex with ReDoS protection) get a message under the field and the dependent action buttons are blocked with the reason — the values saved to the recipe do not change.
+
 **Keyboard:** Tab/Shift+Tab with a visible focus ring, ←/→/Home/End between tabs, Enter/Space to collapse cards, Esc cancels picking on the page. **Dark mode** follows the system (`prefers-color-scheme`); motion is reduced with `prefers-reduced-motion`. UI state (view, collapsed cards, last tab per browser tab) is stored under its own key `ionscrape_ui_v1`, never in recipes.
 
-Settings (right-click the icon → Options) have a section index at the top: approved domains, background tasks, saved recipes, webhooks, page layer, data alerts, run history, diagnostic snapshots, data wipe. Deleting a domain, recipe, run, history or snapshots needs a second click to confirm.
+Settings (right-click the icon → Options) have a section index at the top: approved domains, background tasks, saved recipes, webhooks, page layer, data alerts, run history, diagnostic snapshots, data wipe. Deleting a single item — recipe, history run, snapshot, annotation, hide rule, tag (with cascade), webhook configuration, dismissing an alert — happens at once with about **8 s to “Undo”** (the very same record and id come back). Exceptions: the webhook header value never comes back (deleted on purpose — the notification says so); removing a domain from the approved list stays a two-click confirmation (re-granting needs Chrome's prompt); bulk operations (whole history, all snapshots, wipe all data) are confirmed and labelled **irreversible**.
 
 ## 🧪 Tests
 
@@ -99,7 +101,7 @@ npm install   # once (jsdom only, for tests)
 npm test
 ```
 
-2988 assertions in v0.1.45; the tests load the **real extension files** into jsdom and a fake browser (tabs, navigation, scripting, permissions, storage, alarms). No browser or network needed.
+3122 assertions in v0.1.46; the tests load the **real extension files** into jsdom and a fake browser (tabs, navigation, scripting, permissions, storage, alarms). No browser or network needed.
 
 ## ⚠️ Known limitations (highlights)
 
@@ -110,7 +112,7 @@ npm test
 - E-mail/phone extraction and the page guard are heuristics; false positives and negatives are possible.
 - JSON capture sees only `fetch`/`XHR` after injection (no WebSocket, SSE, static resources); JSON endpoints are `GET`, same-origin, without custom headers.
 - Generated scripts are skeletons; webhook header values are not encrypted; automatic webhook sends may be cut short by MV3 service-worker lifetime limits.
-- Automation uses synthetic events (`isTrusted=false`); some sites ignore them.
+- Automation uses synthetic events (`isTrusted=false`); some sites ignore them. The on-page Stop banner appears only in the top frame of approved domains; “Undo” in Settings lasts about 8 s and only while the Settings tab stays open.
 - No manual language switch; texts stored in history keep their original language.
 - Behaviour not verifiable in jsdom is tracked in [ROADMAP.md](ROADMAP.md) → “Weryfikacja ręczna w Chrome”.
 

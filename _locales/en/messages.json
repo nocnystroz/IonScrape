@@ -12005,5 +12005,417 @@
   "sfUnitAria": {
     "message": "Schedule interval unit",
     "description": "Harmonogram → jednostka (aria-label)"
+  },
+  "rbRegionLabel": {
+    "message": "IonScrape — automation on this page",
+    "description": "Baner na stronie: nazwa regionu (czytnik ekranu)"
+  },
+  "rbAutoStep": {
+    "message": "IonScrape · $NAME$ · Step $N$/$TOTAL$",
+    "description": "Baner na stronie: postęp automatyzacji",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      },
+      "n": {
+        "content": "$2",
+        "example": "3"
+      },
+      "total": {
+        "content": "$3",
+        "example": "12"
+      }
+    }
+  },
+  "rbAutoStarting": {
+    "message": "IonScrape · $NAME$ · starting automation…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "rbAutoPaused": {
+    "message": "IonScrape · $NAME$ · paused at step $N$/$TOTAL$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      },
+      "n": {
+        "content": "$2",
+        "example": "3"
+      },
+      "total": {
+        "content": "$3",
+        "example": "12"
+      }
+    }
+  },
+  "rbAutoCollecting": {
+    "message": "IonScrape · $NAME$ · automation finished, collecting data…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "rbRecording": {
+    "message": "IonScrape · Recording… ($STEPS$)",
+    "description": "Baner na stronie podczas nagrywania; $1 = liczba kroków z odmianą",
+    "placeholders": {
+      "steps": {
+        "content": "$1",
+        "example": "3 kroki"
+      }
+    }
+  },
+  "rbStop": {
+    "message": "Stop",
+    "description": "Baner na stronie: przycisk"
+  },
+  "rbStopRec": {
+    "message": "Finish recording"
+  },
+  "rbStopping": {
+    "message": "Stopping…"
+  },
+  "rbStopAria": {
+    "message": "Stop the automation of recipe “$NAME$”",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "rbStopRecAria": {
+    "message": "Finish recording steps (they are added to the recipe in the panel)"
+  },
+  "bgAutoBannerDenied": {
+    "message": "Command from the page rejected — this tab is not running that task.",
+    "description": "Service worker: odrzucone polecenie z banera strony"
+  },
+  "lyTipDialog": {
+    "message": "IonScrape annotation",
+    "description": "Nakładka na stronie: nazwa okienka podglądu (dialog)"
+  },
+  "lyTipClose": {
+    "message": "Close annotation preview (Esc)"
+  },
+  "lyTipEditHint": {
+    "message": "Edit in the IonScrape panel → 🧩 Page layer. Esc closes."
+  },
+  "lyRevealAria": {
+    "message": "Show the element collapsed by a hide rule"
+  },
+  "lyAriaBadge": {
+    "message": "Annotation ($SCOPE$): $DETAILS$. Press Enter to open the preview",
+    "placeholders": {
+      "scope": {
+        "content": "$1",
+        "example": "Encja"
+      },
+      "details": {
+        "content": "$2",
+        "example": "tagi: ważne"
+      }
+    }
+  },
+  "lyAriaTags": {
+    "message": "tags: $TAGS$",
+    "placeholders": {
+      "tags": {
+        "content": "$1",
+        "example": "ważne, do sprawdzenia"
+      }
+    }
+  },
+  "lyAriaNoTags": {
+    "message": "no tags"
+  },
+  "lyAriaRating": {
+    "message": "rating $RATING$ of 5",
+    "placeholders": {
+      "rating": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "lyAriaNote": {
+    "message": "note: $NOTE$",
+    "placeholders": {
+      "note": {
+        "content": "$1",
+        "example": "Sprawdzić cenę"
+      }
+    }
+  },
+  "valRange": {
+    "message": "Out of range: allowed $MIN$–$MAX$$UNIT$.",
+    "description": "Walidacja inline pola liczbowego; $3 = jednostka ze spacją albo pusto",
+    "placeholders": {
+      "min": {
+        "content": "$1",
+        "example": "1"
+      },
+      "max": {
+        "content": "$2",
+        "example": "300"
+      },
+      "unit": {
+        "content": "$3",
+        "example": " ms"
+      }
+    }
+  },
+  "valMinOnly": {
+    "message": "Too low: minimum $MIN$$UNIT$.",
+    "placeholders": {
+      "min": {
+        "content": "$1",
+        "example": "5"
+      },
+      "unit": {
+        "content": "$2",
+        "example": " min"
+      }
+    }
+  },
+  "valMaxOnly": {
+    "message": "Too high: maximum $MAX$$UNIT$.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "100"
+      },
+      "unit": {
+        "content": "$2",
+        "example": " %"
+      }
+    }
+  },
+  "valEmptyRange": {
+    "message": "Empty field — enter a number from $MIN$–$MAX$$UNIT$.",
+    "placeholders": {
+      "min": {
+        "content": "$1",
+        "example": "1"
+      },
+      "max": {
+        "content": "$2",
+        "example": "300"
+      },
+      "unit": {
+        "content": "$3"
+      }
+    }
+  },
+  "valEmpty": {
+    "message": "Empty field — enter a number."
+  },
+  "valNotNumber": {
+    "message": "This is not a number."
+  },
+  "valInteger": {
+    "message": "Enter a whole number."
+  },
+  "valStepZero": {
+    "message": "The step cannot be 0."
+  },
+  "valBlocked": {
+    "message": "Fix the highlighted fields to continue: $FIELDS$.",
+    "description": "Tekst pomocniczy przy zablokowanym przycisku akcji",
+    "placeholders": {
+      "fields": {
+        "content": "$1",
+        "example": "Maks. stron"
+      }
+    }
+  },
+  "unitMs": {
+    "message": "ms"
+  },
+  "unitMb": {
+    "message": "MB"
+  },
+  "unitKb": {
+    "message": "KB"
+  },
+  "unitPct": {
+    "message": "%"
+  },
+  "unitDays": {
+    "message": "days"
+  },
+  "opConfirmIrreversible": {
+    "message": "Click again — irreversible",
+    "description": "Drugi etap potwierdzenia operacji zbiorczej (bez Cofnij)"
+  },
+  "opBulkIrreversible": {
+    "message": "⚠ Bulk deletion is irreversible (no “Undo”). Single items can be restored for about 8 s with “Undo”."
+  },
+  "opUndoFailed": {
+    "message": "Could not undo — the record already exists or has changed."
+  },
+  "opRecipeDeletedSecret": {
+    "message": "Deleted recipe “$NAME$”. “Undo” restores the recipe but not the webhook header value (deleted on purpose for security).",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "opRecipeRestoredNoSecret": {
+    "message": "Restored recipe “$NAME$” — enter the webhook header value again in the panel.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "opRunDeleted": {
+    "message": "Deleted run “$NAME$” from history.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "opRunRestored": {
+    "message": "Restored run “$NAME$”.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "alertsDismissed": {
+    "message": "Dismissed alert “$NAME$”.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "alertsRestored": {
+    "message": "Alert restored."
+  },
+  "snapDeleted": {
+    "message": "Deleted snapshot “$NAME$”.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "snapRestored": {
+    "message": "Snapshot restored."
+  },
+  "whOptDeleted": {
+    "message": "Deleted the webhook of recipe “$NAME$”.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "whOptDeletedSecret": {
+    "message": "Deleted the webhook of recipe “$NAME$” together with the header value. “Undo” restores the address and settings but NOT the header value (deleted on purpose for security).",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "whOptRestored": {
+    "message": "Restored the webhook of recipe “$NAME$”.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      }
+    }
+  },
+  "whOptRestoredNoSecret": {
+    "message": "Restored the webhook of recipe “$NAME$” without the $HEADER$ header value — enter it again in the panel.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      },
+      "header": {
+        "content": "$2",
+        "example": "Authorization"
+      }
+    }
+  },
+  "lyOptAnnDeleted": {
+    "message": "Deleted annotation: $TARGET$",
+    "placeholders": {
+      "target": {
+        "content": "$1",
+        "example": "sklep.test"
+      }
+    }
+  },
+  "lyOptAnnRestored": {
+    "message": "Annotation restored."
+  },
+  "lyOptRuleDeleted": {
+    "message": "Deleted hide rule: $RULE$",
+    "placeholders": {
+      "rule": {
+        "content": "$1",
+        "example": ".reklama"
+      }
+    }
+  },
+  "lyOptRuleRestored": {
+    "message": "Hide rule restored."
+  },
+  "lyOptTagDeleted": {
+    "message": "Deleted tag “$TAG$” (annotations: $ANNOTATIONS$, “by tag” rules: $RULES$).",
+    "placeholders": {
+      "tag": {
+        "content": "$1",
+        "example": "ważne"
+      },
+      "annotations": {
+        "content": "$2",
+        "example": "2"
+      },
+      "rules": {
+        "content": "$3",
+        "example": "1"
+      }
+    }
+  },
+  "lyOptTagRestored": {
+    "message": "Restored tag “$TAG$” together with its annotations and rules.",
+    "placeholders": {
+      "tag": {
+        "content": "$1",
+        "example": "ważne"
+      }
+    }
+  },
+  "lyErrUndoGone": {
+    "message": "Nothing to restore."
+  },
+  "lyErrUndoExists": {
+    "message": "Cannot undo: such a record already exists (added again?)."
   }
 }

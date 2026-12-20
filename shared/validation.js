@@ -40,6 +40,17 @@
   const MAX_STATE_VALUES = 2000;
   const MAX_HASH_VALUES = 5000;
   const MAX_ALLOWED = 200;
+  // Zakresy liczbowe reguł [min, max] — normalizacja i walidacja inline w panelu (v0.1.46).
+  const NUM_LIMITS = {
+    minLength: [0, 100000],
+    maxLength: [0, 100000],
+    maxChangePct: [0, 100000],
+    maxEmptyPct: [0, 100],
+    maxInvalidPct: [0, 100],
+    minRows: [0, 1000000],
+    maxRowDropPct: [0, 100],
+    streakRuns: [2, 50],
+  };
   const LIMITS = {
     pattern: 200, // długość wyrażenia regularnego (jak w polach obliczanych)
     regexInput: 2000, // ile znaków wartości sprawdza wzorzec (ochrona przed ReDoS)
@@ -159,13 +170,13 @@
     out.min = boundValue(r.min);
     out.max = boundValue(r.max);
     out.allowed = normalizeAllowed(r.allowed);
-    out.minLength = intOrNull(r.minLength, 0, 100000);
-    out.maxLength = intOrNull(r.maxLength, 0, 100000);
+    out.minLength = intOrNull(r.minLength, ...NUM_LIMITS.minLength);
+    out.maxLength = intOrNull(r.maxLength, ...NUM_LIMITS.maxLength);
     out.unique = !!r.unique;
-    out.maxChangePct = numOrNull(r.maxChangePct, 0, 100000);
+    out.maxChangePct = numOrNull(r.maxChangePct, ...NUM_LIMITS.maxChangePct);
     out.shouldChange = !!r.shouldChange;
-    out.maxEmptyPct = numOrNull(r.maxEmptyPct, 0, 100);
-    out.maxInvalidPct = numOrNull(r.maxInvalidPct, 0, 100);
+    out.maxEmptyPct = numOrNull(r.maxEmptyPct, ...NUM_LIMITS.maxEmptyPct);
+    out.maxInvalidPct = numOrNull(r.maxInvalidPct, ...NUM_LIMITS.maxInvalidPct);
     return out;
   }
 
@@ -193,11 +204,11 @@
     return {
       pageGuard: r.pageGuard !== false,
       stopBatchOnBlock: r.stopBatchOnBlock !== false,
-      minRows: r.minRows === undefined ? DEFAULT_RECIPE.minRows : intOrNull(r.minRows, 0, 1000000),
-      maxRowDropPct: r.maxRowDropPct === undefined ? DEFAULT_RECIPE.maxRowDropPct : numOrNull(r.maxRowDropPct, 0, 100),
-      maxEmptyPct: numOrNull(r.maxEmptyPct, 0, 100),
-      maxInvalidPct: r.maxInvalidPct === undefined ? DEFAULT_RECIPE.maxInvalidPct : numOrNull(r.maxInvalidPct, 0, 100),
-      streakRuns: intOrNull(r.streakRuns, 2, 50) || DEFAULT_RECIPE.streakRuns,
+      minRows: r.minRows === undefined ? DEFAULT_RECIPE.minRows : intOrNull(r.minRows, ...NUM_LIMITS.minRows),
+      maxRowDropPct: r.maxRowDropPct === undefined ? DEFAULT_RECIPE.maxRowDropPct : numOrNull(r.maxRowDropPct, ...NUM_LIMITS.maxRowDropPct),
+      maxEmptyPct: numOrNull(r.maxEmptyPct, ...NUM_LIMITS.maxEmptyPct),
+      maxInvalidPct: r.maxInvalidPct === undefined ? DEFAULT_RECIPE.maxInvalidPct : numOrNull(r.maxInvalidPct, ...NUM_LIMITS.maxInvalidPct),
+      streakRuns: intOrNull(r.streakRuns, ...NUM_LIMITS.streakRuns) || DEFAULT_RECIPE.streakRuns,
       markColumn: !!r.markColumn,
     };
   }
@@ -689,6 +700,7 @@
   }
 
   global.IonScrape.Validation = {
+    NUM_LIMITS,
     COLUMN,
     RULES,
     RULE_LABELS,

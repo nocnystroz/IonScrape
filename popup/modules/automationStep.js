@@ -603,6 +603,40 @@
   P.syncRecordingState = async function syncRecordingState() {
     const res = await P.sendToBackground({ type: MSG.AUTO_REC_GET });
     if (res && res.rec) renderRec(res.rec);
+    if (res && res.rec) await P.importPageStoppedRec(res.rec);
+  };
+
+  // Kroki nagrania → przepis (wspólne dla „Zakończ” w panelu i na banerze strony).
+  function applyRecordedSteps(steps) {
+    if (!steps.length) {
+      els.auRecStatus.textContent = t('auRecordNone');
+      return;
+    }
+    const c = cfg();
+    for (const s of steps) c.steps.push(stripIds(s));
+    // Nagranie to jawna akcja użytkownika w panelu — włącza automatyzację,
+    // ale nowe kroki zmieniają podpis, więc pierwsze uruchomienie i tak
+    // wymaga potwierdzenia z listą kroków.
+    c.enabled = true;
+    if (state.recipe.importedAt) c.reviewedAt = Date.now();
+    commit();
+    els.auRecStatus.textContent = t('auRecordAdded', steps.length);
+  }
+
+  // Nagrywanie zakończone przyciskiem banera NA STRONIE (v0.1.46): panel
+  // przejmuje kroki dokładnie raz (potwierdzenie ack w service workerze).
+  let importingRec = false;
+  P.importPageStoppedRec = async function importPageStoppedRec(rec) {
+    if (!rec || rec.active || !rec.pendingPanel || importingRec || !state.tab || rec.tabId !== state.tab.id || !state.recipe) return false;
+    importingRec = true;
+    try {
+      const res = await P.sendToBackground({ type: MSG.AUTO_REC_GET, ack: true });
+      if (!res || !res.acked || !res.rec) return false;
+      applyRecordedSteps(res.rec.steps || []);
+      return true;
+    } finally {
+      importingRec = false;
+    }
   };
 
   P.onAutoRecordStart = async function onAutoRecordStart() {
@@ -619,19 +653,7 @@
     const res = await P.sendToBackground({ type: MSG.AUTO_REC_STOP });
     const steps = (res && res.rec && res.rec.steps) || [];
     renderRec(res && res.rec ? { ...res.rec, active: false } : null);
-    if (!steps.length) {
-      els.auRecStatus.textContent = t('auRecordNone');
-      return res;
-    }
-    const c = cfg();
-    for (const s of steps) c.steps.push(stripIds(s));
-    // Nagranie to jawna akcja użytkownika w panelu — włącza automatyzację,
-    // ale nowe kroki zmieniają podpis, więc pierwsze uruchomienie i tak
-    // wymaga potwierdzenia z listą kroków.
-    c.enabled = true;
-    if (state.recipe.importedAt) c.reviewedAt = Date.now();
-    commit();
-    els.auRecStatus.textContent = t('auRecordAdded', steps.length);
+    applyRecordedSteps(steps);
     return res;
   };
 
@@ -696,7 +718,10 @@
     chrome.runtime.onMessage.addListener((message) => {
       if (!message) return;
       if (message.type === MSG.TASK_UPDATE && message.task && message.task.id === state.au.taskId) applyTaskSummary(message.task);
-      if (message.type === MSG.AUTO_REC_UPDATE) renderRec(message.rec);
+      if (message.type === MSG.AUTO_REC_UPDATE) {
+        renderRec(message.rec);
+        P.importPageStoppedRec(message.rec);
+      }
     });
   };
 })();

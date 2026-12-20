@@ -831,73 +831,7 @@ body.ion-simple .ion-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ion-tab-mode .ion-actionbar { margin: 10px 0 0; border-radius: var(--ion-r); border: 1px solid var(--ion-border); }
 .ion-actionbar-status { flex: 1 1 auto; min-width: 0; font-size: var(--ion-fs-xs); color: var(--ion-text-muted); font-weight: 600; }
 
-/* --- powiadomienia (toasty) --- */
-.ion-toasts {
-  position: fixed;
-  left: 10px;
-  right: 10px;
-  bottom: 60px;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  pointer-events: none;
-}
-.ion-toast {
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  max-width: 440px;
-  padding: 8px 8px 8px 12px;
-  border-radius: var(--ion-r);
-  background: #1f2d2a;
-  color: #f1f7f5;
-  box-shadow: var(--ion-shadow-pop);
-  font-size: var(--ion-fs-sm);
-  animation: ion-toast-in 0.18s ease-out;
-}
-@media (prefers-color-scheme: dark) {
-  .ion-toast { background: #e6efec; color: #12201d; }
-}
-.ion-toast-icon {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  font-size: 12px;
-  font-weight: 700;
-  background: #2fa786;
-  color: #fff;
-}
-.ion-toast[data-tone='info'] .ion-toast-icon { background: #3b82c4; }
-.ion-toast[data-tone='warn'] .ion-toast-icon { background: #c98a12; }
-.ion-toast[data-tone='error'] .ion-toast-icon { background: #d14343; }
-.ion-toast-text { flex: 1 1 auto; min-width: 0; }
-.ion-toast-action,
-.ion-toast-close {
-  appearance: none;
-  flex: none;
-  min-height: 30px;
-  border: 0;
-  border-radius: var(--ion-r-sm);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-.ion-toast-action { padding: 0 10px; color: #7fe0c4; text-decoration: underline; text-underline-offset: 2px; }
-@media (prefers-color-scheme: dark) { .ion-toast-action { color: #0a5e4d; } }
-.ion-toast-close { width: 30px; font-size: 18px; opacity: 0.8; }
-.ion-toast-action:hover,
-.ion-toast-close:hover { background: rgba(127, 127, 127, 0.2); }
-@keyframes ion-toast-in { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* --- powiadomienia (toasty): od v0.1.46 w shared/layout.css (panel i Ustawienia) --- */
 
 /* --- drobne poprawki czytelności --- */
 .ion-cg-box { border-color: var(--ion-primary); }

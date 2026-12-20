@@ -113,6 +113,19 @@
     await S().removeKeys([PREFIX + id]);
   }
 
+  // „Cofnij” usunięcia migawki (Ustawienia, v0.1.46): ten sam wpis i HTML.
+  async function restore(snap) {
+    const meta = snap && snap.meta;
+    if (!meta || !meta.id) return { ok: false, error: 'bad-record' };
+    const index = await list();
+    if (index.some((m) => m.id === meta.id)) return { ok: false, error: 'exists' };
+    let at = index.findIndex((m) => (m.at || 0) < (meta.at || 0));
+    if (at < 0) at = index.length;
+    index.splice(at, 0, meta);
+    await S().setMany({ [INDEX_KEY]: index, [PREFIX + meta.id]: snap.html || '' });
+    return { ok: true };
+  }
+
   async function clearAll() {
     const index = await list();
     await S().removeKeys(index.map((m) => PREFIX + m.id));
@@ -145,5 +158,5 @@
     return { count: index.length, bytes: index.reduce((s, m) => s + (m.bytes || 0), 0) };
   }
 
-  global.IonScrape.DiagSnapshots = { DEFAULTS, LIMITS, INDEX_KEY, PREFIX, clampSettings, getSettings, saveSettings, list, save, get, remove, clearAll, prune, usage };
+  global.IonScrape.DiagSnapshots = { DEFAULTS, LIMITS, INDEX_KEY, PREFIX, clampSettings, getSettings, saveSettings, list, save, get, remove, restore, clearAll, prune, usage };
 })(typeof window !== 'undefined' ? window : self);

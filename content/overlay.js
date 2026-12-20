@@ -193,6 +193,7 @@
       el.id === 'ionscrape-scope-box' ||
       el.id === 'ionscrape-list-layer' ||
       el.id === 'ionscrape-layer-host' ||
+      el.id === 'ionscrape-run-banner' ||
       (el.classList && el.classList.contains('ionscrape-list-box'))
     );
   }

@@ -198,6 +198,7 @@ Karta „🤖 Automatyzacja (klikanie bez kodu)”:
 - **Kroki**: kliknij (CSS/XPath + tekst-etykieta jako rezerwa, „poczekaj na załadowanie”), wpisz tekst (wartość lub szablon `{wartosc}`, `{data}`, `{wiersz}`), wybierz z listy, zaznacz/odznacz, klawisz (biała lista), przewiń, najedź, czekaj (czas, element, tekst, zmiana adresu), przejdź do adresu, zbierz dane, **pętla** (N razy / dopóki element istnieje), **warunek** (wtedy / w przeciwnym razie), komentarz; każdy krok: opis, limit czasu, „opcjonalny”, ponowienia, wł./wył.
 - **Nagrywanie** („⏺ Nagrywaj”): wtyczka tylko obserwuje i zapisuje kroki ze stabilnymi selektorami (id, `data-testid`/`data-test`/`data-qa`, `name`, `aria-label`, potem selektor silnika — zweryfikowany jako unikalny; także shadow DOM i ramki); nagrywanie przeżywa przejście na inną stronę.
 - **Edytor**: dodawanie ręczne lub „ze wskazania”, ↑/↓, duplikowanie, kroki zagnieżdżone, 🔍 podświetlenie selektora, ▶ „Wykonaj ten krok”, ⏭ „Wykonaj do tego kroku”.
+- **Baner „Stop” na stronie** (v0.1.46): podczas odtwarzania karta z automatyzacją pokazuje u góry pigułkę „IonScrape · przepis · Krok 3/12” z przyciskiem **„Zatrzymaj”** (to samo polecenie co „Zatrzymaj” w panelu), a podczas nagrywania — „Nagrywanie… (N kroków)” z **„Zakończ nagrywanie”** (kroki trafiają do przepisu przy następnym kontakcie z panelem). Baner wraca po przeładowaniu strony w trakcie sekwencji, znika po zakończeniu/błędzie/anulowaniu, ucieka spod kursora na dół ekranu, ma `role=status` i działa z klawiatury (Tab, Enter/Spacja). Żyje w zamkniętym shadow DOM — skrypty strony nie dostaną referencji do przycisku, a kliknięcia syntetyczne są ignorowane.
 - **Odtwarzanie** w tle: postęp, log (ok / pominięty / błąd z powodem), pauza/wznowienie/przerwanie, tryb **krok po kroku**, reakcja na błąd: zatrzymaj / pomiń / ponów. Tryby: **przed zbieraniem danych** (baner, filtr, „pokaż więcej”, wyszukiwanie — potem zwykły przepis z paginacją i podstronami) albo **tylko automatyzacja**; **lista wartości** (wklejona lub z pliku) z kolumną `__wejscie`. Działa z harmonogramem i w partiach URL-i.
 - **Zasady bezpieczeństwa**:
   1. **Bez haseł i danych płatniczych** — pola wrażliwe (`type=password`, `autocomplete` `cc-*`/`current-password`/`new-password`/`one-time-code`, nazwy z `pass`, `card`, `cvv`, `pesel`, `iban`, `otp`…) nagrywane są z **pustą wartością** i znacznikiem 🔒; odtwarzanie się na nich **zatrzymuje** („Wprowadź dane ręcznie i kliknij Wznów”), a content script odmawia wpisania nawet wtedy, gdy przepis twierdzi inaczej. Z harmonogramu/partii taki krok kończy przebieg błędem.
@@ -213,6 +214,7 @@ Karta „🧩 Warstwa nad stroną” i sekcja w Ustawieniach — lokalnie, **bez
 
 - **Adnotacje** (notatki, tagi ze słownikiem kolorów, ocena 1–5, kolor) dla **domeny**, **strony** (adres bez `utm_*`, `fbclid`, `gclid`, fragmentu, opcjonalnie bez „www.”), **encji** (po adresie linku albo wartości pola klucza przepisu) i awaryjnie **elementu** (selektor + kotwica tekstowa).
 - **Znaczniki na stronie**: plakietki przy pasujących linkach/elementach i plakietka domeny/strony, w **zamkniętym shadow DOM** (skrypty strony ich nie odczytają), treść jako tekst; strony dynamiczne (MutationObserver z limitem), ramki ze zgodą, otwarty shadow DOM; włączane per domena i globalnie.
+- **Klawiatura w nakładce** (v0.1.46): Tab przechodzi po plakietce domeny i znacznikach w kolejności dokumentu (widoczny pierścień fokusu), Enter/Spacja otwiera podgląd (dialog nie-modalny z ×), Esc zamyka i zwraca fokus na znacznik; czytnik ekranu dostaje opis tagów, oceny i notatki. Klawisze są obsługiwane tylko, gdy fokus jest w nakładce — strona nie traci swoich skrótów. Edycja notatki — w panelu (nakładka tylko czyta).
 - **Reguły ukrywania na żywo** per domena lub ścieżka (`*`): po selektorze (wskazanym lub wpisanym, opcja „wszystkie podobne”), po tekście/regexie (z ochroną ReDoS), po tagu adnotacji; tryby ukryj / przyciemnij / zwiń z „👁 pokaż”, „🔎 Sprawdź”, licznik. Ukrywanie dotyczy **tylko widoku** (chyba że w przepisie zaznaczysz „pomijaj elementy ukryte regułą przy zbieraniu”); wyłączenie reguły w pełni przywraca stronę; selektor, który mógłby „wyjść” z reguły CSS, nie trafia do arkusza.
 - **Kolumny adnotacji w eksporcie** („Tagi”, „Notatka”, „Ocena”; domyślnie wyłączone) dopasowane po linku, kluczu albo domenie.
 - **🏷 Klasyfikacja regułami** (krok 5): warunki zawiera / równa się / regex / porównania / między / puste / ze słownika, łączenie I/LUB, „pierwsza pasująca” albo „wszystkie”; kolumna „Klasa”, kolory i filtr w podglądzie, opcjonalnie tag do adnotacji encji. Kolumna powstaje przy eksporcie (także w webhooku) — diff i deduplikacja jej nie widzą.
@@ -270,9 +272,11 @@ Panel ma u góry **cztery zakładki** (tryby pracy) i przełącznik **Widok: Pro
 8. **Wiele URL-i naraz** — „📋 Uruchom na liście URL-i”, wklej adresy lub wczytaj plik, „Sprawdź listę”, „▶️ Start partii” (jedno okno zgody na nowe domeny).
 9. „🆕 Zacznij od nowa” czyści konfigurację tej karty (przepisy zostają) — przez kilka sekund możesz to **cofnąć** z powiadomienia na dole. Tak samo „🗑 Usuń przepis” w pasku przepisów.
 
+**Walidacja pól** (v0.1.46): wartość spoza limitu (np. „Maks. stron” 500, odstęp 70 000 ms, harmonogram co 2 min, regex z zagnieżdżonym kwantyfikatorem) jest od razu opisana pod polem („⚠ Poza zakresem: dozwolone 1–300.”), a przyciski, które z niej korzystają (Uruchom, Zapisz przepis, Start partii, Zapisz w Ustawieniach…), są zablokowane z powodem obok. Limity pochodzą z tych samych reguł, które normalizują przepis — zapisywane wartości się nie zmieniają; puste pole liczbowe w panelu oznacza wartość domyślną.
+
 **Klawiatura:** Tab/Shift+Tab po kontrolkach (widoczny fokus), ←/→/Home/End między zakładkami, Enter/Spacja zwija i rozwija karty, Esc anuluje wskazywanie na stronie. **Pełna karta** (⤢ w nagłówku) ma ten sam układ w szerszym oknie. **Tryb ciemny** włącza się sam według ustawień systemu (`prefers-color-scheme`), animacje znikają przy `prefers-reduced-motion`.
 
-Po przełączeniu karty przeglądarki panel przełącza się na nową stronę (wraz z ostatnio używaną zakładką tej karty), a postęp na poprzedniej wraca po powrocie. Stan interfejsu (widok, zwinięte karty, ostatnia zakładka per karta) leży w `chrome.storage.local` pod osobnym kluczem `ionscrape_ui_v1` — nie w przepisie. **Ustawienia** (prawy klik na ikonę → Opcje) mają spis sekcji u góry: zatwierdzone domeny, zadania w tle, zapisane przepisy (harmonogram, import/eksport), webhooki, warstwa nad stroną, alerty danych, historia przebiegów, migawki diagnostyczne, czyszczenie danych. Usuwanie domeny, przepisu, przebiegu, historii i migawek wymaga drugiego kliknięcia („Kliknij ponownie, aby potwierdzić”).
+Po przełączeniu karty przeglądarki panel przełącza się na nową stronę (wraz z ostatnio używaną zakładką tej karty), a postęp na poprzedniej wraca po powrocie. Stan interfejsu (widok, zwinięte karty, ostatnia zakładka per karta) leży w `chrome.storage.local` pod osobnym kluczem `ionscrape_ui_v1` — nie w przepisie. **Ustawienia** (prawy klik na ikonę → Opcje) mają spis sekcji u góry: zatwierdzone domeny, zadania w tle, zapisane przepisy (harmonogram, import/eksport), webhooki, warstwa nad stroną, alerty danych, historia przebiegów, migawki diagnostyczne, czyszczenie danych. Usunięcie pojedynczej pozycji — przepisu, przebiegu w historii, migawki, adnotacji, reguły ukrywania, tagu (z kaskadą), konfiguracji webhooka, odrzucenie alertu — dzieje się od razu, a powiadomienie na dole daje ok. **8 s na „Cofnij”** (wraca dokładnie ten sam rekord, z tym samym id i na tę samą pozycję). **Wyjątki:** wartość nagłówka webhooka nie wraca nigdy (jest kasowana celowo — powiadomienie o tym mówi; wpisz ją ponownie w panelu); usunięcie domeny z listy zgód zostaje **dwuetapowe** (ponowna zgoda wymaga okna Chrome); operacje zbiorcze — cała historia, wszystkie migawki, „Wyczyść wszystkie dane” — mają potwierdzenie i są opisane wprost jako **nieodwracalne**.
 
 ## 🗂 Struktura katalogów
 
@@ -306,12 +310,14 @@ IonScrape/
     screenshot.js                # przewijanie, doładowanie, ukrywanie fixed/sticky do zrzutu
     print.js                     # druk / PDF strony i elementu
     automation.js                # wykonanie kroków automatyzacji, nagrywanie
+    runBanner.js                 # baner „Stop” na stronie (automatyzacja/nagrywanie, v0.1.46)
     pageLayer.js                 # warstwa nad stroną: znaczniki, reguły ukrywania
   popup/                         # panel boczny (i tryb pełnej karty)
     popup.html  popup.css  popup.js   # szablon, style, bootstrap i zdarzenia
     modules/
       core.js                    # stan panelu, komunikacja z kartą i workerem
       uxShell.js                 # zakładki, zwijane karty, widok prosty/pełny, pasek akcji, toasty z „Cofnij” (v0.1.45)
+      inlineValidation.js        # walidacja inline pól panelu → limity z shared/* (v0.1.46)
       recipes.js                 # pasek przepisów, zapis/wczytanie, harmonogram
       listStep.js  fieldsStep.js  paginationStep.js  detailStep.js  runStep.js   # kroki 1–5
       batchStep.js               # 6. Wiele URL-i naraz
@@ -376,7 +382,7 @@ npm install   # jednorazowo (tylko jsdom, wyłącznie do testów)
 npm test
 ```
 
-Testy (2988 asercji w v0.1.45) ładują **prawdziwe pliki wtyczki** do jsdom — tą samą metodą, którą `chrome.scripting.executeScript` wstrzykuje je na stronę — więc sprawdzają kod produkcyjny, a nie kopię. Obejmują silnik selekcji, ekstrakcji i paginacji (także błędy z praktyki: kruche selektory, urwana paginacja, duplikaty, względne URL-e), service worker end-to-end na „fałszywej przeglądarce” (zadania, partie, harmonogram, zgody), wszystkie funkcje z listy powyżej, smoke test panelu i Ustawień, podstawy dostępności i nawigacji (zakładki, nazwy kontrolek, regiony na żywo, liczba mnoga), eksport, generowane skrypty (`node --check`, `python3 -m py_compile` — pomijany bez `python3`), uprawnienia (manifest bez nowych uprawnień, README i PRIVACY je opisują) oraz lokalizację. Nie wymagają przeglądarki ani sieci.
+Testy (3122 asercje w v0.1.46) ładują **prawdziwe pliki wtyczki** do jsdom — tą samą metodą, którą `chrome.scripting.executeScript` wstrzykuje je na stronę — więc sprawdzają kod produkcyjny, a nie kopię. Obejmują silnik selekcji, ekstrakcji i paginacji (także błędy z praktyki: kruche selektory, urwana paginacja, duplikaty, względne URL-e), service worker end-to-end na „fałszywej przeglądarce” (zadania, partie, harmonogram, zgody), wszystkie funkcje z listy powyżej, smoke test panelu i Ustawień, podstawy dostępności i nawigacji (zakładki, nazwy kontrolek, regiony na żywo, liczba mnoga), eksport, generowane skrypty (`node --check`, `python3 -m py_compile` — pomijany bez `python3`), uprawnienia (manifest bez nowych uprawnień, README i PRIVACY je opisują) oraz lokalizację. Nie wymagają przeglądarki ani sieci.
 
 ## ⚠️ Znane ograniczenia
 
@@ -445,6 +451,12 @@ Rzeczy, których testy w jsdom nie potwierdzą (zachowanie na prawdziwych strona
 - Zdarzenia są syntetyczne (`isTrusted=false`) — strony ignorujące takie zdarzenia (część zabezpieczeń, edytory, pola plików, schowek, `alert/confirm`) nie zareagują; canvas/WebGL/mapy nie mają elementów do kliknięcia.
 - Wykrywanie zasłonięcia działa tylko w obrębie ekranu. Po przerwaniu workera w trakcie kroku klik/klawisz nie jest powtarzany; zamknięcie karty kończy przebieg.
 - „Zbierz dane” w środku sekwencji i lista wartości zbierają bieżącą stronę (bez paginacji przepisu); deduplikacja nie rozróżnia wartości wejściowych. Nagrywanie nie rejestruje przewijania, najechania, przeciągania ani czekania.
+
+**Baner „Stop”, klawiatura, walidacja, cofanie (v0.1.46)**
+- Baner pokazuje się tylko w ramce głównej karty zadania i tylko tam, gdzie jest content script (domena ze zgodą); na stronie bez zgody (np. po przekierowaniu) banera nie ma — zatrzymasz w panelu. Strona widzi pusty element `#ionscrape-run-banner` i może go usunąć z DOM (zadanie działa dalej).
+- Nakładka adnotacji nie ma globalnego skrótu klawiszowego (wymagałby nasłuchu klawiszy strony albo nowego wpisu w manifeście); znaczniki daleko poza ekranem są ukryte, więc Tab dochodzi do nich po przewinięciu. Znaczniki są za treścią strony w kolejności Tab.
+- Walidacja inline nie zmienia normalizacji: wartość spoza zakresu nadal zapisuje się do szkicu przepisu jako przycięta (jak dotąd), ale akcje są zablokowane, dopóki pole nie jest poprawne. Pola w schowanych sekcjach (wyłączona paginacja, inna zakładka, zwinięta karta) nie blokują akcji.
+- „Cofnij” działa tylko w otwartej karcie Ustawień (ok. 8 s); po zamknięciu karty usunięcie jest ostateczne.
 
 **Warstwa nad stroną**
 - Nakładka ładuje się po załadowaniu strony (możliwe krótkie „mignięcie” ukrywanych elementów); czyste `history.pushState` bez zmiany DOM odświeży się przy kolejnej zmianie.

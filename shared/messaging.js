@@ -95,6 +95,10 @@
     AUTO_REC_QUERY: 'ionscrape/auto-rec-query', // content -> SW: czy ta karta nagrywa?
     AUTO_REC_GET: 'ionscrape/auto-rec-get', // panel -> SW: stan sesji nagrywania
     AUTO_REC_UPDATE: 'ionscrape/auto-rec-update', // SW -> panel: zmiana sesji nagrywania
+    // Baner „Stop” na stronie (v0.1.46; content/runBanner.js). Zatrzymanie
+    // z banera używa ISTNIEJĄCYCH poleceń TASK_CONTROL / AUTO_REC_STOP.
+    AUTO_BANNER: 'ionscrape/auto-banner', // SW -> content (ramka główna): stan banera zadania
+    AUTO_BANNER_QUERY: 'ionscrape/auto-banner-query', // content -> SW: czy ta karta ma aktywną automatyzację?
     // „Warstwa nad stroną” (v0.1.43; content/pageLayer.js, popup/modules/layerStep.js).
     // Content script tylko CZYTA adnotacje/reguły z chrome.storage.local.
     LAYER_STATUS: 'ionscrape/layer-status', // panel -> content: stan nakładki i licznik ukrytych

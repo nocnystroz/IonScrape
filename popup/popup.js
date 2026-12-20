@@ -81,6 +81,8 @@
     P.mountScheduleForm();
     // Zakładki, zwijane karty, widok prosty/pełny, pasek akcji, toasty (v0.1.45).
     await P.mountShell(mainSlot);
+    // Walidacja inline pól liczbowych i formularzy (v0.1.46, IonLayout.Validate).
+    if (P.mountInlineValidation) P.mountInlineValidation(mainSlot);
 
     chrome.runtime.onMessage.addListener((message) => {
       // W trybie przypiętym (pełna karta) ignorujemy zmiany aktywnej karty.
