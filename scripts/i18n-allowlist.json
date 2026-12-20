@@ -1,0 +1,172 @@
+{
+  "_opis": "Wyjątki dla testu tests/i18n.test.js (d): polskie literały w kodzie produkcyjnym, które NIE są napisami UI (identyfikatory, słowniki danych stron PL, logi deweloperskie, stały kod wklejany do generowanych skryptów). files = cały plik; literals = {file, match (regex JS, flaga u), reason}. enPolishOk = klucze _locales/en, w których polskie słowo jest celowe.",
+  "files": {
+    "shared/codegen/pyRuntime.js": "Cały plik to stały tekst Pythona wklejany do wygenerowanego .py (String.raw). Polskie są w nim tylko docstringi/komentarze (komentarze kodu) oraz komunikaty błędów typów trafiające do kolumny danych __bledy i słowniki tak/nie parsera (dane, jak w jsRuntime.js). Jedyny komunikat konsoli (write_outputs) idzie przez ion_msg/ION_MSG."
+  },
+  "literals": [
+    {
+      "file": "background/taskRunner.js",
+      "match": "^IonScrape: (walidacja przebiegu nie powiodła się|nie udało się zapisać (historii przebiegu|alertów)|wysyłka na webhook nie powiodła się|zadanie przerwane wyjątkiem|błąd kolejki zadań):$",
+      "reason": "console.debug — log deweloperski w konsoli service workera, niewidoczny w UI"
+    },
+    {
+      "file": "background/background.js",
+      "match": "^IonScrape: (pominięto wstrzyknięcie content scriptu|nie udało się ustawić zachowania panelu|nie udało się otworzyć panelu):$",
+      "reason": "console.debug — log deweloperski w konsoli service workera, niewidoczny w UI"
+    },
+    {
+      "file": "background/captureMenu.js",
+      "match": "^IonScrape: nie udało się otworzyć panelu z menu:$",
+      "reason": "console.debug — log deweloperski w konsoli service workera, niewidoczny w UI"
+    },
+    {
+      "file": "background/automationRunner.js",
+      "match": "^wartosc$",
+      "reason": "domyślna nazwa zmiennej szablonu listy wartości wejściowych ({{wartosc}}) — identyfikator używany w przepisach, nie napis UI"
+    },
+    {
+      "file": "shared/automation.js",
+      "match": "^wartosc$",
+      "reason": "domyślna nazwa zmiennej szablonu {wartosc} (identyfikator w krokach przepisu, nie napis UI)"
+    },
+    {
+      "file": "shared/codegen/automation.js",
+      "match": "^wartosc$",
+      "reason": "domyślna nazwa zmiennej szablonu {wartosc} w CONFIG.automation.inputs (identyfikator)"
+    },
+    {
+      "file": "shared/codegen/automation.js",
+      "match": "^\\ndef auto_locator\\(page, st\\):",
+      "reason": "PY_AUTO — stały kod Pythona interpretera kroków (String.raw); polskie są tylko komentarze kodu; komunikaty idą przez ion_msg/ION_MSG"
+    },
+    {
+      "file": "shared/codegen/playwright.js",
+      "match": "^\\ndef target_frame\\(page\\):",
+      "reason": "PY_FLOW — stały kod Pythona przebiegu (String.raw); polskie są tylko docstringi/komentarze kodu; komunikaty idą przez ion_msg/ION_MSG"
+    },
+    {
+      "file": "shared/codegen/codegen.js",
+      "match": "^WSTAW_WLASNA_WARTOSC$",
+      "reason": "znacznik REDACTED wstawiany w miejsce sekretów w adresach (identyfikator ASCII, wyszukiwany w kodzie/testach)"
+    },
+    {
+      "file": "shared/codegen/codegen.js",
+      "match": "^(przepis|wyniki-|-przepis\\.)$",
+      "reason": "części nazw plików (ionscrape-<slug>.mjs, wyniki-<slug>.csv/json, …-przepis.json) — stałe nazwy artefaktów, także w CONFIG.output skryptu"
+    },
+    {
+      "file": "shared/codegen/http.js",
+      "match": "strona-\\$\\(\\(i \\+ 1\\)\\)\\.json",
+      "reason": "nazwa pliku wyjściowego w kodzie bash (strona-N.json) — identyfikator artefaktu, opisany w komentarzu skryptu"
+    },
+    {
+      "file": "shared/codegen/jsRuntime.js",
+      "match": "^Kolumna $",
+      "reason": "nazwa kolumny DANYCH dla tabeli bez nagłówka („Kolumna N”) w kodzie wklejanym do skryptu"
+    },
+    {
+      "file": "shared/codegen/jsRuntime.js",
+      "match": "^(tak|nie|dostępny|niedostępny|fałsz|brak)$",
+      "reason": "słownik parsera wartości logicznych (dane stron PL), kopia zachowania IonScrape"
+    },
+    {
+      "file": "shared/codegen/jsRuntime.js",
+      "match": "^(liczba nieskończona|brak liczby|nierozpoznana data \\(nazwy miesięcy i daty względne odtwórz ręcznie\\)|nie rozpoznano wartości tak/nie|wartość spoza listy)$",
+      "reason": "komunikaty błędów typów trafiające do kolumny danych __bledy w wyniku skryptu; kod wklejany przez toString i testowany bezpośrednio (bez tabeli ION_MSG) — zostają po polsku jak dane"
+    },
+    {
+      "file": "shared/validation.js",
+      "match": "^__bledy$",
+      "reason": "nazwa kolumny technicznej (identyfikator, fallback gdy brak FieldTypes)"
+    },
+    {
+      "file": "shared/fieldTypes.js",
+      "match": "^__bledy$",
+      "reason": "nazwa kolumny technicznej ERRORS_COLUMN (identyfikator)"
+    },
+    {
+      "file": "shared/fieldTypes.js",
+      "match": "^(tak|nie|fałsz|prawda|dostępn[yea]|niedostępn[yea]|brak|brak w magazynie|w magazynie|na stanie|wyprzedan[ye])$",
+      "reason": "słownik parsera wartości logicznych (dane stron PL)"
+    },
+    {
+      "file": "shared/fieldTypes.js",
+      "match": "^pole$",
+      "reason": "domyślna nazwa pola/kolumny przy sanityzacji (identyfikator zapisywany w przepisie)"
+    },
+    {
+      "file": "shared/fieldTypes.js",
+      "match": "^\\^\\(\\?:\\[a-ząćęłńóśźż\\]",
+      "reason": "wzorzec regex parsera dat (polskie litery w nazwie dnia tygodnia)"
+    },
+    {
+      "file": "shared/classify.js",
+      "match": "^ \\(reguły( |\\))$",
+      "reason": "sufiks nazwy kolumny klasy przy kolizji — nazwa kolumny w danych (diff/deduplikacja), jak domyślna kolumna „Klasa”"
+    },
+    {
+      "file": "popup/modules/quickStep.js",
+      "match": "^(wewnętrzny|zewnętrzny)$",
+      "reason": "klucze statystyk zwracanych przez content/quickExtract.js (identyfikatory danych, nie UI; etykiety są w qxStatusLinks)"
+    },
+    {
+      "file": "popup/modules/layerStep.js",
+      "match": "^IonScrape: warstwa nad stroną —$",
+      "reason": "console.warn — log diagnostyczny dla dewelopera, nie napis UI"
+    },
+    {
+      "file": "shared/diff.js",
+      "match": "^(nowy|zmieniony|bez zmian|usunięty)$",
+      "reason": "kody statusu diff zapisywane w kolumnie technicznej __zmiana i porównywane === (Diff.STATUS); linie bazowe/eksporty/filtry na nich polegają"
+    },
+    {
+      "file": "shared/recipeTransfer.js",
+      "match": "^pole$",
+      "reason": "domyślna nazwa pola (identyfikator kolumny danych) przy sanitizeFieldName w imporcie — dane przepisu, nie UI"
+    },
+    {
+      "file": "shared/recipeSchema.js",
+      "match": "^wartosc$",
+      "reason": "domyślna nazwa zmiennej wejść automatyzacji (identyfikator używany w krokach jako {{wartosc}}), fallback gdy brak modułu Automation"
+    },
+    {
+      "file": "content/content.js",
+      "match": "^(IonScrape: ta karta wciąż używa STAREJ wersji content scriptu \\(v|a wtyczka jest już w wersji v|\\. Odśwież tę kartę \\(F5/Ctrl\\+R\\), żeby użyć aktualnego kodu\\.| załadowany na tej karcie\\.)$",
+      "reason": "log konsoli DevTools strony (diagnostyka wersji content scriptu), nie UI"
+    },
+    {
+      "file": "shared/export/xlsx.js",
+      "match": "^IonScrape: biblioteka XLSX nie została załadowana \\(lib/xlsx\\.full\\.min\\.js\\)\\.$",
+      "reason": "console.error dla dewelopera (brak wendorowanej biblioteki), nie UI"
+    },
+    {
+      "file": "content/quickExtract.js",
+      "match": "^(css-tło|wewnętrzny|zewnętrzny|tekst)$",
+      "reason": "kody źródła/typu linku (klucze statystyk i mapy VALUE_KEYS); etykieta w komórce tłumaczona przez valueLabel → cxSrc*/cxLink*"
+    },
+    {
+      "file": "shared/extractors.js",
+      "match": "^(tekst|wewnętrzny|zewnętrzny)$",
+      "reason": "kody rodzaju e-maila i typu linku porównywane w logice (linkPassesFilter, statystyki szybkiego wyciągania); etykiety tłumaczy content/quickExtract.js"
+    },
+    {
+      "file": "shared/imageDownload.js",
+      "match": "^(\\{nr\\}-\\{nazwa\\}\\.\\{rozszerzenie\\}|IonScrape/\\{przepis\\}-\\{data\\})$",
+      "reason": "domyślne wzorce nazw z tokenami {nr}/{nazwa}/{przepis}/{data} — składnia zapisywana w przepisach (identyfikatory)"
+    },
+    {
+      "file": "shared/urlPattern.js",
+      "match": "^strona$",
+      "reason": "nazwa parametru adresu (?strona=N) do rozpoznawania paginacji — dane stron PL"
+    },
+    {
+      "file": "shared/recipeSchema.js",
+      "match": "^Klasa$",
+      "reason": "awaryjna domyślna kolumna klasy, gdy shared/classify.js nie jest załadowany (w praktyce zawsze jest; właściwa wartość: klucz sxClassDefaultColumn)"
+    }
+  ],
+  "enPolishOk": {
+    "opBioHello": "imię autora (Michał) — nazwa własna",
+    "genCurlIntro": "nazwa pliku wyjściowego strona-N.json w wygenerowanym skrypcie curl — stały identyfikator artefaktu (patrz wyjątek shared/codegen/http.js)"
+  }
+}

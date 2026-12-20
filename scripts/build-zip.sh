@@ -3,8 +3,11 @@
 # do Chrome Web Store / załadowania jako rozszerzenie.
 #
 # Do paczki trafiają WYŁĄCZNIE pliki potrzebne do działania rozszerzenia
-# (patrz tablica FILES poniżej) — bez .git, node_modules, testów, materiałów
-# roboczych (temp/), plików developerskich (package*.json) czy README/LICENSE.
+# (patrz tablica FILES poniżej) — bez .git, node_modules, testów, skryptów
+# (scripts/), materiałów roboczych (temp/, .playwright-mcp/), plików
+# developerskich (package*.json) i dokumentacji (README, ROADMAP, PRIVACY —
+# polityka prywatności w Chrome Web Store podawana jest jako adres URL, nie
+# plik w paczce). Licencje bibliotek wendorowanych są w lib/*-LICENSE.
 #
 # Użycie:
 #   ./scripts/build-zip.sh
@@ -35,6 +38,7 @@ fi
 # Pliki i katalogi wchodzące w skład wtyczki (to, co faktycznie ładuje Chrome).
 FILES=(
   manifest.json
+  _locales
   background
   content
   icons
@@ -54,7 +58,15 @@ for item in "${FILES[@]}"; do
 done
 
 mkdir -p "$DIST_DIR"
-find "$STAGE_DIR" -name "*.DS_Store" -o -name "Thumbs.db" -o -name "*.log" | xargs -r rm -f
+find "$STAGE_DIR" \( -name "*.DS_Store" -o -name "Thumbs.db" -o -name "*.log" -o -name ".merge.lock" \) -print0 | xargs -0 -r rm -f
+# W _locales/ zostają wyłącznie katalogi języków z messages.json.
+find "$STAGE_DIR/_locales" -mindepth 1 -maxdepth 1 ! -type d -print0 | xargs -0 -r rm -f
+for dir in "$STAGE_DIR/_locales"/*/; do
+  if [ ! -f "$dir/messages.json" ]; then
+    echo "Błąd: brak messages.json w $dir" >&2
+    exit 1
+  fi
+done
 
 ZIP_NAME="ionscrape-v${VERSION}.zip"
 ZIP_PATH="$DIST_DIR/$ZIP_NAME"

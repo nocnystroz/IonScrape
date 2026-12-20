@@ -1,0 +1,3 @@
+[
+  { "match": "^uiLang$", "reason": "używany przez sam runtime shared/strings.js (IonScrape.uiLang() → <html lang>), który skaner pomija jako plik z mapą fallback" }
+]
