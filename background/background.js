@@ -14,32 +14,90 @@
  *     domenach, gdy strona się przeładuje;
  * (4) synchronizacja whitelisty w chrome.storage.local z rzeczywistymi
  *     uprawnieniami Chrome (np. gdy użytkownik cofnie dostęp w
- *     chrome://extensions zamiast w Ustawieniach IonScrape).
- * Nigdy nie łączy się z żadnym serwerem.
+ *     chrome://extensions zamiast w Ustawieniach IonScrape);
+ * (5) WYKONYWANIE ZADAŃ W TLE (background/taskRunner.js): paginacja także
+ *     przez prawdziwą nawigację, dane z podstron, pauza/wznowienie/anulowanie,
+ *     wznawianie po uśpieniu workera (chrome.alarms jako keepalive);
+ * (5a) partie „Wiele URL-i naraz” (ten sam przepis na liście adresów;
+ *      status per URL, zgody sprawdzane przed każdym URL-em);
+ * (6) harmonogram zapisanych przepisów i "uruchom ponownie"
+ *     (background/scheduler.js), zapis historii przebiegów;
+ * (7) menu kontekstowe „Zrzut / Drukuj” (background/captureMenu.js) —
+ *     tylko routing akcji do panelu; zrzut i druk wykonuje panel;
+ * (8) walidacja wyniku i alerty danych (background/runValidation.js,
+ *     shared/validation.js, shared/dataAlerts.js): badge na ikonie z liczbą
+ *     aktywnych alertów — bez uprawnienia `notifications`;
+ * (9) przepisy „endpoint JSON” (background/endpointRunner.js, v0.1.40):
+ *     stronicowanie endpointu w tle — samo żądanie wykonuje content script
+ *     na karcie strony tej samej domeny (sesja użytkownika), nigdy worker.
+ * (11) automatyzacja kliknięć (background/automationRunner.js, v0.1.42):
+ *      faza przed zbieraniem albo samodzielna, ten sam mechanizm kolejki,
+ *      checkpointów i zgód; sesja nagrywania w chrome.storage.session.
+ * (12) „Warstwa nad stroną” (v0.1.43): nakładka adnotacji i reguły
+ *      ukrywania ładują się SAME przez istniejący proaktywny wstrzyk (3) —
+ *      content script po wstrzyknięciu czyta adnotacje/reguły z
+ *      chrome.storage.local i stosuje je (content/pageLayer.js). Bez
+ *      nowych uprawnień, bez content_scripts w manifeście: na domenie bez
+ *      zgody nic nie jest wstrzykiwane, więc i nakładki nie ma. Worker NIE
+ *      ładuje modułu adnotacji (shared/annotations.js) — adnotacje nigdy
+ *      nie trafiają do zadań, historii ani webhooka; klasyfikacja regułami
+ *      (shared/classify.js) dopisuje kolumnę tylko do kopii wierszy webhooka.
+ * (10) webhook (background/webhookRunner.js, v0.1.41): JEDYNE miejsce, w
+ *      którym worker sam łączy się z serwerem — POST wyników na adres
+ *      wpisany przez użytkownika, tylko przy włączonym trybie automatycznym
+ *      i istniejącej zgodzie Chrome na ten origin (z tła nigdy o nią nie
+ *      prosi). Poza tym worker nie łączy się z żadnym serwerem.
  */
-importScripts('../shared/messaging.js', '../shared/permissions.js', '../shared/storage.js');
-
-const CONTENT_FILES = [
-  'shared/messaging.js',
-  'shared/storage.js',
-  'content/selectorEngine.js',
-  'content/overlay.js',
-  'content/listDetector.js',
-  'content/extractor.js',
-  'content/paginator.js',
-  'content/content.js',
-];
+importScripts(
+  '../shared/messaging.js',
+  '../shared/strings.js',
+  '../shared/permissions.js',
+  '../shared/storage.js',
+  '../shared/urlPattern.js',
+  '../shared/urlList.js',
+  '../shared/frames.js',
+  '../shared/schedule.js',
+  '../shared/extractors.js',
+  '../shared/fieldTypes.js',
+  '../shared/computed.js',
+  '../shared/imageDownload.js',
+  '../shared/validation.js',
+  '../shared/structuredData.js',
+  '../shared/endpointSource.js',
+  '../shared/webhook.js',
+  '../shared/automation.js',
+  '../shared/classify.js',
+  '../shared/recipeSchema.js',
+  '../shared/diff.js',
+  '../shared/history.js',
+  '../shared/tasks.js',
+  '../shared/dataAlerts.js',
+  '../shared/diagSnapshots.js',
+  'runValidation.js',
+  'endpointRunner.js',
+  'webhookRunner.js',
+  'automationRunner.js',
+  'taskRunner.js',
+  'scheduler.js',
+  'captureMenu.js'
+);
 
 const MSG = IonScrape.MSG;
+const CONTENT_FILES = IonScrape.TaskRunner.config.contentFiles;
 
+// Proaktywny wstrzyk po zgodzie domeny — niesie też „Warstwę nad stroną”
+// (adnotacje i reguły ukrywania stosują się same po załadowaniu strony).
+// Bez zgody: żadnej próby wstrzyknięcia (test: tests/layerPanel.test.js).
 async function injectIfApproved(tabId, url) {
   const origin = IonScrape.Permissions.originFromUrl(url);
   if (!origin) return false;
   const granted = await IonScrape.Permissions.contains([origin]);
   if (!granted) return false;
   try {
-    await chrome.scripting.insertCSS({ target: { tabId }, files: ['content/contentStyles.css'] });
-    await chrome.scripting.executeScript({ target: { tabId }, files: CONTENT_FILES });
+    // allFrames: także do ramek <iframe> — Chrome i tak wstrzyknie tylko do
+    // ramek z zatwierdzonych domen.
+    await chrome.scripting.insertCSS({ target: { tabId, allFrames: true }, files: ['content/contentStyles.css'] });
+    await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: CONTENT_FILES });
     return true;
   } catch (err) {
     // Strony wewnętrzne (chrome://, Web Store, itp.) zawsze odrzucą wstrzyknięcie — to oczekiwane.
@@ -93,58 +151,164 @@ chrome.tabs.onActivated.addListener(({ tabId }) => {
 });
 
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  // Nagrywanie automatyzacji: nawigacja nagrywanej karty (sesja przeżywa przeładowanie).
+  IonScrape.AutomationRunner.onTabUpdated(tabId, changeInfo, tab).catch(() => {});
   if (changeInfo.status !== 'complete' || !tab.url) return;
   await injectIfApproved(tabId, tab.url);
-  await recoverOrphanedJob(tabId);
   // Przeładowanie/nawigacja aktywnej karty: panel musi odświeżyć stan
   // (np. zmieniła się domena, więc i status zgody).
   if (tab.active) notifyPanelAboutTab(tabId);
 });
 
-// ---------------- Odzyskiwanie po przerwaniu przez nawigację ----------------
-//
-// Paginacja typu "klikaj Następna" zakłada, że klik zmienia DOM w miejscu
-// (SPA/AJAX) — ale sporo stron implementuje "Następna" jako zwykły <a href>,
-// który powoduje PRAWDZIWĄ nawigację/przeładowanie. To niszczy CAŁY kontekst
-// JS content scriptu w trakcie zbierania danych: świeżo wstrzyknięty skrypt
-// zaczyna z czystym stanem (currentJob=null), nie ma pojęcia o wcześniej
-// trwającym jobie. Bez tej detekcji zapisany w storage status zostawałby
-// "running" NA ZAWSZE — panel pokazywałby "Trwa scrapowanie..." w
-// nieskończoność, a przycisk "Zatrzymaj" nie miałby czego zatrzymać (wysyłał
-// STOP_EXTRACTION do świeżego skryptu, który i tak nic nie wykonuje).
-//
-// Po każdym przeładowaniu sprawdzamy: czy dla tej karty jest zapisany
-// aktywny job? jeśli tak, i świeżo wstrzyknięty skrypt go NIE ZNA (fresh
-// currentJob=null) — job jest osierocony. Finalizujemy go jako "stopped" i
-// wysyłamy EXTRACTION_DONE, żeby panel (jeśli otwarty) naturalnie
-// zareagował dokładnie tak, jakby content script sam zgłosił zakończenie —
-// bez żadnej dodatkowej logiki po stronie panelu.
-async function recoverOrphanedJob(tabId) {
-  const jobId = await IonScrape.Storage.getActiveJobId(tabId);
-  if (!jobId) return;
-  const snapshot = await IonScrape.Storage.getJob(jobId);
-  if (!snapshot || snapshot.status !== 'running') return;
+// Uwaga (historia): do v0.1.32 paginacja "klikaj Następna" działała w
+// całości w content scripcie i ginęła przy prawdziwym przeładowaniu strony
+// (tu był recoverOrphanedJob, który jedynie finalizował taki job jako
+// "przerwany"). Od v0.1.33 zadania prowadzi taskRunner.js — stan jest w
+// chrome.storage, a przeładowanie strony to po prostu kolejny krok.
 
-  const stillAlive = await new Promise((resolve) => {
-    chrome.tabs.sendMessage(tabId, { type: MSG.GET_ACTIVE_JOB }, (res) => {
-      resolve(!chrome.runtime.lastError && !!(res && res.job && res.job.jobId === jobId));
-    });
-  });
-  if (stillAlive) return;
+// ---------------- Zadania w tle: polecenia z panelu / ustawień ----------------
 
-  await IonScrape.Storage.saveJobSnapshot(jobId, { ...snapshot, status: 'stopped', interruptedByNavigation: true });
-  await IonScrape.Storage.clearActiveJob(tabId);
-  chrome.runtime.sendMessage(
-    {
-      type: MSG.EXTRACTION_DONE,
-      jobId,
-      rowCount: (snapshot.rows || []).length,
-      status: 'stopped',
-      interruptedByNavigation: true,
-    },
-    () => void chrome.runtime.lastError
-  );
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!message || !message.type) return false;
+  const reply = (promise) => {
+    promise
+      .then((res) => {
+        if (res && res.task) res = { ...res, task: IonScrape.Tasks.summarize(res.task) };
+        sendResponse(res || {});
+      })
+      .catch((err) => sendResponse({ error: String((err && err.message) || err) }));
+    return true;
+  };
+  switch (message.type) {
+    case MSG.TASK_START:
+      return reply(IonScrape.TaskRunner.startTask(message.spec));
+    case MSG.BATCH_START:
+      return reply(IonScrape.TaskRunner.startBatch(message.spec));
+    case MSG.BATCH_RETRY:
+      return reply(IonScrape.TaskRunner.retryBatch(message.taskId));
+    case MSG.TASK_CONTROL:
+      return reply(IonScrape.TaskRunner.control(message.taskId, message.action));
+    case MSG.RECIPE_RUN_NOW:
+      return reply(IonScrape.Scheduler.runRecipeNow(message.hostname, message.recipeId));
+    case MSG.SCHEDULES_CHANGED:
+      return reply(IonScrape.Scheduler.syncAll().then((alarms) => ({ alarms })));
+    case MSG.ALERTS_CHANGED:
+      return reply(IonScrape.DataAlerts.updateBadge().then((badge) => ({ badge })));
+    case MSG.WIPE_ALL:
+      return reply(wipeAllData());
+    // Automatyzacja kliknięć (v0.1.42): sesja nagrywania (panel ↔ worker ↔ content script).
+    case MSG.AUTO_REC_START:
+    case MSG.AUTO_REC_STOP:
+    case MSG.AUTO_REC_EVENT:
+    case MSG.AUTO_REC_QUERY:
+    case MSG.AUTO_REC_GET:
+      return reply(IonScrape.AutomationRunner.handleMessage(message, sender));
+    default:
+      return false;
+  }
+});
+
+// ---------------- „Wyczyść wszystkie dane wtyczki” (Ustawienia, v0.1.44) ----------------
+// Kolejność ma znaczenie: najpierw zatrzymujemy zadania (inaczej dopisałyby
+// swój stan końcowy PO wyczyszczeniu), potem alarmy harmonogramu, całe
+// chrome.storage.local/session i na końcu zgody Chrome na domeny/webhooki
+// (chrome.permissions.remove — bez nowych uprawnień). Odinstalowanie wtyczki
+// usuwa to samo.
+async function wipeAllData() {
+  const report = { tasksStopped: 0, alarmsCleared: 0, originsRevoked: 0 };
+  const T = IonScrape.Tasks;
+  try {
+    const active = (await T.listTasks()).filter((task) => T.isActive(task));
+    for (const task of active) {
+      try {
+        await IonScrape.TaskRunner.control(task.id, 'cancel');
+        report.tasksStopped++;
+      } catch {
+        /* zadanie mogło się właśnie zakończyć */
+      }
+    }
+    for (let i = 0; i < 40; i++) {
+      if (!(await T.listTasks()).some((task) => T.isActive(task))) break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  } catch {
+    /* brak zadań / uszkodzony indeks — i tak czyścimy storage */
+  }
+  if (chrome.alarms) {
+    for (const a of (await chrome.alarms.getAll()) || []) {
+      await chrome.alarms.clear(a.name);
+      report.alarmsCleared++;
+    }
+  }
+  for (const area of [chrome.storage.local, chrome.storage.session]) {
+    if (!area) continue;
+    if (typeof area.clear === 'function') await area.clear();
+    else {
+      const all = await area.get(null);
+      await area.remove(Object.keys(all || {}));
+    }
+  }
+  if (chrome.permissions && chrome.permissions.getAll) {
+    const granted = await new Promise((resolve) => chrome.permissions.getAll((p) => resolve(p || {})));
+    const origins = granted.origins || [];
+    if (origins.length) {
+      const removed = await new Promise((resolve) => chrome.permissions.remove({ origins }, (ok) => resolve(!!ok)));
+      if (removed) report.originsRevoked = origins.length;
+    }
+  }
+  try {
+    await IonScrape.DataAlerts.updateBadge();
+  } catch {
+    /* badge nieistotny */
+  }
+  return { ok: true, ...report };
 }
+
+// ---------------- Alarmy: keepalive zadań + harmonogram ----------------
+
+if (chrome.alarms) {
+  chrome.alarms.onAlarm.addListener(async (alarm) => {
+    if (alarm.name === IonScrape.TaskRunner.config.keepaliveAlarm) {
+      // Budzi uśpiony worker i wznawia zadania od ostatniego checkpointu.
+      await IonScrape.TaskRunner.resumeAll();
+      return;
+    }
+    await IonScrape.Scheduler.onAlarm(alarm.name);
+  });
+}
+
+if (chrome.runtime.onStartup) {
+  chrome.runtime.onStartup.addListener(() => {
+    IonScrape.Scheduler.syncAll();
+    // Badge nie przeżywa restartu przeglądarki — odtwarzamy go z alertów w storage.
+    IonScrape.DataAlerts.updateBadge();
+    // Menu kontekstowe Chrome zwykle pamięta między restartami, ale
+    // ponowna (idempotentna) rejestracja nic nie kosztuje.
+    IonScrape.CaptureMenu.registerMenus();
+  });
+}
+if (chrome.runtime.onInstalled) {
+  chrome.runtime.onInstalled.addListener(() => {
+    IonScrape.Scheduler.syncAll();
+    IonScrape.DataAlerts.updateBadge();
+    IonScrape.CaptureMenu.registerMenus();
+  });
+}
+
+// ---------------- Menu kontekstowe: zrzut i druk ----------------
+
+// Listener rejestrowany synchronicznie na najwyższym poziomie skryptu —
+// dzięki temu Chrome dostarcza kliknięcie także uśpionemu workerowi MV3.
+if (chrome.contextMenus && chrome.contextMenus.onClicked) {
+  chrome.contextMenus.onClicked.addListener((info, tab) => {
+    IonScrape.CaptureMenu.handleClick(info, tab);
+  });
+}
+
+// Każde (ponowne) uruchomienie workera: dokończ to, co zostało przerwane.
+IonScrape.TaskRunner.resumeAll();
+// Badge (alerty danych) odtwarzany z chrome.storage przy każdym starcie workera.
+IonScrape.DataAlerts.updateBadge();
 
 // ---------------- Synchronizacja whitelisty ----------------
 
@@ -167,4 +331,6 @@ chrome.permissions.onRemoved.addListener(async ({ origins }) => {
     const hostname = IonScrape.Permissions.hostnameFromOrigin(origin);
     await IonScrape.Storage.deactivateDomain(hostname);
   }
+  // Trwające zadania na tej domenie zatrzymują się z jasnym komunikatem.
+  await IonScrape.TaskRunner.onPermissionsRemoved(origins);
 });

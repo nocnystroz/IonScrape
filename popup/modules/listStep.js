@@ -5,6 +5,7 @@
 (function () {
   const P = window.IonPopup;
   const { MSG, state, els } = P;
+  const t = (k, ...a) => IonScrape.t(k, ...a);
 
   P.onPickContainer = async function onPickContainer() {
     P.setPicking('container', els.btnPickContainer);
@@ -17,26 +18,25 @@
   P.onAutoDetect = async function onAutoDetect() {
     P.endPreviewListHighlight({ silent: true });
     els.btnAutoDetect.disabled = true;
-    els.btnAutoDetect.textContent = 'Skanowanie strony…';
+    els.btnAutoDetect.textContent = t('ppScanning');
     const res = await P.sendToTab({ type: MSG.AUTO_DETECT_LISTS });
     els.btnAutoDetect.disabled = false;
-    els.btnAutoDetect.textContent = '🔎 Wykryj automatycznie';
+    els.btnAutoDetect.textContent = t('ppAutoDetect');
     P.renderAutoDetectResults((res && res.candidates) || []);
   };
 
   P.renderAutoDetectResults = function renderAutoDetectResults(candidates) {
     els.autoDetectResults.style.display = '';
     if (!candidates.length) {
-      els.autoDetectResults.innerHTML =
-        '<div class="ion-muted">Nie znaleziono żadnych powtarzalnych list na tej stronie. Wskaż listę ręcznie.</div>';
+      els.autoDetectResults.innerHTML = `<div class="ion-muted">${P.escapeHtml(t('ppNoListsFound'))}</div>`;
       return;
     }
     els.autoDetectResults.innerHTML = candidates
       .map(
         (c, i) => `
         <button type="button" class="ion-auto-detect-candidate" data-idx="${i}">
-          <span class="count">${c.matchCount} elementów</span> — <code>${P.escapeHtml(c.itemSelector)}</code>
-          <span class="sample">${P.escapeHtml(c.sampleText || '(brak tekstu)')}</span>
+          <span class="count">${P.escapeHtml(t('ppCandidateCount', c.matchCount))}</span> — <code>${P.escapeHtml(c.itemSelector)}</code>
+          <span class="sample">${P.escapeHtml(c.sampleText || t('ppNoText'))}</span>
         </button>`
       )
       .join('');
@@ -84,17 +84,26 @@
   P.renderListSummary = function renderListSummary() {
     const l = state.recipe.list;
     if (!l) {
-      els.listSummary.textContent = 'Nie wybrano jeszcze listy elementów do zebrania.';
+      els.listSummary.textContent = t('ppListNone');
       els.listSelectorRow.style.display = 'none';
       P.renderSnippet(els.listSnippetDetails, els.listSnippetCode, '');
       return;
     }
-    els.listSummary.textContent =
-      'Kontener listy (możesz poprawić selektor ręcznie, np. gdy strona jest dynamiczna):';
+    const isStruct = l.selectorType === 'struct';
+    els.listSummary.textContent = isStruct
+      ? state.recipe.source === 'endpoint'
+        ? IonScrape.t('sdEndpointListSummary')
+        : l.itemSelector === '@page'
+        ? IonScrape.t('sdListPageSummary')
+        : IonScrape.t('sdListSummary')
+      : t('ppListContainer');
     els.listSelectorRow.style.display = '';
     els.listSelectorInput.value = P.listSelectorValue();
-    els.btnListToggleXpath.textContent = l.selectorType.toUpperCase();
-    els.listMatchCount.textContent = `Dopasowań: ${l.matchCount}`;
+    // Lista ze struktury: przełącznik CSS/XPath nie dotyczy (ścieżka zamiast selektora).
+    els.btnListToggleXpath.textContent = isStruct ? '🧬' : l.selectorType.toUpperCase();
+    els.btnListToggleXpath.disabled = isStruct;
+    els.listSelectorInput.readOnly = state.recipe.source === 'endpoint';
+    els.listMatchCount.textContent = t('ppMatchCount', l.matchCount);
     P.renderSnippet(els.listSnippetDetails, els.listSnippetCode, l.snippetHtml);
   };
 
@@ -107,8 +116,72 @@
       list: { itemSelector: P.listSelectorValue(), selectorType: l.selectorType },
     });
     l.matchCount = res && !res.error ? res.count : 0;
-    els.listMatchCount.textContent = res && res.error ? 'Nieprawidłowy selektor' : `Dopasowań: ${l.matchCount}`;
+    els.listMatchCount.textContent = res && res.error ? t('ppInvalidSelector') : t('ppMatchCount', l.matchCount);
     els.listSelectorInput.classList.toggle('ion-selector-invalid', !!(res && res.error));
     P.refreshListHighlight();
+  };
+
+  // ---------- Ramki (iframe) ----------
+  //
+  // Lista ramek karty, do których wtyczka ma dostęp (Chrome wstrzykuje
+  // tylko do ramek z zatwierdzonych domen). Wybrana ramka obowiązuje dla
+  // wskazywania elementów, podglądu i uruchomienia; w przepisie zapisujemy
+  // jej OPIS (origin + ścieżka), bo frameId zmienia się po przeładowaniu.
+
+  P.refreshFrames = async function refreshFrames() {
+    if (!state.tab) return;
+    let results = [];
+    try {
+      results = await chrome.scripting.executeScript({
+        target: { tabId: state.tab.id, allFrames: true },
+        func: IonScrape.Frames.probe,
+      });
+    } catch {
+      results = [];
+    }
+    state.frames = IonScrape.Frames.fromInjectionResults(results);
+    els.frameStatus.textContent = '';
+    if (state.recipe.frame) {
+      const id = IonScrape.Frames.pick(state.recipe.frame, state.frames);
+      if (id === null) {
+        state.frameId = 0;
+        els.frameStatus.textContent = t('ppFrameNotFound', state.recipe.frame.url);
+      } else state.frameId = id;
+    } else {
+      state.frameId = 0;
+    }
+    P.renderFrameSelect();
+    if (P.renderCaptureFrameSelect) P.renderCaptureFrameSelect(); // karta „Zrzuty ekranu i druk”
+    if (P.renderQuickFrameSelect) P.renderQuickFrameSelect(); // karta „Szybkie wyciąganie”
+    if (P.renderStructCard) P.renderStructCard(); // karta „Dane strukturalne”
+  };
+
+  P.renderFrameSelect = function renderFrameSelect() {
+    const frames = state.frames || [];
+    const show = frames.length > 1 || !!state.recipe.frame;
+    els.frameRow.style.display = show ? '' : 'none';
+    if (!show) return;
+    const list = frames.length ? frames : [{ frameId: 0, index: 0 }];
+    els.frameSelect.innerHTML = list
+      .map((f) => `<option value="${f.frameId}">${P.escapeHtml(IonScrape.Frames.label(f))}</option>`)
+      .join('');
+    els.frameSelect.value = String(state.frameId || 0);
+  };
+
+  P.onFrameChange = async function onFrameChange() {
+    const newId = parseInt(els.frameSelect.value, 10) || 0;
+    if (newId === state.frameId) return;
+    // Schowaj podświetlenie w poprzedniej ramce, zanim przełączymy cel.
+    P.sendToTab({ type: MSG.SET_LIST_HIGHLIGHT, list: null });
+    state.frameId = newId;
+    const info = (state.frames || []).find((f) => f.frameId === newId);
+    state.recipe.frame = IonScrape.Frames.descriptor(info);
+    els.frameStatus.textContent = newId
+      ? t('ppFrameActive')
+      : '';
+    await P.ensureContentInjected();
+    P.saveDraft();
+    P.refreshListHighlight();
+    P.schedulePreview();
   };
 })();

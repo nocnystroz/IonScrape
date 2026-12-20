@@ -22,8 +22,9 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ion-fullscreen-btn';
-      btn.title = 'Otwórz w pełnej karcie';
-      btn.setAttribute('aria-label', 'Otwórz w pełnej karcie');
+      const label = global.IonScrape.t ? global.IonScrape.t('opFullscreen') : 'opFullscreen';
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
       btn.textContent = '⤢';
       btn.addEventListener('click', async () => {
         const path = location.pathname.replace(/^\//, '');

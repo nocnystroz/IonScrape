@@ -75,7 +75,19 @@
   // już nie istnieć, przez co WSZYSTKO wyglądałoby jak "poza zasięgiem").
   function resolveListContainer(el) {
     if (!listMatch || !listMatch.itemSelector) return null;
-    if (listMatch.selectorType === 'xpath') {
+    const Sel = global.IonScrape.Selector;
+    const inShadow = el.getRootNode && el.getRootNode() !== document;
+    if (listMatch.selectorType === 'xpath' || inShadow || (Sel && Sel.isDeep(listMatch.itemSelector))) {
+      // closest() nie przechodzi przez granicę shadow DOM — dla takich
+      // przypadków sprawdzamy przynależność "głęboko" (containsDeep).
+      if (listMatch.selectorType !== 'xpath' && Sel) {
+        try {
+          const items = Sel.querySelectorAllDeep(listMatch.itemSelector, document);
+          return items.find((it) => Sel.containsDeep(it, el)) || null;
+        } catch {
+          return null;
+        }
+      }
       const items = global.IonScrape.Extractor
         ? global.IonScrape.Extractor.resolveList({ list: listMatch, fields: [] })
         : [];
@@ -88,12 +100,30 @@
     }
   }
 
+  // Element pod kursorem z przejściem w głąb otwartych shadow rootów —
+  // document.elementFromPoint zwraca dla nich sam HOST, nie element w środku.
+  function deepElementFromPoint(x, y) {
+    let el = document.elementFromPoint(x, y);
+    for (let guard = 0; el && el.shadowRoot && guard < 20; guard++) {
+      if (typeof el.shadowRoot.elementFromPoint !== 'function') break;
+      const inner = el.shadowRoot.elementFromPoint(x, y);
+      if (!inner || inner === el) break;
+      el = inner;
+    }
+    return el;
+  }
+
+  function scopeContains(container, el) {
+    const Sel = global.IonScrape.Selector;
+    return container === el || (Sel ? Sel.containsDeep(container, el) : container.contains(el));
+  }
+
   // Zwraca {inScope, container} — container jest ustawiony tylko gdy
   // ograniczenie jest dynamiczne (listMatch); dla scopeEl (stały węzeł)
   // kontenerem jest po prostu scopeEl.
   function checkScope(el) {
     if (scopeEl) {
-      return { inScope: scopeEl === el || scopeEl.contains(el), container: scopeEl };
+      return { inScope: scopeContains(scopeEl, el), container: scopeEl };
     }
     if (listMatch) {
       const container = resolveListContainer(el);
@@ -108,6 +138,7 @@
       el.id === 'ionscrape-highlight-box' ||
       el.id === 'ionscrape-scope-box' ||
       el.id === 'ionscrape-list-layer' ||
+      el.id === 'ionscrape-layer-host' ||
       (el.classList && el.classList.contains('ionscrape-list-box'))
     );
   }
@@ -116,7 +147,7 @@
 
   function onMouseMove(e) {
     if (!active) return;
-    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const el = deepElementFromPoint(e.clientX, e.clientY);
     if (!el) return;
     if (isOverlayElement(el)) return;
 
@@ -139,7 +170,7 @@
 
   function onClick(e) {
     if (!active) return;
-    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const el = deepElementFromPoint(e.clientX, e.clientY);
     if (!el || isOverlayElement(el)) return;
     const { inScope, container } = checkScope(el);
     if (!inScope) return;
@@ -364,5 +395,5 @@
     return active;
   }
 
-  global.IonScrape.Overlay = { start, stop, isActive, showListHighlight, hideListHighlight };
+  global.IonScrape.Overlay = { start, stop, isActive, showListHighlight, hideListHighlight, deepElementFromPoint };
 })(window);

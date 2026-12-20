@@ -1,6 +1,11 @@
 /*
- * IonScrape — krok 5: podgląd na żywo, uruchomienie/zatrzymanie ekstrakcji
- * i eksport wyników.
+ * IonScrape — krok 5: podgląd na żywo, uruchomienie zadania W TLE i eksport.
+ *
+ * Od v0.1.33 panel NIE wykonuje scrapowania: "Rozpocznij" wysyła TASK_START
+ * do service workera (background/taskRunner.js), który prowadzi całe zadanie
+ * — paginację (także przez przeładowania strony) i dane z podstron — nawet
+ * po zamknięciu panelu. Panel tylko pokazuje postęp (TASK_UPDATE) i wysyła
+ * polecenia pauzy/wznowienia/anulowania.
  */
 (function () {
   const P = window.IonPopup;
@@ -8,6 +13,7 @@
 
   const PREVIEW_DEBOUNCE_MS = 300;
   const PREVIEW_ROWS = 20;
+  const t = (k, ...a) => IonScrape.t(k, ...a);
 
   // ---------- Podgląd na żywo ----------
 
@@ -20,207 +26,260 @@
 
   async function runPreview() {
     if (!state.recipe.list || !state.recipe.fields.length) return;
-    const res = await P.sendToTab({ type: MSG.PREVIEW_REQUEST, recipe: P.buildRecipeForRun() });
-    if (res && res.rows) P.renderPreviewTable(res.rows);
+    const recipe = P.buildRecipeForRun();
+    const res = await P.sendToTab({ type: MSG.PREVIEW_REQUEST, recipe });
+    if (!res || !res.rows) return;
+    // Pola obliczane: ten sam moduł (shared/computed.js) co w service workerze.
+    P.applyComputedPreview(res.rows, recipe);
+    state.previewRows = res.rows;
+    if (P.loadValidationPrev && state.validationPrevFor !== state.recipe.id) {
+      state.validationPrevFor = state.recipe.id;
+      await P.loadValidationPrev();
+    }
+    P.renderPreviewTable(res.rows);
+    if (P.renderComputedPreviews) P.renderComputedPreviews();
   }
 
-  P.renderPreviewTable = function renderPreviewTable(rows) {
-    if (!rows.length) {
-      els.previewWrap.innerHTML = '<div class="ion-muted">Brak danych do podglądu.</div>';
-      return;
-    }
-    const cols = Object.keys(rows[0]);
-    const head = cols.map((c) => `<th>${P.escapeHtml(c)}</th>`).join('');
-    const body = rows
-      .map(
-        (row) =>
-          `<tr>${cols
-            .map((c) => {
-              const v = String(row[c] ?? '');
-              return `<td title="${P.escapeAttr(v)}">${P.escapeHtml(v)}</td>`;
-            })
-            .join('')}</tr>`
-      )
-      .join('');
-    els.previewWrap.innerHTML = `<table class="ion-preview-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  // Kontekst podglądu: bieżąca karta = strona 1, wiersze numerowane od 1.
+  P.applyComputedPreview = function applyComputedPreview(rows, recipe) {
+    const url = (state.tab && state.tab.url) || '';
+    const now = Date.now();
+    IonScrape.Computed.applyRows(rows, recipe.fields, (row, i) => ({ pageUrl: url, sourceUrl: url, pageNumber: 1, rowNumber: i + 1, now }));
+    return rows;
   };
 
-  // ---------- Postęp zgłaszany przez content script ----------
-
-  function onExtractionMessage(message) {
-    if (!state.job || message.jobId !== state.job.jobId) return;
-    if (message.type === MSG.EXTRACTION_PROGRESS) {
-      state.job.pagesDone = message.pagesDone;
-      state.job.rowCount = message.rowCount;
-      P.renderRunStatus();
-    } else if (message.type === MSG.EXTRACTION_DONE) {
-      state.job.status = message.status;
-      state.job.rowCount = message.rowCount;
-      // Job "osierocony" przez prawdziwą nawigację strony (np. paginacja
-      // klikająca zwykły <a href>, nie SPA) — patrz recoverOrphanedJob w
-      // background.js. Bez tego komunikatu wygląda jak samowolne
-      // zatrzymanie, mylące użytkownika, który niczego nie kliknął.
-      state.job.interruptedByNavigation = !!message.interruptedByNavigation;
-      finishRun();
+  // Walidacja (v0.1.39, modules/validationUI.js): wiersze łamiące reguły
+  // dostają klasę ion-row-invalid i podpowiedź; filtr „tylko wiersze z
+  // błędami”. Po zakończonym przebiegu (opts.job) — także alerty z tła.
+  P.renderPreviewTable = function renderPreviewTable(rows, opts = {}) {
+    if (!rows.length) {
+      els.previewWrap.innerHTML =
+        (opts.job && P.validationSummaryMarkup ? P.validationSummaryMarkup(null, opts.job.validation) : '') + `<div class="ion-muted">${P.escapeHtml(t('ppNoPreviewData'))}</div>`;
+      return;
     }
+    const v = P.validatePreviewRows ? P.validatePreviewRows(rows, { usePrev: !opts.job }) : null;
+    const issues = v ? v.issues : new Map();
+    // Klasyfikacja regułami (v0.1.43, lokalnie): kolumna klasy, kolor
+    // wiersza i filtr po klasie — na KOPIACH wierszy, tylko do podglądu.
+    const cl = P.classifyRows ? P.classifyRows(rows) : null;
+    const display = cl ? cl.rows : rows;
+    let shown = display.map((row, i) => [row, i]);
+    if (state.validationOnlyInvalid && issues.size) shown = shown.filter(([, i]) => issues.has(i));
+    if (cl && state.classFilter !== null && state.classFilter !== undefined) {
+      shown = shown.filter(([, i]) => (state.classFilter === '' ? !cl.results[i].labels.length : cl.results[i].labels.includes(state.classFilter)));
+    }
+    shown = shown.slice(0, PREVIEW_ROWS);
+    const cols = IonScrape.Export.collectColumns(shown.map(([r]) => r));
+    const head = cols.map((c) => `<th>${P.escapeHtml(c)}</th>`).join('');
+    const body = shown
+      .map(([row, i]) => {
+        const iss = issues.get(i);
+        const badFields = new Set((iss || []).map((x) => x.field));
+        const color = cl && cl.results[i] && cl.results[i].colors[0];
+        const styleAttr = color && /^#[0-9a-f]{6}$/i.test(color) ? ` style="background:${color}33;"` : '';
+        const trAttr = (iss ? ` class="ion-row-invalid" title="${P.escapeAttr(IonScrape.t('valRowTitle', IonScrape.Validation.describeIssues(iss)))}"` : '') + styleAttr;
+        return `<tr${trAttr}>${cols
+            .map((c) => {
+              const v = String(row[c] ?? '');
+              const cls =
+                (c === IonScrape.FieldTypes.ERRORS_COLUMN && v) || badFields.has(c) ? ' class="ion-cell-error"' : typeof row[c] === 'number' ? ' class="ion-cell-number"' : '';
+              return `<td${cls} title="${P.escapeAttr(v)}">${P.escapeHtml(v)}</td>`;
+            })
+            .join('')}</tr>`;
+      })
+      .join('');
+    const summary = P.validationSummaryMarkup ? P.validationSummaryMarkup(v, opts.job && opts.job.validation) : '';
+    els.previewWrap.innerHTML = `${summary}<table class="ion-preview-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+    if (cl && P.classifySummaryNode) {
+      const node = P.classifySummaryNode(cl, (value) => {
+        state.classFilter = value;
+        P.renderPreviewTable(rows, opts);
+      });
+      els.previewWrap.insertBefore(node, els.previewWrap.querySelector('.ion-preview-table'));
+    }
+    const filter = els.previewWrap.querySelector('#validation-only-invalid');
+    if (filter) {
+      filter.addEventListener('change', () => {
+        state.validationOnlyInvalid = filter.checked;
+        P.renderPreviewTable(rows, opts);
+      });
+    }
+  };
+
+  // ---------- Postęp zgłaszany przez service worker ----------
+
+  function applySummary(summary) {
+    if (!summary) return;
+    state.job = {
+      ...(state.job || {}),
+      jobId: summary.id,
+      status: summary.status,
+      phase: summary.phase,
+      rowCount: summary.rowCount,
+      pagesDone: summary.pagesDone,
+      detailDone: summary.detailDone,
+      detailTotal: summary.detailTotal,
+      message: summary.message,
+      historyId: summary.historyId,
+      validation: summary.validation || null,
+    };
+  }
+
+  function isFinalStatus(status) {
+    return P.Tasks.FINAL.includes(status);
   }
 
   chrome.runtime.onMessage.addListener((message) => {
-    if (message && (message.type === MSG.EXTRACTION_PROGRESS || message.type === MSG.EXTRACTION_DONE)) {
-      onExtractionMessage(message);
-    }
+    if (!message || message.type !== MSG.TASK_UPDATE || !message.task) return;
+    if (!state.job || message.task.id !== state.job.jobId) return;
+    const wasFinished = state.job.finished;
+    applySummary(message.task);
+    P.renderRunStatus();
+    renderRunButtons();
+    if (isFinalStatus(message.task.status) && !wasFinished) finishRun();
   });
 
-  // ---------- Uruchomienie / zatrzymanie ----------
+  // ---------- Uruchomienie / pauza / anulowanie ----------
+
+  function renderRunButtons() {
+    const job = state.job;
+    const active = !!job && !isFinalStatus(job.status) && !job.finished;
+    els.btnRun.style.display = active ? 'none' : '';
+    els.btnStop.style.display = active ? '' : 'none';
+    els.btnStop.disabled = !!job && job.status === 'stopping';
+    els.btnPause.style.display = active ? '' : 'none';
+    els.btnPause.textContent = job && job.status === 'paused' ? t('ppResumeButton') : t('ppPauseButton');
+  }
+  P.renderRunButtons = renderRunButtons;
 
   P.onRun = async function onRun() {
     if (!state.recipe.list || !state.recipe.fields.length) return;
-    const jobId = Storage.genId();
-    state.job = { jobId, status: 'running', rowCount: 0, pagesDone: 0 };
-    state.detailStopRequested = false;
-    await Storage.setActiveJob(state.tab.id, jobId);
-    els.btnRun.style.display = 'none';
-    els.btnStop.style.display = '';
-    els.btnStop.disabled = false;
     els.exportRow.style.display = 'none';
     els.saveRecipeRow.style.display = 'none';
+    els.runStatus.textContent = t('ppRunStarting');
+    const res = await P.sendToBackground({
+      type: MSG.TASK_START,
+      spec: {
+        recipe: P.buildRecipeForRun(),
+        tabId: state.tab.id,
+        startUrl: state.tab.url,
+        recipeId: state.recipe.id,
+        recipeName: state.recipe.name,
+        hostname: state.hostname,
+        source: 'manual',
+      },
+    });
+    if (!res || !res.task) {
+      state.job = null;
+      els.runStatus.textContent = t('ppRunStartFailed', (res && res.error) || t('ppNoSwResponse'));
+      renderRunButtons();
+      return;
+    }
+    state.job = { finished: false };
+    applySummary(res.task);
     P.renderRunStatus();
-    await P.sendToTab({ type: MSG.RUN_EXTRACTION, recipe: P.buildRecipeForRun(), jobId });
+    renderRunButtons();
+    if (isFinalStatus(res.task.status)) finishRun();
   };
 
   P.renderRunStatus = function renderRunStatus() {
     if (!state.job) return;
-    const labels = {
-      running: 'Trwa scrapowanie…',
-      stopping: 'Zatrzymywanie… (może potrwać do sekundy)',
-      done: 'Zakończono ✅',
-      stopped: 'Zatrzymano ⏹',
-      error: 'Błąd ⚠️',
-    };
-    let label = labels[state.job.status] || '';
-    if (state.job.interruptedByNavigation) {
-      // "Następna" spowodowała pełne przeładowanie strony (nie płynną
-      // aktualizację SPA), co przerwało zbieranie w połowie — wyjaśniamy to
-      // wprost, żeby nie wyglądało na samowolne zatrzymanie.
-      label = '⚠️ Przerwano — paginacja spowodowała przeładowanie strony (nie da się kontynuować w tym trybie).';
+    if (state.job.status === 'stopping') {
+      els.runStatus.textContent = t('ppRunCancelling');
+      return;
     }
-    els.runStatus.textContent = `${label} Zebrano ${state.job.rowCount || 0} rekordów (kroków: ${
-      state.job.pagesDone || 0
-    }).`;
+    els.runStatus.textContent = P.Tasks.describe({
+      status: state.job.status,
+      phase: state.job.phase,
+      rowCount: state.job.rowCount,
+      pagesDone: state.job.pagesDone,
+      detailDone: state.job.detailDone,
+      detailTotal: state.job.detailTotal,
+      message: state.job.message,
+    });
+    els.runStatus.classList.toggle('ion-run-status-bad', ['blocked', 'error', 'rejected'].includes(state.job.status));
   };
 
   P.onStop = async function onStop() {
-    if (!state.job) return;
-    // Zatrzymanie musi działać także w trakcie dociągania podstron — to
-    // osobna pętla w panelu, nie w content scripcie.
-    state.detailStopRequested = true;
-    if (state.job.status !== 'running') return;
-    // Feedback natychmiast — silnik w content scripcie zatrzyma się w ciągu
-    // ~150ms (patrz waitForCondition w paginator.js), ale bez tego komunikat
-    // "Zakończono/Zatrzymano" przyszedłby dopiero po EXTRACTION_DONE.
+    if (!state.job || isFinalStatus(state.job.status)) return;
+    const taskId = state.job.jobId;
     state.job.status = 'stopping';
-    els.btnStop.disabled = true;
     P.renderRunStatus();
-    await P.sendToTab({ type: MSG.STOP_EXTRACTION, jobId: state.job.jobId });
+    renderRunButtons();
+    const res = await P.sendToBackground({ type: MSG.TASK_CONTROL, taskId, action: 'cancel' });
+    if (res && res.task && state.job && state.job.jobId === taskId && isFinalStatus(res.task.status)) {
+      applySummary(res.task);
+      P.renderRunStatus();
+      if (!state.job.finished) finishRun();
+    }
   };
 
-  async function finishRun() {
-    els.btnRun.style.display = '';
-    els.btnStop.style.display = 'none';
-    els.btnStop.disabled = false;
+  P.onPauseResume = async function onPauseResume() {
+    if (!state.job || isFinalStatus(state.job.status)) return;
+    const action = state.job.status === 'paused' ? 'resume' : 'pause';
+    const res = await P.sendToBackground({ type: MSG.TASK_CONTROL, taskId: state.job.jobId, action });
+    if (res && res.task) applySummary(res.task);
     P.renderRunStatus();
+    renderRunButtons();
+  };
 
-    const snapshot = await Storage.getJob(state.job.jobId);
-    if (snapshot && snapshot.rows) {
-      state.job.rows = snapshot.rows;
-      P.renderPreviewTable(snapshot.rows.slice(0, PREVIEW_ROWS));
+  // Zadanie zakończone (dowolny status końcowy): wczytaj wiersze z
+  // chrome.storage i pokaż eksport. Eksport pojawia się dopiero tutaj — PO
+  // dociągnięciu podstron — bo service worker zgłasza status końcowy dopiero
+  // po zakończeniu CAŁEGO zadania (regresja z v0.1.32: eksport w połowie
+  // wzbogacania).
+  async function finishRun() {
+    if (!state.job) return;
+    state.job.finished = true;
+    renderRunButtons();
+    const rows = await P.Tasks.getRows(state.job.jobId);
+    state.job.rows = rows || [];
+    state.job.rowsWithFiles = null;
+    if (state.job.rows.length || state.job.validation) P.renderPreviewTable(state.job.rows, { job: state.job });
+    P.renderRunStatus();
+    if (state.job.rows.length) {
+      els.exportRow.style.display = '';
+      els.saveRecipeRow.style.display = '';
+      if (P.renderImagesCard) P.renderImagesCard();
     }
-    await Storage.clearActiveJob(state.tab.id);
-
-    const hasRows = state.job.rows && state.job.rows.length;
-    const willEnrich = hasRows && state.recipe.detail && state.recipe.detail.enabled && !state.detailStopRequested;
-
-    // KLUCZOWE: przyciski eksportu/zapisu przepisu pokazujemy dopiero PO
-    // zakończeniu dociągania podstron, nie od razu po podstawowej
-    // ekstrakcji. Wcześniej pojawiały się natychmiast — jeśli użytkownik
-    // kliknął eksport W TRAKCIE dociągania (ten etap potrafi trwać długo,
-    // jedna nawigacja na wiersz), łapał wiersze W POŁOWIE wzbogacania:
-    // pierwsze (już przetworzone w pętli) miały dane z podstrony, kolejne
-    // jeszcze nie — bez żadnego ostrzeżenia, że dociąganie wciąż trwa.
-    if (!willEnrich) {
-      if (hasRows) {
-        els.exportRow.style.display = '';
-        els.saveRecipeRow.style.display = '';
-      }
-      return;
-    }
-
-    // Na czas dociągania podstron przywracamy przycisk Zatrzymaj — ten etap
-    // potrafi trwać długo (jedna nawigacja na wiersz).
-    els.btnRun.style.display = 'none';
-    els.btnStop.style.display = '';
-    els.btnStop.disabled = false;
-    await P.runDetailEnrichment();
-    els.btnRun.style.display = '';
-    els.btnStop.style.display = 'none';
-    P.renderPreviewTable(state.job.rows.slice(0, PREVIEW_ROWS));
-    els.exportRow.style.display = '';
-    els.saveRecipeRow.style.display = '';
+    // Webhook: podgląd „co zostanie wysłane” i przycisk ręcznej wysyłki.
+    if (P.renderWebhookForm) P.renderWebhookForm();
   }
 
-  // Po ponownym otwarciu panelu: pokaż job, który mógł się wykonywać
+  // Po ponownym otwarciu panelu: pokaż zadanie, które mogło się wykonywać
   // (albo zakończyć) gdy panel był zamknięty.
   P.checkExistingJob = async function checkExistingJob() {
-    const jobId = await Storage.getActiveJobId(state.tab.id);
-    if (!jobId) return;
-    const snapshot = await Storage.getJob(jobId);
-    if (!snapshot) return;
-
-    state.job = {
-      jobId,
-      status: snapshot.status,
-      rowCount: (snapshot.rows || []).length,
-      pagesDone: snapshot.pagesDone,
-      rows: snapshot.rows,
-    };
+    const taskId = await Storage.getActiveJobId(state.tab.id);
+    if (!taskId) return;
+    const task = await P.Tasks.getTask(taskId);
+    if (!task) return;
+    state.job = { finished: false };
+    applySummary(P.Tasks.summarize(task));
     els.runCard.style.display = '';
-    if (snapshot.status === 'running') {
-      els.btnRun.style.display = 'none';
-      els.btnStop.style.display = '';
-      els.btnStop.disabled = false;
-    }
     P.renderRunStatus();
-    if (snapshot.rows && snapshot.rows.length) {
-      P.renderPreviewTable(snapshot.rows.slice(0, PREVIEW_ROWS));
-      if (snapshot.status !== 'running') {
-        els.exportRow.style.display = '';
-        els.saveRecipeRow.style.display = '';
-      }
-    }
+    renderRunButtons();
+    if (isFinalStatus(task.status)) await finishRun();
   };
 
   // ---------- Eksport ----------
 
   P.exportRows = function exportRows(format) {
     if (!state.job || !state.job.rows || !state.job.rows.length) return;
-    const rows = state.job.rows;
     const filename = state.recipe.name || state.hostname || 'ionscrape';
     // Kolumny bierzemy jako sumę kluczy ze WSZYSTKICH wierszy, nie tylko z
     // pierwszego — inaczej pole obecne dopiero w dalszych wierszach (np.
     // dociągnięte z podstrony, albo atrybut istniejący tylko czasem)
-    // zniknęłoby z eksportu.
-    const cols = [];
-    const seen = new Set();
-    for (const row of rows) {
-      for (const key of Object.keys(row)) {
-        if (!seen.has(key)) {
-          seen.add(key);
-          cols.push(key);
-        }
-      }
-    }
+    // zniknęłoby z eksportu (shared/export/columns.js).
+    // Obrazy pobrane z panelu: kolumny „<pole> (plik)” z lokalną ścieżką (opcja).
+    // Klasyfikacja regułami i (opcjonalnie) kolumny adnotacji Tagi/Notatka/
+    // Ocena — dopisywane do KOPII wierszy tylko na potrzeby pliku (v0.1.43).
+    const base = state.job.rowsWithFiles || state.job.rows;
+    const source = P.decorateExportRows ? P.decorateExportRows(base) : base;
+    const { rows, columns: cols } = IonScrape.Export.prepareRows(source, { includeSource: true });
     if (format === 'csv') IonScrape.Export.exportCsv(rows, cols, filename);
     else if (format === 'json') IonScrape.Export.exportJson(rows, filename);
-    else if (format === 'xlsx') IonScrape.Export.exportXlsx(rows, cols, filename);
+    // XLSX: liczby i daty jako prawdziwe typy komórek (typy pól przepisu).
+    else if (format === 'xlsx') IonScrape.Export.exportXlsx(rows, cols, filename, { columnTypes: IonScrape.FieldTypes.columnTypes(state.recipe) });
+    else if (format === 'md') IonScrape.Export.exportMarkdown(rows, cols, filename);
   };
 })();

@@ -11,6 +11,9 @@
     RECIPES: 'ionscrape_recipes',
     JOB_PREFIX: 'ionscrape_job_',
     PRIVACY_ACCEPTED: 'ionscrape_privacy_accepted',
+    // Wartości własnych nagłówków webhooków (shared/webhook.js) — osobno od
+    // przepisów, żeby nigdy nie trafiły do eksportu, zadań ani historii.
+    WEBHOOK_SECRETS: 'ionscrape_webhook_secrets',
   };
 
   function get(key, fallback) {
@@ -22,6 +25,21 @@
   function set(key, value) {
     return new Promise((resolve) => {
       chrome.storage.local.set({ [key]: value }, () => resolve());
+    });
+  }
+
+  // Zapis wielu kluczy JEDNYM wywołaniem chrome.storage.local.set — używane
+  // jako "checkpoint" zadania w tle (stan + wiersze zapisują się razem, więc
+  // po uśpieniu service workera nigdy nie wznowimy z niespójnej pary).
+  function setMany(obj) {
+    return new Promise((resolve) => {
+      chrome.storage.local.set(obj, () => resolve());
+    });
+  }
+
+  function removeKeys(keys) {
+    return new Promise((resolve) => {
+      chrome.storage.local.remove(keys, () => resolve());
     });
   }
 
@@ -97,6 +115,12 @@
     const all = await getAllRecipes();
     all[hostname] = (all[hostname] || []).filter((r) => r.id !== recipeId);
     await set(KEYS.RECIPES, all);
+    // Usunięty przepis = usunięta wartość nagłówka jego webhooka.
+    const secrets = await get(KEYS.WEBHOOK_SECRETS, {});
+    if (secrets && Object.prototype.hasOwnProperty.call(secrets, recipeId)) {
+      delete secrets[recipeId];
+      await set(KEYS.WEBHOOK_SECRETS, secrets);
+    }
   }
 
   // ---- Joby (postęp długich ekstrakcji z paginacją) ----
@@ -150,6 +174,29 @@
     await chrome.storage.session.remove([activeJobKey(tabId)]);
   }
 
+  // ---- Ostatnia partia „Wiele URL-i” uruchomiona z panelu na danej karcie ----
+
+  function activeBatchKey(tabId) {
+    return 'ionscrape_active_batch_' + tabId;
+  }
+
+  async function setActiveBatch(tabId, taskId) {
+    if (!chrome.storage.session) return;
+    await chrome.storage.session.set({ [activeBatchKey(tabId)]: taskId });
+  }
+
+  async function getActiveBatchId(tabId) {
+    if (!chrome.storage.session) return null;
+    return new Promise((resolve) => {
+      chrome.storage.session.get([activeBatchKey(tabId)], (res) => resolve(res[activeBatchKey(tabId)] || null));
+    });
+  }
+
+  async function clearActiveBatch(tabId) {
+    if (!chrome.storage.session) return;
+    await chrome.storage.session.remove([activeBatchKey(tabId)]);
+  }
+
   // ---- Szkic przepisu w trakcie edycji, per karta (chrome.storage.session) ----
   // Pozwala oknu narzędzia przetrwać zamknięcie/otwarcie (albo przełączenie
   // celu) bez utraty tego, co użytkownik już wybrał na stronie.
@@ -177,6 +224,10 @@
 
   global.IonScrape.Storage = {
     KEYS,
+    get,
+    set,
+    setMany,
+    removeKeys,
     isPrivacyAccepted,
     setPrivacyAccepted,
     getDomains,
@@ -194,6 +245,9 @@
     setActiveJob,
     getActiveJobId,
     clearActiveJob,
+    setActiveBatch,
+    getActiveBatchId,
+    clearActiveBatch,
     draftKey,
     getDraft,
     saveDraft,

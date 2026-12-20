@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IonScrape — Ustawienia</title>
+  <title data-str="opPageTitle">IonScrape</title>
   <link rel="icon" type="image/png" href="../icons/icon32.png" />
   <link rel="stylesheet" href="../shared/layout.css" />
   <link rel="stylesheet" href="options.css" />
@@ -11,39 +11,208 @@
 <body>
   <template id="app-template">
     <div class="ion-card">
-      <div class="ion-section-title">Zatwierdzone domeny (whitelist)</div>
-      <p class="ion-muted" style="margin-top:-4px;">
-        IonScrape nigdy nie ma domyślnego dostępu do żadnej strony. Poniższa lista pokazuje domeny,
-        którym sam(a) przyznałeś/aś dostęp — możesz go w każdej chwili cofnąć.
-      </p>
+      <div class="ion-section-title" data-str="opDomainsTitle"></div>
+      <p class="ion-muted" style="margin-top:-4px;" data-str="opDomainsHint"></p>
       <div id="domains-list"></div>
       <div class="ion-add-domain-row">
-        <input type="text" id="new-domain-input" placeholder="np. example.com" />
-        <button id="btn-add-domain" class="ion-btn" type="button">Poproś o dostęp</button>
+        <input type="text" id="new-domain-input" data-str-placeholder="opDomainPh" />
+        <button id="btn-add-domain" class="ion-btn" type="button" data-str="opDomainRequest"></button>
       </div>
       <div id="add-domain-error" class="ion-error-text"></div>
     </div>
 
     <div class="ion-card">
-      <div class="ion-section-title">Zapisane przepisy (recipes)</div>
+      <div class="ion-section-title" data-str="opTasksTitle"></div>
+      <p class="ion-muted" style="margin-top:-4px;" data-str="opTasksHint"></p>
+      <div id="tasks-list"></div>
+    </div>
+
+    <div class="ion-card">
+      <div class="ion-section-title" data-str="opRecipesTitle"></div>
+      <p class="ion-muted" style="margin-top:-4px;" data-str="opRecipesHint"></p>
+      <div class="ion-field-row ion-rt-row">
+        <button id="btn-export-all-recipes" class="ion-btn secondary" type="button" data-str="rtExportAll"></button>
+        <button id="btn-export-selected-recipes" class="ion-btn secondary" type="button" data-str="rtExportSelected"></button>
+        <button id="btn-import-recipes" class="ion-btn secondary" type="button" data-str="rtImportFromFile"></button>
+        <input type="file" id="recipes-import-file" accept=".json,application/json" style="display:none;" />
+      </div>
+      <div class="ion-muted" data-str="rtSectionHint"></div>
+      <div id="recipes-import-slot"></div>
       <div id="recipes-list"></div>
+      <div id="recipes-status" class="ion-muted"></div>
+    </div>
+
+    <div class="ion-card" id="webhooks-card">
+      <div class="ion-section-title" data-str="whOptTitle"></div>
+      <p class="ion-muted" style="margin-top:-4px;" data-str="whOptHint"></p>
+      <div id="webhooks-list"></div>
+      <div id="webhooks-status" class="ion-muted"></div>
+    </div>
+
+    <!-- „🧩 Warstwa nad stroną” (v0.1.43): options/annotationsView.js + shared/annotations.js -->
+    <div class="ion-card" id="layer-opt-card">
+      <div class="ion-section-title" data-str="lyOptTitle"></div>
+      <p class="ion-muted" style="margin-top:-4px;" data-str="lyOptHint"></p>
+      <div class="ion-field-row">
+        <label><input type="checkbox" id="lyo-overlay" /> <span data-str="lyOptOverlay"></span></label>
+        <label><input type="checkbox" id="lyo-hide" /> <span data-str="lyOptHide"></span></label>
+        <label><span data-str="lyOptAutoLoad"></span>
+          <select id="lyo-autoload">
+            <option value="annotated" data-str="lyOptAutoAnnotated"></option>
+            <option value="always" data-str="lyOptAutoAlways"></option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="lyo-strip-www" /> <span data-str="lyOptStripWww"></span></label>
+      </div>
+      <div id="lyo-usage" class="ion-muted"></div>
+      <div class="ion-field-row">
+        <button id="btn-lyo-export-all" class="ion-btn secondary" type="button" data-str="lyOptExportAll"></button>
+        <button id="btn-lyo-export-ann" class="ion-btn secondary" type="button" data-str="lyOptExportAnn"></button>
+        <button id="btn-lyo-export-rules" class="ion-btn secondary" type="button" data-str="lyOptExportRules"></button>
+        <button id="btn-lyo-export-csv" class="ion-btn secondary" type="button" data-str="lyOptExportCsv"></button>
+        <button id="btn-lyo-export-xlsx" class="ion-btn secondary" type="button" data-str="lyOptExportXlsx"></button>
+      </div>
+      <div class="ion-field-row">
+        <button id="btn-lyo-import" class="ion-btn secondary" type="button" data-str="lyOptImport"></button>
+        <label><span data-str="lyOptImportMode"></span>
+          <select id="lyo-import-mode">
+            <option value="merge" data-str="lyOptImportMerge"></option>
+            <option value="replace" data-str="lyOptImportReplace"></option>
+          </select>
+        </label>
+        <input type="file" id="lyo-import-file" accept=".json,application/json" style="display:none;" />
+      </div>
+      <div id="lyo-status" class="ion-muted ion-wrap-anywhere"></div>
+      <h4 data-str="lyOptTags"></h4>
+      <div id="lyo-tags"></div>
+      <div class="ion-field-row">
+        <input type="text" id="lyo-new-tag" maxlength="40" data-str-placeholder="lyOptTagNamePh" style="width:140px;" />
+        <input type="color" id="lyo-new-tag-color" value="#6366f1" />
+        <button id="btn-lyo-add-tag" class="ion-btn secondary" type="button" data-str="lyOptTagAdd"></button>
+      </div>
+      <h4 data-str="lyOptAnnotations"></h4>
+      <div class="ion-field-row">
+        <label><span data-str="lyOptFilterTag"></span> <select id="lyo-f-tag"></select></label>
+        <input type="text" id="lyo-f-domain" data-str-placeholder="lyOptFilterDomain" style="width:140px;" />
+        <input type="text" id="lyo-f-text" data-str-placeholder="lyOptFilterText" style="width:160px;" />
+        <label><span data-str="lyOptFilterRating"></span>
+          <select id="lyo-f-rating">
+            <option value="0">—</option>
+            <option value="1">★</option>
+            <option value="2">★★</option>
+            <option value="3">★★★</option>
+            <option value="4">★★★★</option>
+            <option value="5">★★★★★</option>
+          </select>
+        </label>
+      </div>
+      <div id="lyo-list"></div>
+      <div class="ion-field-row">
+        <span id="lyo-shown" class="ion-muted"></span>
+        <button id="btn-lyo-more" class="ion-btn secondary" type="button" data-str="lyOptShowMore" style="display:none;"></button>
+      </div>
+      <h4 data-str="lyOptRules"></h4>
+      <div id="lyo-rules"></div>
+    </div>
+
+    <div class="ion-card" id="alerts-card">
+      <div class="ion-section-title" data-str="alertsCardTitle"></div>
+      <p class="ion-muted" style="margin-top:-4px;" data-str="alertsHint"></p>
+      <div class="ion-field-row">
+        <button id="btn-alerts-dismiss-all" class="ion-btn secondary" type="button" data-str="alertsDismissAll"></button>
+        <label><input type="checkbox" id="alerts-show-dismissed" /> <span data-str="alertsShowDismissed"></span></label>
+      </div>
+      <div id="alerts-list"></div>
+    </div>
+
+    <div class="ion-card">
+      <div class="ion-section-title" data-str="opHistoryTitle"></div>
+      <p class="ion-muted" style="margin-top:-4px;">
+        <span data-str="opHistoryHintA"></span> <code>chrome.storage.local</code> <span data-str="opHistoryHintB"></span>
+      </p>
+      <div class="ion-field-row ion-retention-row">
+        <label><span data-str="opRetMaxRuns"></span> <input type="number" id="ret-max-runs" min="1" max="500" style="width:64px;" /></label>
+        <label><span data-str="opRetMaxAge"></span> <input type="number" id="ret-max-age" min="1" max="365" style="width:56px;" /></label>
+        <label><span data-str="opRetMaxRows"></span> <input type="number" id="ret-max-rows" min="0" max="50000" style="width:72px;" /></label>
+        <button id="btn-save-retention" class="ion-btn secondary" type="button" data-str="opRetSave"></button>
+        <button id="btn-clear-history" class="ion-btn danger" type="button" data-str="opHistoryClear"></button>
+      </div>
+      <div id="history-usage" class="ion-muted"></div>
+      <div id="history-list"></div>
+    </div>
+
+    <div class="ion-card" id="snapshots-card">
+      <div class="ion-section-title" data-str="snapCardTitle"></div>
+      <p class="ion-muted" style="margin-top:-4px;" data-str="snapHint"></p>
+      <p class="ion-snap-privacy" data-str="snapPrivacy"></p>
+      <label><input type="checkbox" id="snap-enabled" /> <span data-str="snapEnable"></span></label>
+      <div class="ion-field-row">
+        <label><span data-str="snapMaxCount"></span> <input type="number" id="snap-max-count" min="1" max="100" style="width:56px;" /></label>
+        <label><span data-str="snapMaxKb"></span> <input type="number" id="snap-max-kb" min="16" max="512" style="width:60px;" /></label>
+        <label><span data-str="snapTotalKb"></span> <input type="number" id="snap-total-kb" min="64" max="2048" style="width:64px;" /></label>
+        <button id="btn-snap-save" class="ion-btn secondary" type="button" data-str="snapSave"></button>
+        <button id="btn-snap-clear" class="ion-btn danger" type="button" data-str="snapDeleteAll"></button>
+      </div>
+      <div id="snapshots-usage" class="ion-muted"></div>
+      <div id="snapshots-list"></div>
+    </div>
+
+    <!-- „Wyczyść wszystkie dane wtyczki” (v0.1.44) — patrz PRIVACY.md, punkt 5. -->
+    <div class="ion-card" id="wipe-card">
+      <div class="ion-section-title" data-str="opWipeTitle"></div>
+      <p class="ion-muted" style="margin-top:-4px;" data-str="opWipeHint"></p>
+      <button id="btn-wipe-all" class="ion-btn danger" type="button" data-str="opWipeButton"></button>
+      <div id="wipe-status" class="ion-muted" role="status"></div>
     </div>
 
     <div class="ion-card ion-bio-card">
       <img src="../assets/michael_small.webp" alt="Michael Slawinski" />
       <div>
-        <h3>Cześć, jestem Michał! ❤️</h3>
-        <p>Tworzę narzędzia AI oraz automatyzacje wspierające SEO i pracę z danymi.</p>
-        <p>Jeśli IonScrape zaoszczędził Ci czas, postaw mi wirtualną kawę:</p>
-        <a class="ion-btn" href="https://buymeacoffee.com/m.slawinski" target="_blank" rel="noopener noreferrer">Postaw kawę ☕</a>
+        <h3 data-str="opBioHello"></h3>
+        <p data-str="opBioText"></p>
+        <p data-str="opBioCoffeeAsk"></p>
+        <a class="ion-btn" href="https://buymeacoffee.com/m.slawinski" target="_blank" rel="noopener noreferrer" data-str="opBioCoffeeBtn"></a>
       </div>
     </div>
   </template>
 
   <script src="../shared/messaging.js"></script>
+  <script src="../shared/strings.js"></script>
   <script src="../shared/permissions.js"></script>
   <script src="../shared/storage.js"></script>
+  <script src="../shared/urlPattern.js"></script>
+  <script src="../shared/urlList.js"></script>
+  <script src="../shared/schedule.js"></script>
+  <script src="../shared/extractors.js"></script>
+  <script src="../shared/fieldTypes.js"></script>
+  <script src="../shared/computed.js"></script>
+  <script src="../shared/imageDownload.js"></script>
+  <script src="../shared/validation.js"></script>
+  <script src="../shared/structuredData.js"></script>
+  <script src="../shared/endpointSource.js"></script>
+  <script src="../shared/webhook.js"></script>
+  <script src="../shared/automation.js"></script>
+  <script src="../shared/classify.js"></script>
+  <script src="../shared/annotations.js"></script>
+  <script src="../shared/recipeSchema.js"></script>
+  <script src="../shared/recipeTransfer.js"></script>
+  <script src="../shared/diff.js"></script>
+  <script src="../shared/history.js"></script>
+  <script src="../shared/dataAlerts.js"></script>
+  <script src="../shared/diagSnapshots.js"></script>
+  <script src="../shared/tasks.js"></script>
+  <script src="../shared/scheduleForm.js"></script>
   <script src="../shared/layout.js"></script>
+  <script src="../shared/export/download.js"></script>
+  <script src="../shared/export/columns.js"></script>
+  <script src="../shared/export/csv.js"></script>
+  <script src="../shared/export/json.js"></script>
+  <script src="../lib/xlsx.full.min.js"></script>
+  <script src="../shared/export/xlsx.js"></script>
+  <script src="../shared/recipeTransferView.js"></script>
+  <script src="dataAlertsView.js"></script>
+  <script src="webhooksView.js"></script>
+  <script src="annotationsView.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

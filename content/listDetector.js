@@ -12,16 +12,33 @@
     return `${el.tagName}|${classes}`;
   }
 
+  // Rodzeństwo szukamy wśród dzieci rodzica — rodzicem może być też shadow
+  // root (dzieci najwyższego poziomu w shadow DOM nie mają parentElement),
+  // a wspinając się wyżej przechodzimy przez granicę shadow do hosta.
+  function siblingParent(node) {
+    if (node.parentElement) return node.parentElement;
+    const p = node.parentNode;
+    return p && p.nodeType === 11 && p.host ? p : null;
+  }
+
+  function climb(node) {
+    if (node.parentElement) return node.parentElement;
+    const p = node.parentNode;
+    return p && p.nodeType === 11 && p.host ? p.host : null;
+  }
+
   function inferContainer(sampleEl, maxDepth = 6) {
     let node = sampleEl;
     let depth = 0;
-    while (node && node.parentElement && depth < maxDepth) {
+    while (node && depth < maxDepth) {
+      const parent = siblingParent(node);
+      if (!parent) break;
       const sig = classSignature(node);
-      const siblings = [...node.parentElement.children].filter((c) => classSignature(c) === sig);
+      const siblings = [...parent.children].filter((c) => classSignature(c) === sig);
       if (siblings.length >= 2) {
         return { itemEl: node, matches: siblings };
       }
-      node = node.parentElement;
+      node = climb(node);
       depth++;
     }
     return { itemEl: sampleEl, matches: [sampleEl] };

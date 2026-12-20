@@ -9,6 +9,22 @@
 (function () {
   const P = window.IonPopup;
   const { MSG, Storage, Permissions, state, els } = P;
+  const t = (k, ...a) => IonScrape.t(k, ...a);
+  const esc = (v) => P.escapeHtml(v);
+
+  // Napisy z pogrubionymi fragmentami w szablonie (data-str-rich): klucz
+  // zdania → fragmenty wstawiane jako <strong> w miejsce $1, $2…
+  const RICH_STRINGS = {
+    ppDetailHowto2: () => [{ tag: 'strong', text: t('ppDetailHowto2Button') }, { tag: 'strong', text: t('ppDetailHowto2Tab') }],
+    ppDetailHowto5: () => [{ tag: 'strong', text: t('ppDetailHowto5Button') }],
+  };
+
+  function applyRichStrings(root) {
+    for (const el of root.querySelectorAll('[data-str-rich]')) {
+      const parts = RICH_STRINGS[el.dataset.strRich];
+      el.innerHTML = P.richHtml(el.dataset.strRich, ...(parts ? parts() : []));
+    }
+  }
 
   // ---------- Bootstrap ----------
   //
@@ -40,6 +56,8 @@
       // i narzędzie celowałoby samo w siebie.
       fullscreenSearch: () => (state.tab ? `?tabId=${state.tab.id}` : ''),
     });
+    // Napisy poza szablonem aplikacji (nagłówek/stopka/bramka) + <html lang>.
+    IonScrape.applyStrings(document.body);
 
     // Jednorazowa bramka: zasady prywatności trzeba zaakceptować, zanim
     // wtyczka zacznie cokolwiek robić. To NIE jest formalny regulamin
@@ -56,8 +74,11 @@
   async function startApp(mainSlot) {
     mainSlot.innerHTML = '';
     mainSlot.appendChild(document.getElementById('app-template').content.cloneNode(true));
+    IonScrape.applyStrings(mainSlot); // napisy z shared/strings.js (data-str)
+    applyRichStrings(mainSlot);
     cacheElements();
     bindStaticEvents();
+    P.mountScheduleForm();
 
     chrome.runtime.onMessage.addListener((message) => {
       // W trybie przypiętym (pełna karta) ignorujemy zmiany aktywnej karty.
@@ -69,6 +90,11 @@
       if (message && message.type === MSG.SET_TARGET_TAB && !pinnedTabId && !state.ignoreTabSwitch) {
         loadForTab(message.tabId);
       }
+      // Akcja z menu kontekstowego (PPM) dla już otwartego panelu. Tryb
+      // pełnej karty jej nie wykonuje — inaczej zrobiłyby to dwie instancje.
+      if (message && message.type === MSG.CAPTURE_ACTION && !pinnedTabId) {
+        P.handleCaptureAction(message.action);
+      }
     });
 
     if (pinnedTabId) {
@@ -78,27 +104,33 @@
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (tab) await loadForTab(tab.id);
     else renderUnsupportedPage();
+    // Panel otwarty z menu kontekstowego: akcja czeka w storage.session.
+    await P.consumePendingCapture();
   }
 
   function renderPrivacyGate(mainSlot, onAccept) {
+    // Treść bramki z _locales (tłumaczona precyzyjnie — to obietnice o prywatności).
+    const strong = (text) => ({ tag: 'strong', text });
     mainSlot.innerHTML = `
       <div class="ion-privacy-gate">
-        <h2>Zanim zaczniesz</h2>
-        <p>IonScrape działa w <strong>100% lokalnie</strong> — to informacja o zasadach, nie regulamin usługi (nie ma tu kont ani usługi, którą można by regulować):</p>
+        <h2>${esc(t('ppPrivTitle'))}</h2>
+        <p>${P.richHtml('ppPrivIntro', strong(t('ppPrivLocal')))}</p>
         <ul>
-          <li>🔒 <strong>Zero komunikacji z jakimkolwiek serwerem.</strong> Cała logika, dane i eksporty działają wyłącznie w Twojej przeglądarce.</li>
-          <li>🌐 <strong>Żadna domena nie ma domyślnego dostępu.</strong> Zanim wtyczka dotknie danej strony, musisz jawnie zezwolić przez natywne okno zgody Chrome — jedna domena na raz.</li>
-          <li>💾 <strong>Dane żyją tylko lokalnie</strong> (<code>chrome.storage</code>) — zebrane rekordy, zapisane przepisy i whitelist domen nigdzie nie są wysyłane.</li>
-          <li>↩️ <strong>Pełna kontrola.</strong> Dostęp do każdej domeny możesz cofnąć w dowolnej chwili w Ustawieniach wtyczki.</li>
+          <li>${P.richHtml('ppPriv1', strong(t('ppPriv1Title')))}</li>
+          <li>${P.richHtml('ppPriv2', strong(t('ppPriv2Title')))}</li>
+          <li>${P.richHtml('ppPriv3', strong(t('ppPriv3Title')), { tag: 'code', text: 'chrome.storage' })}</li>
+          <li>${P.richHtml('ppPriv4', strong(t('ppPriv4Title')))}</li>
         </ul>
-        <p class="ion-muted">Szczegóły: sekcja „Prywatność i bezpieczeństwo” w README projektu.</p>
-        <button id="btn-privacy-accept" class="ion-btn" type="button">Rozumiem i akceptuję</button>
+        <p class="ion-muted">${esc(t('ppPrivDetails'))}</p>
+        <button id="btn-privacy-accept" class="ion-btn" type="button">${esc(t('ppPrivAccept'))}</button>
       </div>`;
     mainSlot.querySelector('#btn-privacy-accept').addEventListener('click', async () => {
       await Storage.setPrivacyAccepted();
       onAccept();
     });
   }
+
+  P.loadForTab = loadForTab;
 
   async function loadForTab(tabId) {
     // Przełączenie na inną kartę = inny cel: porzucamy stan poprzedniej karty,
@@ -113,7 +145,7 @@
     try {
       tab = await chrome.tabs.get(tabId);
     } catch {
-      renderBanner('warn', 'Karta ze stroną docelową została zamknięta.');
+      renderBanner('warn', esc(t('ppTabClosed')));
       return;
     }
     state.tab = tab;
@@ -127,8 +159,7 @@
     if (!tab || !tab.url) {
       renderBanner(
         'warn',
-        'Kliknij ikonę IonScrape na pasku narzędzi, aby użyć wtyczki na tej stronie.<br />' +
-          '<span class="ion-muted">Wtyczka celowo nie ma dostępu do adresów kart, dopóki jej o to nie poprosisz.</span>'
+        `${esc(t('ppNoUrlAccess'))}<br /><span class="ion-muted">${esc(t('ppNoUrlAccessHint'))}</span>`
       );
       return;
     }
@@ -145,15 +176,21 @@
     await P.loadRecipes();
 
     const draft = await Storage.getDraft(state.tab.id);
+    if (draft) state.recipe = P.normalizeRecipe(draft);
+    // Ramki (iframe) dostępne na tej karcie + dopasowanie ramki z przepisu.
+    await P.refreshFrames();
     if (draft) {
-      state.recipe = P.normalizeRecipe(draft);
       P.renderAll();
       P.schedulePreview();
       P.refreshListHighlight();
     }
 
     await P.checkExistingJob();
+    await P.checkExistingBatch();
     await syncZoomSlider();
+    // Warstwa nad stroną: adnotacje/reguły ze storage + stan nakładki na
+    // karcie (na końcu — dodatek, nie blokuje reszty panelu).
+    await P.refreshLayer();
   }
 
   // Suwak ma pokazywać RZECZYWISTE powiększenie karty (użytkownik mógł je
@@ -176,6 +213,10 @@
       zoomValue: P.qs('#zoom-value'),
       btnZoomReset: P.qs('#btn-zoom-reset'),
       listCard: P.qs('#list-card'),
+      frameRow: P.qs('#frame-row'),
+      frameSelect: P.qs('#frame-select'),
+      btnRefreshFrames: P.qs('#btn-refresh-frames'),
+      frameStatus: P.qs('#frame-status'),
       listSummary: P.qs('#list-summary'),
       listSelectorRow: P.qs('#list-selector-row'),
       listSelectorInput: P.qs('#list-selector-input'),
@@ -190,9 +231,31 @@
       fieldsCard: P.qs('#fields-card'),
       fieldsList: P.qs('#fields-list'),
       btnPickField: P.qs('#btn-pick-field'),
+      btnAddComputed: P.qs('#btn-add-computed'),
+      imagesDetails: P.qs('#images-details'),
+      imagesColumns: P.qs('#images-columns'),
+      imagesFolder: P.qs('#images-folder'),
+      imagesPattern: P.qs('#images-pattern'),
+      imagesMaxFiles: P.qs('#images-max-files'),
+      imagesMaxMb: P.qs('#images-max-mb'),
+      imagesConcurrency: P.qs('#images-concurrency'),
+      imagesDelay: P.qs('#images-delay'),
+      imagesAddColumn: P.qs('#images-add-column'),
+      imagesAuto: P.qs('#images-auto'),
+      btnImagesDownload: P.qs('#btn-images-download'),
+      imagesStatus: P.qs('#images-status'),
       paginationCard: P.qs('#pagination-card'),
       paginationEnabled: P.qs('#pagination-enabled'),
       paginationOptions: P.qs('#pagination-options'),
+      paginationModeHint: P.qs('#pagination-mode-hint'),
+      paginationNextRow: P.qs('#pagination-next-row'),
+      paginationPatternRow: P.qs('#pagination-pattern-row'),
+      paginationPatternInput: P.qs('#pagination-pattern-input'),
+      btnPatternSuggest: P.qs('#btn-pattern-suggest'),
+      paginationPatternFrom: P.qs('#pagination-pattern-from'),
+      paginationPatternTo: P.qs('#pagination-pattern-to'),
+      paginationPatternStep: P.qs('#pagination-pattern-step'),
+      paginationPatternPreview: P.qs('#pagination-pattern-preview'),
       btnPickPagination: P.qs('#btn-pick-pagination'),
       paginationNextSummary: P.qs('#pagination-next-summary'),
       paginationSelectorRow: P.qs('#pagination-selector-row'),
@@ -212,19 +275,138 @@
       btnAddDetailField: P.qs('#btn-add-detail-field'),
       btnCloseDetailPreview: P.qs('#btn-close-detail-preview'),
       detailStatus: P.qs('#detail-status'),
+      detailStructPath: P.qs('#detail-struct-path'),
+      btnAddDetailStruct: P.qs('#btn-add-detail-struct'),
+      detailConcurrency: P.qs('#detail-concurrency'),
+      detailDelay: P.qs('#detail-delay'),
+      detailRetries: P.qs('#detail-retries'),
       runCard: P.qs('#run-card'),
       btnRun: P.qs('#btn-run'),
       btnStop: P.qs('#btn-stop'),
+      btnPause: P.qs('#btn-pause'),
       runStatus: P.qs('#run-status'),
       previewWrap: P.qs('#preview-table-wrap'),
       exportRow: P.qs('#export-row'),
       btnExportCsv: P.qs('#btn-export-csv'),
       btnExportJson: P.qs('#btn-export-json'),
       btnExportXlsx: P.qs('#btn-export-xlsx'),
+      btnExportMd: P.qs('#btn-export-md'),
       saveRecipeRow: P.qs('#save-recipe-row'),
       recipeNameInput: P.qs('#recipe-name-input'),
       btnSaveRecipe: P.qs('#btn-save-recipe'),
+      recipeScheduleSlot: P.qs('#recipe-schedule-slot'),
+      markdownCard: P.qs('#markdown-card'),
+      mdClean: P.qs('#md-clean'),
+      btnMdPick: P.qs('#btn-md-pick'),
+      btnMdPage: P.qs('#btn-md-page'),
+      mdStatus: P.qs('#md-status'),
+      mdResult: P.qs('#md-result'),
+      mdPreview: P.qs('#md-preview'),
+      btnMdDownload: P.qs('#btn-md-download'),
+      btnMdCopy: P.qs('#btn-md-copy'),
+      btnOpenJina: P.qs('#btn-open-jina'),
+      captureCard: P.qs('#capture-card'),
+      btnShotPage: P.qs('#btn-shot-page'),
+      btnShotPick: P.qs('#btn-shot-pick'),
+      btnPrintPage: P.qs('#btn-print-page'),
+      btnPrintPick: P.qs('#btn-print-pick'),
+      capFrameRow: P.qs('#cap-frame-row'),
+      capFrameSelect: P.qs('#cap-frame-select'),
+      btnShotFrame: P.qs('#btn-shot-frame'),
+      btnPrintFrame: P.qs('#btn-print-frame'),
+      capPreload: P.qs('#cap-preload'),
+      capMaxFrames: P.qs('#cap-max-frames'),
+      capMaxHeight: P.qs('#cap-max-height'),
+      capPause: P.qs('#cap-pause'),
+      capPrintWarning: P.qs('#cap-print-warning'),
+      btnCapCancel: P.qs('#btn-cap-cancel'),
+      capStatus: P.qs('#cap-status'),
+      capConsent: P.qs('#cap-consent'),
+      btnCapFrameConsent: P.qs('#btn-cap-frame-consent'),
+      btnBatchOpen: P.qs('#btn-batch-open'),
+      batchCard: P.qs('#batch-card'),
+      batchUrls: P.qs('#batch-urls'),
+      btnBatchLoadFile: P.qs('#btn-batch-load-file'),
+      batchFile: P.qs('#batch-file'),
+      btnBatchCheck: P.qs('#btn-batch-check'),
+      batchPreview: P.qs('#batch-preview'),
+      batchConcurrency: P.qs('#batch-concurrency'),
+      batchDelay: P.qs('#batch-delay'),
+      batchRetries: P.qs('#batch-retries'),
+      batchLimit: P.qs('#batch-limit'),
+      batchDedupeScope: P.qs('#batch-dedupe-scope'),
+      batchIncludeSource: P.qs('#batch-include-source'),
+      batchSaveInRecipe: P.qs('#batch-save-in-recipe'),
+      btnBatchStart: P.qs('#btn-batch-start'),
+      btnBatchPause: P.qs('#btn-batch-pause'),
+      btnBatchCancel: P.qs('#btn-batch-cancel'),
+      btnBatchRetry: P.qs('#btn-batch-retry'),
+      batchConsentStatus: P.qs('#batch-consent-status'),
+      batchProgress: P.qs('#batch-progress'),
+      batchTableWrap: P.qs('#batch-table-wrap'),
+      batchExportRow: P.qs('#batch-export-row'),
+      btnBatchExportCsv: P.qs('#btn-batch-export-csv'),
+      btnBatchExportJson: P.qs('#btn-batch-export-json'),
+      btnBatchExportXlsx: P.qs('#btn-batch-export-xlsx'),
+      btnBatchExportMd: P.qs('#btn-batch-export-md'),
+      quickCard: P.qs('#quick-card'),
+      btnQxEmails: P.qs('#btn-qx-emails'),
+      btnQxPhones: P.qs('#btn-qx-phones'),
+      btnQxLinks: P.qs('#btn-qx-links'),
+      btnQxImages: P.qs('#btn-qx-images'),
+      btnQxTables: P.qs('#btn-qx-tables'),
+      qxScopePage: P.qs('#qx-scope-page'),
+      qxScopeElement: P.qs('#qx-scope-element'),
+      btnQxPickScope: P.qs('#btn-qx-pick-scope'),
+      qxScopeLabel: P.qs('#qx-scope-label'),
+      qxFrameRow: P.qs('#qx-frame-row'),
+      qxFrameSelect: P.qs('#qx-frame-select'),
+      qxEmailObfuscation: P.qs('#qx-email-obfuscation'),
+      qxLinksScope: P.qs('#qx-links-scope'),
+      qxLinksSkipSpecial: P.qs('#qx-links-skip-special'),
+      qxImagesSkipSmall: P.qs('#qx-images-skip-small'),
+      qxImagesMin: P.qs('#qx-images-min'),
+      qxImagesSkipData: P.qs('#qx-images-skip-data'),
+      qxImagesCss: P.qs('#qx-images-css'),
+      qxTablesHeader: P.qs('#qx-tables-header'),
+      qxTablesKeepLinks: P.qs('#qx-tables-keep-links'),
+      qxTablesSkipHidden: P.qs('#qx-tables-skip-hidden'),
+      qxHistory: P.qs('#qx-history'),
+      qxRecipeBox: P.qs('#qx-recipe-box'),
+      qxRecipeLabel: P.qs('#qx-recipe-label'),
+      btnQxRecipeRun: P.qs('#btn-qx-recipe-run'),
+      btnQxRecipeBatch: P.qs('#btn-qx-recipe-batch'),
+      btnQxRecipeSave: P.qs('#btn-qx-recipe-save'),
+      qxStatus: P.qs('#qx-status'),
+      qxTables: P.qs('#qx-tables'),
+      btnQxPickTable: P.qs('#btn-qx-pick-table'),
+      qxTablesAll: P.qs('#qx-tables-all'),
+      qxTablesList: P.qs('#qx-tables-list'),
+      btnQxTablesExtract: P.qs('#btn-qx-tables-extract'),
+      qxResult: P.qs('#qx-result'),
+      qxTableSwitchRow: P.qs('#qx-table-switch-row'),
+      qxTableSwitch: P.qs('#qx-table-switch'),
+      qxPreviewNote: P.qs('#qx-preview-note'),
+      qxPreview: P.qs('#qx-preview'),
+      btnQxExportCsv: P.qs('#btn-qx-export-csv'),
+      btnQxExportJson: P.qs('#btn-qx-export-json'),
+      btnQxExportXlsx: P.qs('#btn-qx-export-xlsx'),
+      btnQxExportMd: P.qs('#btn-qx-export-md'),
+      btnQxCopy: P.qs('#btn-qx-copy'),
+      qxExportHint: P.qs('#qx-export-hint'),
+      qxSaveTableRow: P.qs('#qx-save-table-row'),
+      qxSaveTableName: P.qs('#qx-save-table-name'),
+      btnQxSaveTable: P.qs('#btn-qx-save-table'),
     });
+    // Karta „🧬 Dane strukturalne i podsłuch JSON” (modules/structStep.js).
+    P.cacheStructElements();
+    // „Eksport mostkowy”: skrypt z przepisu i webhook (modules/bridgeStep.js).
+    P.cacheBridgeElements();
+    // Karta „🤖 Automatyzacja” (modules/automationStep.js, v0.1.42).
+    P.cacheAutoElements();
+    // „🧩 Warstwa nad stroną” i klasyfikacja regułami (v0.1.43).
+    P.cacheLayerElements();
+    P.cacheClassifyElements();
   }
 
   function bindStaticEvents() {
@@ -251,6 +433,8 @@
       P.refreshListHighlight();
     });
     els.btnAutoDetect.addEventListener('click', P.onAutoDetect);
+    els.frameSelect.addEventListener('change', P.onFrameChange);
+    els.btnRefreshFrames.addEventListener('click', P.refreshFrames);
 
     let listSelectorTimer = null;
     els.listSelectorInput.addEventListener('input', () => {
@@ -278,50 +462,12 @@
 
     // Krok 2: pola
     els.btnPickField.addEventListener('click', P.onPickField);
+    els.btnAddComputed.addEventListener('click', P.onAddComputedField);
+    // Pobieranie obrazów z wyników (krok 5)
+    P.bindImagesEvents();
 
-    // Krok 3: paginacja
-    els.paginationEnabled.addEventListener('change', () => {
-      state.recipe.pagination.enabled = els.paginationEnabled.checked;
-      els.paginationOptions.style.display = state.recipe.pagination.enabled ? '' : 'none';
-      P.saveDraft();
-    });
-    document.querySelectorAll('input[name="pagination-mode"]').forEach((radio) =>
-      radio.addEventListener('change', (e) => {
-        state.recipe.pagination.mode = e.target.value;
-        els.btnPickPagination.style.display = e.target.value === 'click-next' ? '' : 'none';
-        P.saveDraft();
-      })
-    );
-    els.btnPickPagination.addEventListener('click', P.onPickPagination);
-    els.paginationSelectorInput.addEventListener('input', () => {
-      const p = state.recipe.pagination;
-      if (p.selectorType === 'xpath') p.selectorXPath = els.paginationSelectorInput.value;
-      else p.selector = els.paginationSelectorInput.value;
-      P.saveDraft();
-    });
-    els.btnPaginationToggleXpath.addEventListener('click', () => {
-      const p = state.recipe.pagination;
-      p.selectorType = p.selectorType === 'css' ? 'xpath' : 'css';
-      els.paginationSelectorInput.value = P.paginationSelectorValue();
-      els.btnPaginationToggleXpath.textContent = p.selectorType.toUpperCase();
-      P.saveDraft();
-    });
-    els.paginationMax.addEventListener('input', () => {
-      state.recipe.pagination.maxPages = P.clampInt(els.paginationMax.value, 1, 300, 20);
-      P.saveDraft();
-    });
-    els.paginationDelay.addEventListener('input', () => {
-      state.recipe.pagination.delayMs = P.clampInt(els.paginationDelay.value, 0, 10000, 800);
-      P.saveDraft();
-    });
-    els.paginationTimeout.addEventListener('input', () => {
-      state.recipe.pagination.stepTimeoutMs = P.clampInt(els.paginationTimeout.value, 500, 30000, 4000);
-      P.saveDraft();
-    });
-    els.dedupeEnabled.addEventListener('change', () => {
-      state.recipe.dedupe.enabled = els.dedupeEnabled.checked;
-      P.saveDraft();
-    });
+    // Krok 3: paginacja (wszystkie tryby — patrz modules/paginationStep.js)
+    P.bindPaginationEvents();
 
     // Krok 4: dane z podstron
     els.detailEnabled.addEventListener('change', () => {
@@ -335,14 +481,42 @@
     });
     els.btnAddDetailField.addEventListener('click', P.onAddDetailField);
     els.btnCloseDetailPreview.addEventListener('click', P.onCloseDetailPreview);
+    P.bindDetailEvents();
 
     // Krok 5: uruchomienie, eksport, zapis przepisu
     els.btnRun.addEventListener('click', P.onRun);
     els.btnStop.addEventListener('click', P.onStop);
+    els.btnPause.addEventListener('click', P.onPauseResume);
     els.btnExportCsv.addEventListener('click', () => P.exportRows('csv'));
     els.btnExportJson.addEventListener('click', () => P.exportRows('json'));
     els.btnExportXlsx.addEventListener('click', () => P.exportRows('xlsx'));
+    els.btnExportMd.addEventListener('click', () => P.exportRows('md'));
     els.btnSaveRecipe.addEventListener('click', P.onSaveRecipe);
+
+    // Krok 6: „Wiele URL-i naraz” (ten sam przepis na liście adresów)
+    P.bindBatchEvents();
+
+    // Zapis strony/elementu jako Markdown + „Otwórz w r.jina.ai”
+    P.bindMarkdownEvents();
+
+    // Zrzuty ekranu i druk/PDF (te same akcje co menu PPM)
+    P.bindCaptureEvents();
+
+    // „Szybkie wyciąganie” (ekstraktory jednym kliknięciem) i tryb tabeli
+    P.bindQuickEvents();
+
+    // Dane strukturalne, podsłuch JSON i endpoint jako źródło przepisu
+    P.bindStructEvents();
+
+    // Eksport jako skrypt i webhook (v0.1.41)
+    P.bindBridgeEvents();
+
+    // Automatyzacja kliknięć: nagrywanie, edytor, odtwarzanie (v0.1.42)
+    P.bindAutoEvents();
+
+    // Warstwa nad stroną (adnotacje, reguły ukrywania) i klasyfikacja regułami (v0.1.43)
+    P.bindLayerEvents();
+    P.bindClassifyEvents();
   }
 
   // ---------- Banner zgody na domenę ----------
@@ -350,24 +524,34 @@
   function renderBanner(kind, html) {
     els.domainBanner.innerHTML = `<div class="ion-banner ${kind}">${html}</div>`;
     els.listCard.style.display = 'none';
+    P.renderMarkdownCard();
+    P.renderCaptureCard();
+    P.renderQuickCard();
+    P.renderStructCard();
+    P.renderAutoCard();
+    P.renderLayerCard();
   }
 
   function renderUnsupportedPage() {
-    renderBanner('warn', 'Ta strona (np. chrome://, Web Store) nie obsługuje scrapowania.');
+    renderBanner('warn', esc(t('ppUnsupported')));
   }
 
   function renderDomainBanner() {
     if (state.domainApproved) {
-      els.domainBanner.innerHTML = `<div class="ion-banner ok">✅ Domena zatwierdzona: <strong>${P.escapeHtml(
-        state.hostname
-      )}</strong></div>`;
+      els.domainBanner.innerHTML = `<div class="ion-banner ok">${P.richHtml('ppDomainApproved', { tag: 'strong', text: state.hostname })}</div>`;
       els.listCard.style.display = '';
+      P.renderMarkdownCard();
+      P.renderCaptureCard();
+      P.renderQuickCard();
+      P.renderStructCard();
+      P.renderAutoCard();
+      P.renderLayerCard();
       return;
     }
     renderBanner(
       'warn',
-      `<span>⚠️ Domena <strong>${P.escapeHtml(state.hostname)}</strong> nie jest jeszcze zatwierdzona.</span>
-       <button id="btn-approve-domain" class="ion-btn" type="button">Zezwól</button>`
+      `<span>${P.richHtml('ppDomainNotApproved', { tag: 'strong', text: state.hostname })}</span>
+       <button id="btn-approve-domain" class="ion-btn" type="button">${esc(t('ppApproveButton'))}</button>`
     );
     document.getElementById('btn-approve-domain').addEventListener('click', onApproveDomain);
   }
@@ -382,6 +566,10 @@
     renderDomainBanner();
     await P.ensureContentInjected();
     await P.loadRecipes();
+    await P.refreshFrames();
+    // Akcja z menu PPM czekała na zgodę — wykonaj ją teraz.
+    await P.resumePendingCapture();
+    await P.refreshLayer();
   }
 
   // ---------- Render pełnego stanu (np. po wczytaniu przepisu) ----------
@@ -393,19 +581,17 @@
     els.paginationCard.style.display = hasList ? '' : 'none';
     els.runCard.style.display = hasList ? '' : 'none';
     P.renderFieldsList();
+    if (P.renderImagesCard) P.renderImagesCard();
 
-    const p = state.recipe.pagination;
-    els.paginationEnabled.checked = !!p.enabled;
-    els.paginationOptions.style.display = p.enabled ? '' : 'none';
-    els.paginationMax.value = p.maxPages;
-    els.paginationDelay.value = p.delayMs;
-    els.paginationTimeout.value = p.stepTimeoutMs;
-    els.dedupeEnabled.checked = state.recipe.dedupe.enabled !== false;
-    document.querySelectorAll('input[name="pagination-mode"]').forEach((radio) => {
-      radio.checked = radio.value === p.mode;
-    });
-    els.btnPickPagination.style.display = p.mode === 'click-next' ? '' : 'none';
-    P.renderPaginationSelectorRow();
+    P.renderPaginationOptions();
+    P.renderScheduleForm();
+    if (P.renderBatchForm) P.renderBatchForm();
+    if (P.renderFrameSelect) P.renderFrameSelect();
+    if (P.renderQuickRecipeBox) P.renderQuickRecipeBox(); // wczytany przepis typu „tabela”
+    if (P.renderWebhookForm) P.renderWebhookForm(); // webhook przepisu (krok 5)
+    if (P.renderAutoEditor) P.renderAutoEditor(); // automatyzacja kliknięć (v0.1.42)
+    if (P.renderClassifyEditor) P.renderClassifyEditor(); // klasyfikacja regułami (v0.1.43)
+    if (P.renderLayerRecipeOptions) P.renderLayerRecipeOptions(); // „pomijaj ukryte regułą” (v0.1.43)
     els.highlightList.checked = state.highlightList !== false;
   };
 })();

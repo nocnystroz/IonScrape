@@ -30,6 +30,8 @@
   console.log(`IonScrape: content script v${CONTENT_VERSION} załadowany na tej karcie.`);
 
   const MSG = IonScrape.MSG;
+  // Napisy UI (shared/strings.js jest wstrzykiwany przed tym plikiem).
+  const t = (k, ...a) => (IonScrape.t ? IonScrape.t(k, ...a) : k);
   const Overlay = IonScrape.Overlay;
   const Selector = IonScrape.Selector;
   const ListDetector = IonScrape.ListDetector;
@@ -52,7 +54,7 @@
     itemSelector = Selector.ensureRepeatableSelector(itemSelector, itemEl, matches.length);
     let matchCount;
     try {
-      matchCount = document.querySelectorAll(itemSelector).length;
+      matchCount = Selector.querySelectorAllDeep(itemSelector, document).length;
     } catch {
       matchCount = matches.length;
     }
@@ -67,7 +69,8 @@
   function handleAutoDetectLists(sendResponse) {
     const seenItems = new Set();
     const candidates = [];
-    const allEls = document.querySelectorAll('body *');
+    // Przeszukujemy też wnętrza otwartych shadow rootów (komponenty webowe).
+    const allEls = Selector.collectElementsDeep(document.body).filter((el) => el !== document.body);
     for (const parent of allEls) {
       const children = [...parent.children];
       if (children.length < 3) continue;
@@ -249,7 +252,7 @@
       // CSS: najpierw sprawdź, czy oryginalny selektor już działa tu też.
       let matched;
       try {
-        matched = container2.querySelector(field.selector);
+        matched = Selector.querySelectorDeep(field.selector, container2);
       } catch {
         matched = null;
       }
@@ -273,7 +276,7 @@
       const positional = Selector.getScopedPositionalCss(container1, el1);
       let positionalMatch;
       try {
-        positionalMatch = container2.querySelector(positional);
+        positionalMatch = Selector.querySelectorDeep(positional, container2);
       } catch {
         positionalMatch = null;
       }
@@ -286,7 +289,7 @@
         selectorXPath: field.selectorXPath,
         previewValue: Selector.extractValue(el2, 'text'),
         snippetHtml: Selector.buildHighlightedSnippet(el2),
-        warning: generalizedOk ? null : 'Selektor nie pasuje jednoznacznie na tym elemencie — sprawdź ręcznie.',
+        warning: generalizedOk ? null : t('cxSelectorAmbiguous'),
       });
     });
     return true;
@@ -309,10 +312,247 @@
     return true;
   }
 
+  // ---------- Migawka HTML do zapisu jako Markdown ----------
+  //
+  // Tylko odczyt: HtmlSnapshot pracuje na KLONIE (czyszczenie z popupów,
+  // absolutne adresy, bez script/style) — strona użytkownika zostaje
+  // nietknięta. Content script istnieje wyłącznie na zatwierdzonych
+  // domenach, więc ta funkcja działa tylko tam, gdzie reszta wtyczki.
+
+  function handlePickElementHtml(message, sendResponse) {
+    Overlay.start('markdown', {}, (el, mode, cancelled) => {
+      Overlay.stop();
+      if (cancelled || !el) {
+        sendResponse({ cancelled: true });
+        return;
+      }
+      try {
+        sendResponse(IonScrape.HtmlSnapshot.snapshotElement(el, { clean: message.clean !== false }));
+      } catch (err) {
+        sendResponse({ error: String(err) });
+      }
+    });
+    return true;
+  }
+
+  function handleGetPageHtml(message, sendResponse) {
+    try {
+      sendResponse(IonScrape.HtmlSnapshot.snapshotDocument({ clean: message.clean !== false }));
+    } catch (err) {
+      sendResponse({ error: String(err) });
+    }
+  }
+
+  // ---------- Zrzuty ekranu i druk ----------
+  //
+  // Panel steruje zrzutem krokami (shared/screenshot.js), a tu tylko
+  // przewijamy, mierzymy i przywracamy (content/screenshot.js). Druk:
+  // content/print.js. Content script istnieje wyłącznie na zatwierdzonych
+  // domenach (i w ramkach z zatwierdzonych domen).
+
+  // Ostatni element kliknięty prawym — cel pozycji menu „Zrzut / Drukuj ten
+  // element/ramkę”. composedPath()[0] sięga w głąb otwartych shadow rootów.
+  document.addEventListener(
+    'contextmenu',
+    (e) => {
+      const path = e.composedPath ? e.composedPath() : [];
+      IonScrape.Shot.setContextTarget((path && path[0] && path[0].nodeType ? path[0] : e.target) || null);
+    },
+    true
+  );
+
+  function handleShotPick(sendResponse) {
+    Overlay.start('screenshot', {}, (el, mode, cancelled) => {
+      Overlay.stop();
+      if (cancelled || !el) {
+        sendResponse({ cancelled: true });
+        return;
+      }
+      IonScrape.Shot.setPicked(el);
+      const scrollable = IonScrape.Shot.findScrollableAncestor(el);
+      sendResponse({ ok: true, tag: el.tagName.toLowerCase(), scrollable: !!scrollable });
+    });
+    return true;
+  }
+
+  async function handleAsync(promiseFactory, sendResponse) {
+    try {
+      sendResponse(await promiseFactory());
+    } catch (err) {
+      // Druk/zrzut przerwany błędem: style są już przywrócone (finally w modułach).
+      try {
+        IonScrape.Shot.finish();
+      } catch {
+        /* ignoruj */
+      }
+      sendResponse({ ok: false, error: String((err && err.message) || err) });
+    }
+  }
+
+  // ---------- „Szybkie wyciąganie” i tryb tabeli ----------
+  //
+  // Tylko odczyt (content/quickExtract.js + czysta logika
+  // shared/extractors.js). Zakres: cała strona tej ramki albo element
+  // wskazany wcześniej (scopeSelector, także przez shadow DOM).
+
+  function handleQuickExtract(message, sendResponse) {
+    try {
+      sendResponse(IonScrape.QuickExtract.run(message.kind, { scopeSelector: message.scopeSelector, options: message.options || {} }));
+    } catch (err) {
+      sendResponse({ error: String(err), rows: [], columns: [] });
+    }
+  }
+
+  function handleQuickTables(message, sendResponse) {
+    try {
+      sendResponse(IonScrape.QuickExtract.listTables({ scopeSelector: message.scopeSelector, options: message.options || {} }));
+    } catch (err) {
+      sendResponse({ error: String(err), tables: [] });
+    }
+  }
+
+  function handleQuickTableData(message, sendResponse) {
+    try {
+      sendResponse({ tables: IonScrape.QuickExtract.extractTables(message.selectors || [], message.options || {}) });
+    } catch (err) {
+      sendResponse({ error: String(err), tables: [] });
+    }
+  }
+
+  // target: 'scope' (dowolny element = zakres) | 'table' (kliknięta
+  // komórka/element → najbliższa tabela, także ARIA/CSS i w shadow DOM).
+  function handleQuickPick(message, sendResponse) {
+    Overlay.start('quick', {}, (el, mode, cancelled) => {
+      Overlay.stop();
+      if (cancelled || !el) {
+        sendResponse({ cancelled: true });
+        return;
+      }
+      try {
+        const QX = IonScrape.QuickExtract;
+        if (message.target === 'table') {
+          const table = QX.tableForElement(el);
+          if (!table) {
+            sendResponse({ error: 'no-table' });
+            return;
+          }
+          sendResponse({ table: QX.describeTable(table, 0, message.options || {}) });
+          return;
+        }
+        sendResponse({ selector: Selector.getCssSelector(el), label: QX.describeElement(el) });
+      } catch (err) {
+        sendResponse({ error: String(err) });
+      }
+    });
+    return true;
+  }
+
+  // ---------- Dane strukturalne (v0.1.40) ----------
+  //
+  // Tylko odczyt tekstu skryptów JSON i atrybutów (content/structuredData.js)
+  // — nic ze strony nie jest wykonywane. Zakres: cała ramka albo wskazany
+  // element (scopeSelector, także przez shadow DOM).
+
+  function handleStructCollect(message, sendResponse) {
+    try {
+      const SDD = IonScrape.StructDom;
+      if (!SDD) return sendResponse({ error: t('cxNoStructModule') });
+      let root = document;
+      if (message.scopeSelector) {
+        root = Selector.querySelectorDeep(message.scopeSelector, document);
+        if (!root) return sendResponse({ error: 'scope-not-found' });
+      }
+      const dataset = SDD.collect(root, message.options || {});
+      const out = { dataset };
+      // Lista „ze struktury”: kilka pierwszych elementów do wyboru ścieżek względnych.
+      if (message.listPath) {
+        const r = IonScrape.StructData.listItems(dataset, message.listPath);
+        out.items = r.items.slice(0, 3);
+        out.itemCount = r.items.length;
+        out.itemsError = r.error || null;
+      } else if (message.domList && message.domList.itemSelector) {
+        // Lista DOM: microdata/RDFa pierwszego wiersza (ścieżki względne).
+        const els = Extractor.resolveList({ list: message.domList, fields: [] });
+        out.items = els.slice(0, 3).map((el) => SDD.itemDataOf(el));
+        out.itemCount = els.length;
+      }
+      sendResponse(out);
+    } catch (err) {
+      sendResponse({ error: String(err) });
+    }
+  }
+
+  // „Weryfikacja na kolejnym elemencie” dla pola ze struktury: wartość
+  // ścieżki w 1., 2. i 3. wierszu listy (bez klikania — dane nie mają
+  // położenia na stronie).
+  function handleStructVerify(message, sendResponse) {
+    try {
+      const SD = IonScrape.StructData;
+      const SDD = IonScrape.StructDom;
+      const { list, field } = message;
+      const p = SD.parsePath(field && field.selector);
+      if (!p.ok) return sendResponse({ error: 'invalid-path', message: p.error });
+      const cache = { dataset: SDD.collect(document) };
+      const absolute = p.kind !== 'relative';
+      let contexts;
+      if (list && list.selectorType === 'struct') {
+        const r = SD.listItems(cache.dataset, list.itemSelector);
+        contexts = r.items.slice(0, 3).map((item) => ({ item }));
+      } else if (list && list.itemSelector) {
+        contexts = Extractor.resolveList({ list, fields: [] })
+          .slice(0, 3)
+          .map((el) => ({ element: el }));
+      } else contexts = [{ item: null }];
+      const values = contexts.map((c) => SDD.fieldRaw(field, cache, c));
+      if (contexts.length < 2) return sendResponse({ single: true, verified: values[0] !== null && values[0] !== undefined, values, absolute });
+      const filled = values.filter((v) => v !== null && v !== undefined && v !== '').length;
+      sendResponse({ verified: filled === values.length, values, absolute, available: contexts.length, filled });
+    } catch (err) {
+      sendResponse({ error: String(err) });
+    }
+  }
+
+  // ---------- Podsłuch JSON i endpoint (v0.1.40) ----------
+
+  function handleNet(message, sendResponse) {
+    const NC = IonScrape.NetCapture;
+    if (!NC) return sendResponse({ error: t('cxNoNetModule') });
+    try {
+      switch (message.type) {
+        case MSG.NET_ARM:
+          return sendResponse({ ...NC.arm(message.token), status: NC.status() });
+        case MSG.NET_DISARM:
+          NC.disarm();
+          return sendResponse({ ok: true, status: NC.status() });
+        case MSG.NET_STATUS:
+          if (message.pull) NC.pull();
+          return sendResponse({ status: NC.status() });
+        case MSG.NET_LIST:
+          return sendResponse({ entries: NC.list({ filter: message.filter || '' }), status: NC.status() });
+        case MSG.NET_GET:
+          return sendResponse({ entry: NC.get(message.id) });
+        case MSG.NET_CLEAR:
+          NC.clear();
+          return sendResponse({ ok: true, status: NC.status() });
+        default:
+          return sendResponse({ error: t('cxUnknownCommand') });
+      }
+    } catch (err) {
+      sendResponse({ error: String(err) });
+    }
+  }
+
   // Przelicza liczbę dopasowań dla ręcznie poprawionego selektora kontenera
   // listy (np. gdy użytkownik edytuje selektor bo strona jest dynamiczna).
   function handleCountMatches(message, sendResponse) {
     try {
+      if (message.list && message.list.selectorType === 'struct') {
+        const SD = IonScrape.StructData;
+        const SDD = IonScrape.StructDom;
+        const r = SD.listItems(SDD.collect(document), message.list.itemSelector);
+        sendResponse(r.error ? { count: 0, error: r.error } : { count: r.items.length });
+        return;
+      }
       const count = Extractor.resolveList({ list: message.list, fields: [] }).length;
       sendResponse({ count });
     } catch (err) {
@@ -323,12 +563,91 @@
   function handlePreview(message, sendResponse) {
     try {
       const rows = Extractor.extractCurrentPage(message.recipe).slice(0, 5);
-      sendResponse({ rows });
+      // Podstrona w tle (taskRunner) może poprosić o klasyfikację strony:
+      // ekran logowania/CAPTCHA zamiast podstrony nie trafia do wiersza.
+      // Gdy pola podstrony coś znalazły, strona „ma dane” (jak lista
+      // z elementami) — sygnały dają wtedy najwyżej ostrzeżenie.
+      const out = { rows };
+      if (message.guard && IonScrape.PageGuard) {
+        const filled = rows[0] && Object.entries(rows[0]).some(([k, v]) => !k.startsWith('__') && v !== null && v !== undefined && String(v).trim() !== '');
+        out.page = IonScrape.PageGuard.classify(document, { rowCount: filled ? 1 : 0 });
+      }
+      sendResponse(out);
     } catch (err) {
       sendResponse({ rows: [], error: String(err) });
     }
   }
 
+  // Strażnik strony (content/pageGuard.js) + opcjonalna migawka diagnostyczna
+  // (content/htmlSnapshot.js) — tylko gdy strona NIE jest „ok” albo gdy
+  // service worker wprost o nią prosi (DIAG_SNAPSHOT).
+  function guardPage(message, rowCount) {
+    if (!message.guard || !IonScrape.PageGuard) return {};
+    const page = IonScrape.PageGuard.classify(document, { rowCount });
+    const out = { page };
+    if (message.snapshot && page.level !== 'ok' && IonScrape.HtmlSnapshot.diagnosticSnapshot) {
+      try {
+        out.snapshot = IonScrape.HtmlSnapshot.diagnosticSnapshot({ maxBytes: message.snapshotBytes });
+      } catch {
+        /* migawka jest opcjonalna */
+      }
+    }
+    return out;
+  }
+
+  function handleDiagSnapshot(message, sendResponse) {
+    try {
+      const out = { snapshot: IonScrape.HtmlSnapshot.diagnosticSnapshot({ maxBytes: message.snapshotBytes }) };
+      if (IonScrape.PageGuard) out.page = IonScrape.PageGuard.classify(document, { rowCount: message.rowCount || 0 });
+      sendResponse(out);
+    } catch (err) {
+      sendResponse({ error: String(err) });
+    }
+  }
+
+  // ---------- API krokowe dla service workera (zadania w tle) ----------
+  //
+  // Service worker trzyma stan zadania w chrome.storage i woła te krótkie,
+  // bezstanowe kroki — dlatego zbieranie przeżywa przeładowanie strony.
+
+  // „Warstwa nad stroną” (v0.1.43): przepis z opcją „pomijaj ukryte
+  // regułą” czeka, aż nakładka wczyta reguły (content/pageLayer.js) —
+  // inaczej pierwsze zbieranie po załadowaniu strony mogłoby ich nie znać.
+  function whenLayerReady(message, fn) {
+    const PL = IonScrape.PageLayer;
+    const need = message && message.recipe && message.recipe.layer && message.recipe.layer.skipHidden;
+    if (need && PL && !PL.isReady()) {
+      PL.ready().then(fn, fn);
+      return true;
+    }
+    fn();
+    return false;
+  }
+
+  function handleExtractPage(message, sendResponse) {
+    try {
+      const recipe = message.recipe;
+      const rows = Extractor.extractCurrentPage(recipe);
+      const next = recipe.pagination ? Paginator.inspectNext(recipe.pagination) : null;
+      sendResponse({ rows, url: location.href, next, signature: Paginator.listSignature(recipe.list), ...guardPage(message, rows.length) });
+    } catch (err) {
+      sendResponse({ rows: [], error: String(err) });
+    }
+  }
+
+  async function handlePaginationStep(message, sendResponse) {
+    stopRequested = false;
+    try {
+      const fn = message.action === 'scroll' ? Paginator.scrollStep : Paginator.clickNextStep;
+      sendResponse(await fn(message.recipe, () => stopRequested));
+    } catch (err) {
+      sendResponse({ changed: false, error: String(err) });
+    }
+  }
+
+  // Historyczny tryb: cała pętla paginacji w content scripcie. Panel od
+  // v0.1.33 uruchamia zadania przez service worker (EXTRACT_PAGE /
+  // PAGINATION_STEP); ten handler zostaje dla zgodności.
   async function handleRunExtraction(message, sendResponse) {
     const { recipe, jobId } = message;
     stopRequested = false;
@@ -399,8 +718,15 @@
         sendResponse({ ok: true });
         return false;
       case MSG.PREVIEW_REQUEST:
-        handlePreview(message, sendResponse);
+        return whenLayerReady(message, () => handlePreview(message, sendResponse));
+      case MSG.EXTRACT_PAGE:
+        return whenLayerReady(message, () => handleExtractPage(message, sendResponse));
+      case MSG.DIAG_SNAPSHOT:
+        handleDiagSnapshot(message, sendResponse);
         return false;
+      case MSG.PAGINATION_STEP:
+        handlePaginationStep(message, sendResponse);
+        return true;
       case MSG.RUN_EXTRACTION:
         handleRunExtraction(message, sendResponse);
         return true;
@@ -423,8 +749,84 @@
       case MSG.AUTO_DETECT_LISTS:
         handleAutoDetectLists(sendResponse);
         return false;
+      case MSG.PICK_ELEMENT_HTML:
+        return handlePickElementHtml(message, sendResponse);
+      case MSG.GET_PAGE_HTML:
+        handleGetPageHtml(message, sendResponse);
+        return false;
+      case MSG.QUICK_EXTRACT:
+        handleQuickExtract(message, sendResponse);
+        return false;
+      case MSG.QUICK_TABLES:
+        handleQuickTables(message, sendResponse);
+        return false;
+      case MSG.QUICK_TABLE_DATA:
+        handleQuickTableData(message, sendResponse);
+        return false;
+      case MSG.QUICK_PICK:
+        return handleQuickPick(message, sendResponse);
+      case MSG.SHOT_PICK:
+        return handleShotPick(sendResponse);
+      case MSG.SHOT_PREPARE:
+        sendResponse(IonScrape.Shot.prepare(message));
+        return false;
+      case MSG.SHOT_PRELOAD:
+        stopRequested = false;
+        handleAsync(() => IonScrape.Shot.preload(message.limits, () => stopRequested), sendResponse);
+        return true;
+      case MSG.SHOT_SCROLL:
+        handleAsync(() => IonScrape.Shot.scrollTo(message.x, message.y, message.settleMs), sendResponse);
+        return true;
+      case MSG.SHOT_FINISH:
+        sendResponse(IonScrape.Shot.finish());
+        return false;
+      case MSG.FRAME_LOCATE:
+        handleAsync(() => IonScrape.Shot.locateFrame(message), sendResponse);
+        return true;
+      case MSG.FRAME_ANNOUNCE:
+        sendResponse(IonScrape.Shot.announceFrame(message.token));
+        return false;
+      case MSG.PRINT_RUN:
+        handleAsync(() => IonScrape.Print.run(message), sendResponse);
+        return true;
+      case MSG.STRUCT_COLLECT:
+        handleStructCollect(message, sendResponse);
+        return false;
+      case MSG.STRUCT_VERIFY:
+        handleStructVerify(message, sendResponse);
+        return false;
+      case MSG.NET_ARM:
+      case MSG.NET_DISARM:
+      case MSG.NET_STATUS:
+      case MSG.NET_LIST:
+      case MSG.NET_GET:
+      case MSG.NET_CLEAR:
+        handleNet(message, sendResponse);
+        return false;
+      case MSG.ENDPOINT_PAGE:
+        if (!IonScrape.EndpointPage) {
+          sendResponse({ ok: false, error: t('cxNoEndpointModule'), rows: [] });
+          return false;
+        }
+        IonScrape.EndpointPage.endpointPage(message.recipe, message.url).then(sendResponse, (err) => sendResponse({ ok: false, error: String(err), rows: [] }));
+        return true;
+      case MSG.ENDPOINT_PREVIEW:
+        if (!IonScrape.EndpointPage) {
+          sendResponse({ ok: false, error: t('cxNoEndpointModule'), rows: [] });
+          return false;
+        }
+        IonScrape.EndpointPage.endpointPreview(message.recipe, { refresh: !!message.refresh }).then(sendResponse, (err) => sendResponse({ ok: false, error: String(err), rows: [] }));
+        return true;
       default:
+        // „Warstwa nad stroną” (v0.1.43) — content/pageLayer.js.
+        if (IonScrape.PageLayer && String(message.type).startsWith('ionscrape/layer-')) return IonScrape.PageLayer.handle(message, sendResponse);
+        // Automatyzacja kliknięć (v0.1.42) — content/automation.js.
+        if (IonScrape.AutoContent && String(message.type).startsWith('ionscrape/auto-')) return IonScrape.AutoContent.handle(message, sendResponse);
         return false;
     }
   });
+
+  // „Warstwa nad stroną”: adnotacje i reguły ukrywania tej strony stosują
+  // się same przy każdym wstrzyknięciu (czyli tylko na domenach ze zgodą).
+  if (IonScrape.PageLayer) IonScrape.PageLayer.autoStart();
 })();

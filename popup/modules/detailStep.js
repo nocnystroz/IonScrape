@@ -1,17 +1,19 @@
 /*
- * IonScrape — krok 4: dane z podstron (opcjonalnie).
+ * IonScrape — krok 4: dane z podstron (opcjonalnie) — KONFIGURACJA.
  *
  * Dla każdego elementu listy wtyczka może wejść w jego link i dociągnąć
- * dodatkowe pola z podstrony. To CELOWO osobny etap, uruchamiany z panelu
- * po zakończeniu podstawowej ekstrakcji: wymaga chrome.tabs, niedostępnego
- * w content scriptach. Wymaga też, żeby panel pozostał otwarty przez cały
- * czas jego trwania.
+ * dodatkowe pola z podstrony. Sam etap wykonuje od v0.1.33 service worker
+ * (background/taskRunner.js, faza "detail") — z ograniczeniem
+ * współbieżności, odstępem między żądaniami i ponowieniami z backoffem —
+ * więc NIE wymaga otwartego panelu. Tutaj zostaje tylko konfiguracja i
+ * karta podglądu do wskazania pól na przykładowej podstronie.
  */
 (function () {
   const P = window.IonPopup;
   const { MSG, Storage, state, els } = P;
 
   const TAB_LOAD_TIMEOUT_MS = 15000;
+  const t = (k, ...a) => IonScrape.t(k, ...a);
 
   // Jeśli użytkownik zamknie kartę podglądu podstrony RĘCZNIE (przyciskiem
   // karty w przeglądarce, nie naszym "Zamknij podgląd") — bez tego
@@ -25,7 +27,9 @@
   });
 
   P.renderDetailCardVisibility = function renderDetailCardVisibility() {
-    const hrefFields = state.recipe.fields.filter((f) => f.attribute === 'href');
+    // Link do podstrony: pole z atrybutem href albo pole „ze struktury” typu URL (v0.1.40).
+    const hrefFields =
+      state.recipe.source === 'endpoint' ? [] : state.recipe.fields.filter((f) => f.attribute === 'href' || (f.selectorType === 'struct' && f.type === 'url'));
     els.detailCard.style.display = hrefFields.length ? '' : 'none';
     if (!hrefFields.length) return;
 
@@ -43,6 +47,7 @@
     els.detailEnabled.checked = !!state.recipe.detail.enabled;
     els.detailOptions.style.display = state.recipe.detail.enabled ? '' : 'none';
     P.renderDetailFieldsList();
+    P.renderDetailRunOptions();
   };
 
   P.renderDetailFieldsList = function renderDetailFieldsList() {
@@ -54,10 +59,14 @@
         <input type="text" class="detail-field-name" value="${P.escapeAttr(field.name)}" />
         <code class="ion-muted">${P.escapeHtml(field.selector)}</code>
         <button class="ion-btn danger detail-field-remove" type="button">✕</button>
-        ${P.transformRowMarkup()}`;
+        ${P.transformRowMarkup()}
+        ${P.typeRowMarkup()}`;
       P.wireTransformRow(li, field, () => P.saveDraft());
+      // Typy działają tak samo dla pól z podstron (ten sam moduł w content scripcie).
+      P.wireTypeRow(li, field, () => P.saveDraft());
       li.querySelector('.detail-field-name').addEventListener('input', (e) => {
-        field.name = e.target.value;
+        field.name = P.sanitizeNameInput(e.target.value);
+        if (field.name !== e.target.value) e.target.value = field.name;
         P.saveDraft();
       });
       li.querySelector('.detail-field-remove').addEventListener('click', () => {
@@ -92,8 +101,7 @@
     const preview = await P.sendToTab({ type: MSG.PREVIEW_REQUEST, recipe: P.buildRecipeForRun() });
     const link = preview && preview.rows && preview.rows[0] && preview.rows[0][state.recipe.detail.linkFieldName];
     if (!link) {
-      els.detailStatus.textContent =
-        'Brak przykładowego linku — upewnij się, że pole z linkiem ma wartość na pierwszym elemencie listy.';
+      els.detailStatus.textContent = t('ppDetailNoLink');
       return null;
     }
 
@@ -104,7 +112,7 @@
       } catch {
         /* zostaw surowy link w komunikacie */
       }
-      els.detailStatus.textContent = `Podstrona (${hostname}) nie jest zatwierdzona. Otwórz ją ręcznie, zatwierdź w IonScrape, i spróbuj ponownie.`;
+      els.detailStatus.textContent = t('ppDetailNotApproved', hostname);
       return null;
     }
 
@@ -126,21 +134,50 @@
     if (!tabId) return;
 
     els.btnAddDetailField.disabled = true;
-    els.btnAddDetailField.textContent = 'Kliknij element na podstronie… (Esc = anuluj)';
+    els.btnAddDetailField.textContent = t('ppDetailPicking');
     const res = await P.sendToSpecificTab(tabId, { type: MSG.START_PICK_FIELD, list: null });
     els.btnAddDetailField.disabled = false;
-    els.btnAddDetailField.textContent = '➕ Dodaj pole z podstrony';
+    els.btnAddDetailField.textContent = t('ppAddDetailField');
 
     if (!res || res.cancelled) return;
     state.recipe.detail.fields.push({
-      name: 'podstrona' + (state.recipe.detail.fields.length + 1),
+      name: t('ppDefaultDetailFieldName', state.recipe.detail.fields.length + 1),
       selector: res.selector,
       selectorType: 'css',
       attribute: res.suggestedAttribute || 'text',
       transform: P.defaultTransform(),
+      type: res.suggestedAttribute === 'src' ? 'image' : 'text',
+      typeOptions: {},
+      onError: 'empty',
     });
     P.renderDetailFieldsList();
     P.saveDraft();
+  };
+
+  // Pole z danych strukturalnych PODSTRONY (JSON-LD/microdata/OpenGraph…):
+  // wpisana ścieżka, bez otwierania karty podglądu (v0.1.40).
+  P.onAddDetailStructField = function onAddDetailStructField() {
+    const raw = (els.detailStructPath.value || '').trim();
+    const p = IonScrape.StructData.parsePath(raw);
+    if (!raw || !p.ok) {
+      els.detailStatus.textContent = t('sdVerifyInvalid', p.error || '');
+      return null;
+    }
+    const field = {
+      name: P.sanitizeNameInput(t('ppDefaultDetailFieldName', state.recipe.detail.fields.length + 1)),
+      selector: IonScrape.StructData.normalizePath(raw),
+      selectorType: 'struct',
+      attribute: 'text',
+      transform: P.defaultTransform(),
+      type: 'text',
+      typeOptions: {},
+      onError: 'empty',
+    };
+    state.recipe.detail.fields.push(field);
+    els.detailStructPath.value = '';
+    P.renderDetailFieldsList();
+    P.saveDraft();
+    return field;
   };
 
   P.onCloseDetailPreview = async function onCloseDetailPreview() {
@@ -149,63 +186,28 @@
       state.detailPreviewTabId = null;
     }
     state.ignoreTabSwitch = false;
-    els.detailStatus.textContent = 'Podgląd podstrony zamknięty.';
+    els.detailStatus.textContent = t('ppDetailPreviewClosed');
   };
 
-  // Otwiera podstronę w tle, wyciąga z niej pola i zamyka kartę.
-  // Całą podstronę traktujemy jako "listę jednoelementową" (itemSelector
-  // ':root'), więc możemy użyć tego samego silnika ekstrakcji co dla list.
-  async function fetchDetailFields(url, fields) {
-    let tab;
-    try {
-      if (!(await approvedOriginFor(url))) return { __detailError: 'domena niezatwierdzona' };
-      tab = await chrome.tabs.create({ url, active: false });
-      await P.waitForTabComplete(tab.id, TAB_LOAD_TIMEOUT_MS);
-      if (!(await P.ensureContentInjectedOnTab(tab.id))) return {};
-      const res = await P.sendToSpecificTab(tab.id, {
-        type: MSG.PREVIEW_REQUEST,
-        recipe: { list: { itemSelector: ':root', selectorType: 'css' }, fields },
+  // Ustawienia wykonania etapu w tle (współbieżność / odstęp / ponowienia).
+  P.renderDetailRunOptions = function renderDetailRunOptions() {
+    const d = state.recipe.detail;
+    els.detailConcurrency.value = d.concurrency;
+    els.detailDelay.value = d.delayMs;
+    els.detailRetries.value = d.maxRetries;
+  };
+
+  P.bindDetailEvents = function bindDetailEvents() {
+    const L = P.RecipeSchema.DETAIL_LIMITS;
+    const bind = (el, key) =>
+      el.addEventListener('input', () => {
+        const [min, max, def] = L[key];
+        state.recipe.detail[key] = P.clampInt(el.value, min, max, def);
+        P.saveDraft();
       });
-      return (res && res.rows && res.rows[0]) || {};
-    } finally {
-      if (tab) chrome.tabs.remove(tab.id).catch(() => {});
-    }
-  }
-
-  P.runDetailEnrichment = async function runDetailEnrichment() {
-    const detail = state.recipe.detail;
-    if (!detail || !detail.enabled || !detail.fields.length) return;
-    if (!state.job || !state.job.rows || !state.job.rows.length) return;
-
-    const rows = state.job.rows;
-    // Zapewnij, że KAŻDY wiersz ma z góry wszystkie klucze pól z podstrony
-    // (choćby puste) — eksport bierze nazwy kolumn z pierwszego wiersza,
-    // więc bez tego kolumny mogłyby zniknąć, gdyby akurat pierwszy wiersz
-    // nie zdołał się wzbogacić.
-    for (const row of rows) {
-      for (const f of detail.fields) if (!(f.name in row)) row[f.name] = '';
-    }
-
-    for (let i = 0; i < rows.length; i++) {
-      if (state.detailStopRequested) break;
-      els.runStatus.textContent = `Pobieranie danych z podstron (${i + 1}/${rows.length})…`;
-      const link = rows[i][detail.linkFieldName];
-      if (link) {
-        try {
-          Object.assign(rows[i], await fetchDetailFields(link, detail.fields));
-        } catch (err) {
-          rows[i].__detailError = String(err);
-        }
-      }
-      P.renderPreviewTable(rows.slice(0, 20));
-    }
-
-    await Storage.saveJobSnapshot(state.job.jobId, {
-      status: state.job.status,
-      recipeId: state.recipe.id,
-      pagesDone: state.job.pagesDone,
-      rows,
-    });
-    els.runStatus.textContent = `Zakończono ✅ (z danymi z podstron). Zebrano ${rows.length} rekordów.`;
+    bind(els.detailConcurrency, 'concurrency');
+    bind(els.detailDelay, 'delayMs');
+    bind(els.detailRetries, 'maxRetries');
+    if (els.btnAddDetailStruct) els.btnAddDetailStruct.addEventListener('click', P.onAddDetailStructField);
   };
 })();

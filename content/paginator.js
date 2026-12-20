@@ -1,7 +1,14 @@
 /*
  * IonScrape — silnik paginacji: click-next oraz infinite-scroll.
- * Działa autonomicznie wewnątrz content scriptu (nie zależy od otwartego
- * popupu), z twardymi limitami bezpieczeństwa i możliwością przerwania.
+ *
+ * Dwa sposoby użycia:
+ *  1) run() — autonomiczna pętla w content scripcie (historyczny tryb,
+ *     działa tylko dopóki strona się nie przeładuje);
+ *  2) API KROKOWE (inspectNext / clickNextStep / scrollStep) — pojedyncze,
+ *     krótkie kroki wywoływane przez service worker (background/taskRunner.js),
+ *     który trzyma stan zadania w chrome.storage. Dzięki temu zbieranie
+ *     przeżywa PRAWDZIWĄ nawigację ("Następna" jako zwykły <a href>),
+ *     tryb "podążaj za href" i wzorzec URL z licznikiem.
  */
 (function (global) {
   global.IonScrape = global.IonScrape || {};
@@ -43,7 +50,7 @@
       }
     }
     try {
-      return document.querySelector(pagination.selector);
+      return global.IonScrape.Selector.querySelectorDeep(pagination.selector, document);
     } catch {
       return null;
     }
@@ -95,10 +102,18 @@
     });
   }
 
-  function waitForCountChange(itemSelector, itemSelectorType, beforeCount, timeoutMs, shouldStop) {
-    const countNow = () =>
-      global.IonScrape.Extractor.resolveList({ list: { itemSelector, selectorType: itemSelectorType } }).length;
-    return waitForCondition(() => countNow() !== beforeCount, timeoutMs, shouldStop);
+  // "Odcisk" aktualnej listy: liczba elementów + tekst pierwszego i
+  // ostatniego. Sama liczba nie wystarcza: klasyczna paginacja AJAX
+  // PODMIENIA 20 elementów na 20 innych — liczba się nie zmienia, a strona
+  // jak najbardziej tak.
+  function listSignature(list) {
+    const items = global.IonScrape.Extractor.resolveList({ list });
+    const text = (el) => (el ? (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 200) : '');
+    return `${items.length}|${text(items[0])}|${text(items[items.length - 1])}`;
+  }
+
+  function waitForListChange(list, beforeSignature, timeoutMs, shouldStop) {
+    return waitForCondition(() => listSignature(list) !== beforeSignature, timeoutMs, shouldStop);
   }
 
   function waitForHeightChange(beforeHeight, timeoutMs, shouldStop) {
@@ -126,9 +141,9 @@
       const nextEl = resolvePaginationElement(p);
       if (!nextEl || isDisabled(nextEl)) break;
 
-      const before = global.IonScrape.Extractor.resolveList(recipe).length;
+      const before = listSignature(recipe.list);
       nextEl.click();
-      const changed = await waitForCountChange(recipe.list.itemSelector, recipe.list.selectorType, before, stepTimeoutMs, shouldStop);
+      const changed = await waitForListChange(recipe.list, before, stepTimeoutMs, shouldStop);
       if (!changed || shouldStop()) break;
       await delay(delayMs, shouldStop);
     }
@@ -203,5 +218,62 @@
     return allRows;
   }
 
-  global.IonScrape.Paginator = { run };
+  // ---------------- API krokowe (sterowane z service workera) ----------------
+
+  // Odnośnik "rel=next" jako fallback dla trybu "podążaj za href", gdy
+  // użytkownik nie wskazał przycisku — wiele stron (i większość CMS-ów)
+  // publikuje go w <head> właśnie dla robotów.
+  function findRelNext() {
+    return document.querySelector('link[rel~="next"][href], a[rel~="next"][href]');
+  }
+
+  // Opis elementu "Następna": czy istnieje, czy jest nieaktywny i dokąd
+  // prowadzi (absolutny href — właściwość DOM rozwiązuje adresy względne).
+  function inspectNext(pagination) {
+    let el = resolvePaginationElement(pagination);
+    let source = 'selector';
+    if (!el && pagination && (pagination.mode === 'next-href' || !pagination.selector)) {
+      el = findRelNext();
+      source = 'rel-next';
+    }
+    if (!el) return { found: false, disabled: true, href: null, source: null };
+    const link = el.closest && el.closest('a[href], area[href]');
+    const holder = el.hasAttribute && el.hasAttribute('href') ? el : link;
+    let href = holder ? holder.href || holder.getAttribute('href') : null;
+    if (href && /^\s*javascript:/i.test(href)) href = null;
+    if (href && holder && holder.getAttribute('href') === '#') href = null;
+    return {
+      found: true,
+      disabled: source === 'selector' ? isDisabled(el) : false,
+      href: href || null,
+      text: (el.textContent || '').trim().slice(0, 40),
+      source,
+    };
+  }
+
+  // Jeden krok "kliknij Następna i poczekaj na zmianę listy". Jeśli klik
+  // spowoduje przeładowanie strony, ten kontekst JS zginie i odpowiedź nie
+  // dotrze — service worker rozpozna to jako nawigację i będzie
+  // kontynuował na nowej stronie.
+  async function clickNextStep(recipe, shouldStop = () => false) {
+    const p = recipe.pagination || {};
+    const nextEl = resolvePaginationElement(p);
+    if (!nextEl || isDisabled(nextEl)) return { changed: false, reason: 'no-next' };
+    const before = listSignature(recipe.list);
+    nextEl.click();
+    const changed = await waitForListChange(recipe.list, before, p.stepTimeoutMs || DEFAULT_STEP_TIMEOUT_MS, shouldStop);
+    return { changed, reason: changed ? null : 'no-change' };
+  }
+
+  async function scrollStep(recipe, shouldStop = () => false) {
+    const p = recipe.pagination || {};
+    const before = document.documentElement.scrollHeight;
+    window.scrollTo(0, before);
+    const changed = await waitForHeightChange(before, p.stepTimeoutMs || DEFAULT_STEP_TIMEOUT_MS, shouldStop);
+    return { changed, reason: changed ? null : 'no-growth' };
+  }
+
+  // waitForCondition/delay wykorzystuje też doładowanie treści przed
+  // zrzutem ekranu i drukiem (content/screenshot.js).
+  global.IonScrape.Paginator = { run, inspectNext, clickNextStep, scrollStep, listSignature, resolvePaginationElement, isDisabled, waitForCondition, delay };
 })(window);

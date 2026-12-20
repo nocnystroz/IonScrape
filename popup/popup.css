@@ -142,6 +142,7 @@
 
 .ion-recipe-bar {
   display: flex;
+  flex-wrap: wrap; /* EN: „🔁 Run in background” dłuższe niż PL — przyciski schodzą do nowej linii zamiast wychodzić poza panel */
   gap: 6px;
   align-items: center;
   margin-bottom: 10px;
@@ -286,3 +287,305 @@
 .ion-detail-howto li {
   margin-bottom: 5px;
 }
+
+/* ---- v0.1.33: paginacja przez nawigację, ramki, zadania w tle ---- */
+.ion-pagination-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 6px;
+}
+#pagination-mode-hint { margin-bottom: 6px; }
+.ion-wrap-anywhere { overflow-wrap: anywhere; }
+.ion-run-status-bad { color: var(--ion-danger); }
+.ion-run-hint { font-size: 11px; margin: 4px 0; }
+.ion-schedule-form { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+#frame-status:empty { display: none; }
+
+/* Zapis strony/elementu jako Markdown */
+.ion-md-preview {
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ion-jina-row {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--ion-border);
+}
+
+/* Zrzuty ekranu i druk */
+.ion-cap-warning {
+  font-size: 11px;
+  margin: 6px 0;
+  padding: 6px 8px;
+  border-left: 3px solid var(--ion-border);
+}
+#cap-status:empty { display: none; }
+#cap-consent { margin-top: 6px; }
+
+/* „Wiele URL-i naraz” (modules/batchStep.js) */
+.ion-batch-urls {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 8px 0 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  resize: vertical;
+}
+.ion-batch-table-wrap { max-height: 260px; overflow: auto; margin-top: 6px; }
+.ion-batch-preview-list { margin: 4px 0; padding-left: 18px; }
+.ion-batch-status { font-weight: 600; white-space: nowrap; }
+.ion-batch-status-ok { color: var(--ion-success, #1a7f37); }
+.ion-batch-status-error,
+.ion-batch-status-blocked { color: var(--ion-danger); }
+.ion-batch-status-skipped,
+.ion-batch-status-pending { color: var(--ion-muted, #6b7280); }
+
+/* „Szybkie wyciąganie” (karta ⚡) */
+.ion-qx-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.ion-qx-kind.ion-qx-active { border-color: var(--ion-primary); background: rgba(15, 110, 92, 0.1); font-weight: 600; }
+.ion-qx-scope { align-items: center; }
+.ion-qx-tables-list { max-height: 240px; overflow: auto; margin: 6px 0; }
+.ion-qx-table {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  border: 1px solid var(--ion-border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-bottom: 4px;
+  cursor: pointer;
+}
+.ion-qx-table:hover { border-color: var(--ion-primary); background: rgba(15, 110, 92, 0.06); }
+.ion-qx-table-body { display: block; min-width: 0; flex: 1; }
+.ion-qx-table .count { font-weight: 700; color: var(--ion-primary); margin-left: 6px; }
+.ion-qx-table .sample { color: var(--ion-text-muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ion-qx-badge { display: inline-block; font-size: 10px; border: 1px solid var(--ion-border); border-radius: 8px; padding: 0 5px; margin-left: 4px; color: var(--ion-text-muted); }
+.ion-qx-preview { max-height: 260px; overflow: auto; margin-top: 6px; }
+.ion-qx-export { flex-wrap: wrap; }
+.ion-qx-recipe { border: 1px dashed var(--ion-primary); border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
+
+/* v0.1.38 — typy pól, pola obliczane, obrazy, import/eksport przepisów */
+.ion-preview-table td.ion-cell-error { color: var(--ion-danger); }
+.ion-preview-table td.ion-cell-number { text-align: right; font-variant-numeric: tabular-nums; }
+.ion-badge { display: inline-block; padding: 1px 6px; border-radius: 8px; font-size: 11px; background: var(--ion-border, #ddd); }
+.ion-badge-computed { background: #e8e0ff; color: #4b2ea8; }
+.ion-field-computed { border-left: 3px solid #b9a6ff; padding-left: 6px; }
+.ion-type-order, .ion-cmp-hint { font-size: 11px; margin: 4px 0; }
+.ion-rt-preview .rt-items { list-style: none; padding: 0; margin: 6px 0; }
+.ion-rt-preview .rt-item { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--ion-border, #eee); }
+.ion-recipe-bar-empty { justify-content: flex-end; }
+
+/* Walidacja wyniku (v0.1.39) */
+.ion-preview-table tr.ion-row-invalid td { background: rgba(198, 40, 40, 0.07); }
+.ion-validation-summary { margin: 6px 0; font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
+.ion-validation-bad { color: var(--ion-danger); }
+.ion-validation-alerts ul { margin: 2px 0 0 16px; padding: 0; }
+
+/* v0.1.40 — dane strukturalne, drzewo JSON, podsłuch JSON, endpoint */
+.ion-sd-blocks { display: flex; flex-direction: column; gap: 3px; max-height: 180px; overflow: auto; margin: 6px 0; }
+.ion-sd-block, .ion-net-row {
+  text-align: left;
+  border: 1px solid var(--ion-border);
+  border-radius: 5px;
+  background: transparent;
+  padding: 4px 6px;
+  font-size: 12px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.ion-sd-block.ion-sd-active, .ion-net-row.ion-sd-active { border-color: var(--ion-primary); box-shadow: inset 3px 0 0 var(--ion-primary); }
+.ion-sd-block.ion-sd-bad { color: var(--ion-danger); cursor: default; }
+.ion-sd-search { flex: 1 1 140px; width: 100%; box-sizing: border-box; margin: 4px 0; }
+.ion-json-tree { max-height: 300px; overflow: auto; border: 1px solid var(--ion-border); border-radius: 6px; padding: 4px 6px; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.jt-children { padding-left: 14px; border-left: 1px dotted var(--ion-border); margin-left: 4px; }
+.jt-line { white-space: nowrap; }
+.jt-toggle { display: inline-block; width: 12px; cursor: pointer; color: var(--ion-text-muted); }
+.jt-key { cursor: pointer; color: var(--ion-primary); }
+.jt-val { cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
+.jt-string { color: #0b7a3b; }
+.jt-number { color: #a14f00; }
+.jt-boolean, .jt-null { color: #7a3fb0; }
+.jt-object, .jt-array { color: var(--ion-text-muted); }
+.jt-selected { background: rgba(80, 120, 255, 0.14); border-radius: 3px; }
+.jt-search-hit { cursor: pointer; }
+.jt-more { margin: 2px 0; font-size: 11px; padding: 1px 6px; }
+.ion-sd-selected { margin: 4px 0; font-size: 12px; }
+.ion-sd-selected code { display: block; }
+.ion-sd-badge { align-self: center; }
+.ion-net-section { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--ion-border); }
+.ion-net-privacy { margin-top: 4px; }
+.ion-net-list { display: flex; flex-direction: column; gap: 3px; max-height: 220px; overflow: auto; margin: 6px 0; }
+.ion-net-group > summary { cursor: pointer; font-size: 12px; overflow-wrap: anywhere; }
+.ion-net-head { font-size: 12px; margin: 4px 0; }
+.ion-net-warn { color: var(--ion-danger); }
+.ion-ep-label { display: block; margin: 4px 0; }
+.ion-ep-label input[type="text"] { width: 100%; box-sizing: border-box; }
+.ion-ep-fields { list-style: none; padding: 0; margin: 4px 0; }
+.ion-ep-fields input.ep-field-name { width: 90px; }
+.ion-ep-fields input.ep-field-path { flex: 1 1 140px; }
+
+/* Eksport jako skrypt i webhook (v0.1.41, modules/bridgeStep.js) */
+.ion-cg-preview {
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre;
+  font-size: 11px;
+  line-height: 1.35;
+  background: #f6f7f9;
+  border: 1px solid #dde1e6;
+  border-radius: 6px;
+  padding: 8px;
+  margin: 6px 0 0;
+}
+.ion-cg-notes ul {
+  margin: 2px 0 6px 18px;
+  padding: 0;
+}
+.ion-wh-privacy {
+  background: #fff7e6;
+  border: 1px solid #f0c36d;
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin: 4px 0 6px;
+  font-size: 12px;
+}
+.ion-wh-warn {
+  color: #8a5a00;
+  font-size: 12px;
+  margin: 2px 0 6px;
+}
+.ion-wh-box label {
+  display: block;
+  margin: 4px 0;
+}
+
+/* ---------- 🤖 Automatyzacja (v0.1.42) ---------- */
+.ion-au-warning {
+  font-size: 12px;
+  margin: 6px 0;
+}
+.ion-au-steps,
+.ion-au-children {
+  margin: 6px 0;
+  padding-left: 0;
+  list-style: none;
+}
+.ion-au-children {
+  margin-left: 14px;
+  border-left: 2px solid #c4b5fd;
+  padding-left: 6px;
+}
+.ion-au-step {
+  border: 1px solid #dde1e6;
+  border-radius: 6px;
+  padding: 4px 6px;
+  margin: 4px 0;
+  background: #fff;
+}
+.ion-au-step.disabled {
+  opacity: 0.55;
+}
+.ion-au-step-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.ion-au-num {
+  font-weight: 600;
+  min-width: 22px;
+}
+.ion-au-desc {
+  flex: 1 1 140px;
+  word-break: break-word;
+  font-size: 12px;
+}
+.ion-au-step-head button {
+  padding: 1px 5px;
+  font-size: 12px;
+  border: 1px solid #c9ced6;
+  background: #f6f7f9;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.ion-au-edit label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 3px 8px 3px 0;
+  font-size: 12px;
+}
+.ion-au-edit input[type='text'] {
+  min-width: 160px;
+}
+.ion-au-branch {
+  font-size: 11px;
+  color: #6b21a8;
+  margin: 4px 0 0;
+}
+.ion-au-inputs {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+.ion-au-confirm {
+  border: 2px solid #7c3aed;
+  border-radius: 6px;
+  padding: 8px;
+  margin: 6px 0;
+  background: #faf5ff;
+}
+.ion-au-confirm-list {
+  max-height: 180px;
+  overflow: auto;
+  font-size: 12px;
+  margin: 4px 0;
+}
+.ion-au-log {
+  max-height: 200px;
+  overflow: auto;
+  font-size: 12px;
+  margin: 4px 0;
+  padding-left: 18px;
+}
+.ion-au-log .err {
+  color: #b42318;
+}
+.ion-au-log .warn {
+  color: #8a5a00;
+}
+#au-progress {
+  width: 100%;
+}
+.ion-au-errors {
+  color: #b42318;
+}
+
+/* ---- „🧩 Warstwa nad stroną” i klasyfikacja regułami (v0.1.43) ---- */
+.ion-ly-block { display: block; margin: 4px 0; }
+.ion-ly-editor { margin: 6px 0; padding: 8px; border: 1px solid rgba(99, 102, 241, 0.35); border-radius: 6px; background: rgba(99, 102, 241, 0.04); }
+.ion-ly-editor select { max-width: 100%; }
+.ion-ly-note { width: 100%; box-sizing: border-box; margin: 4px 0; font: inherit; }
+.ion-ly-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.ion-ly-tag { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border: 2px solid #6366f1; border-radius: 10px; font-size: 12px; }
+.ion-ly-list { list-style: none; margin: 4px 0; padding: 0; }
+.ion-ly-list li { display: flex; align-items: center; gap: 6px; padding: 3px 6px; margin: 2px 0; border-left: 4px solid #6366f1; background: rgba(0, 0, 0, 0.03); border-radius: 3px; font-size: 12px; }
+.ion-ly-list li.disabled { opacity: 0.55; }
+.ion-ly-list li.ion-muted { border-left-color: transparent; background: none; }
+.ion-ly-desc { flex: 1 1 auto; overflow-wrap: anywhere; }
+.ion-ly-mini { padding: 1px 6px; font-size: 11px; }
+.ion-ly-export { flex-basis: 100%; font-size: 12px; gap: 8px; }
+.ion-cl-box { margin-top: 6px; }
+.ion-cl-rules { margin: 4px 0; padding-left: 18px; }
+.ion-cl-rule { margin: 4px 0; padding: 4px; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 4px; }
+.ion-cl-rule.disabled { opacity: 0.55; }
+.ion-cl-cond { margin-left: 14px; }
+.ion-cl-cond textarea { width: 160px; font: inherit; }
+.ion-cl-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0; font-size: 12px; }
+.ion-cl-chip { padding: 0 6px; border: 1px solid rgba(0, 0, 0, 0.2); border-radius: 10px; background: #fff; cursor: pointer; font-size: 12px; }
+.ion-cl-chip.active { background: #6366f1; color: #fff; border-color: #6366f1; }

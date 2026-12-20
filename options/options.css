@@ -66,3 +66,81 @@
   font-size: 12px;
   color: var(--ion-text-muted);
 }
+
+/* ---- v0.1.33: zadania w tle, harmonogram, historia ---- */
+.ion-recipe-row-wrap { flex-wrap: wrap; }
+.ion-recipe-actions,
+.ion-task-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.ion-task-row,
+.ion-history-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ion-border);
+  font-size: 12.5px;
+}
+.ion-task-row:last-child,
+.ion-history-row:last-child { border-bottom: none; }
+.ion-task-main { min-width: 0; flex: 1; }
+.ion-wrap-anywhere { overflow-wrap: anywhere; }
+.ion-status-running, .ion-status-queued { background: #e8f1fd; color: #1d5fae; }
+.ion-status-paused { background: var(--ion-warning-bg); color: #8a5a00; }
+.ion-status-done { background: #eaf7f0; color: #1a7d46; }
+.ion-status-stopped { background: #f4f4f4; color: #666; }
+.ion-status-error, .ion-status-blocked, .ion-status-rejected { background: #fdecea; color: var(--ion-danger); }
+.ion-retention-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.ion-retention-row input { border: 1px solid var(--ion-border); border-radius: 6px; padding: 4px 6px; }
+.ion-schedule-slot { padding: 8px 0 4px; }
+.ion-schedule-form { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.ion-schedule-form .ion-field-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ion-schedule-form input, .ion-schedule-form select { border: 1px solid var(--ion-border); border-radius: 6px; padding: 3px 5px; }
+.btn-save-schedule { margin-top: 6px; align-self: flex-start; }
+
+/* v0.1.38 — import/eksport przepisów */
+.ion-rt-row { margin-bottom: 6px; }
+.ion-rt-select { margin-right: 4px; }
+.ion-rt-preview .rt-items { list-style: none; padding: 0; margin: 6px 0; }
+.ion-rt-preview .rt-item { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid #eee; }
+
+/* Alerty danych i migawki diagnostyczne (v0.1.39) */
+.ion-alert-row, .ion-snapshot-row { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.08); }
+.ion-alert-row.ion-alert-error strong { color: #c62828; }
+.ion-alert-row.ion-alert-dismissed { opacity: 0.55; }
+.ion-history-validation.ion-validation-bad { color: #c62828; }
+.ion-snap-privacy { color: #b45309; }
+
+/* Webhooki (v0.1.41, webhooksView.js) */
+.ion-webhook-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid #eee;
+}
+.ion-badge.webhook {
+  background: #fff1d6;
+  color: #8a5a00;
+}
+
+/* „🧩 Warstwa nad stroną” (v0.1.43) */
+#layer-opt-card h4 { margin: 12px 0 4px; }
+.ion-section-subtitle { margin: 8px 0 2px; font-weight: 600; }
+.lyo-ann-row { padding: 6px 8px; margin: 4px 0; }
+.lyo-tag-row { gap: 6px; }
+.lyo-rule-row { gap: 6px; }

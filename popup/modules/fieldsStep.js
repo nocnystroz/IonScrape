@@ -1,11 +1,14 @@
 /*
  * IonScrape — krok 2: pola do zebrania z każdego elementu listy.
  * Wskazywanie, edycja selektora, transformacje wartości i weryfikacja
- * selektora na innym elemencie listy ("wrapper induction").
+ * selektora na innym elemencie listy ("wrapper induction"), typy pól,
+ * selektor względny i pola obliczane (UI: modules/fieldTypesUI.js),
+ * reguły walidacji i progi alertów (UI: modules/validationUI.js).
  */
 (function () {
   const P = window.IonPopup;
   const { MSG, Storage, state, els } = P;
+  const t = (k, ...a) => IonScrape.t(k, ...a);
 
   // Ile instancji listy maksymalnie warto potwierdzić ręcznie
   // (oryginał + 2 kolejne).
@@ -13,6 +16,8 @@
 
   P.onPickField = async function onPickField() {
     if (!state.recipe.list) return;
+    // Lista „ze struktury” nie ma elementów do klikania — pola wybiera się z drzewa.
+    if (state.recipe.list.selectorType === 'struct') return P.openStructPicker && P.openStructPicker();
     P.setPicking('field', els.btnPickField);
     const res = await P.sendToTab({ type: MSG.START_PICK_FIELD, list: state.recipe.list });
     P.clearPicking(els.btnPickField);
@@ -23,7 +28,7 @@
   P.applyFieldResult = function applyFieldResult(res) {
     state.recipe.fields.push({
       id: Storage.genId(),
-      name: 'pole' + (state.recipe.fields.length + 1),
+      name: t('ppDefaultFieldName', state.recipe.fields.length + 1),
       selector: res.selector,
       selectorXPath: res.selectorXPath,
       selectorType: 'css',
@@ -34,6 +39,12 @@
       verifyStatus: null,
       verifyWarning: null,
       transform: P.defaultTransform(),
+      kind: 'selector',
+      // Pole wskazane na obrazku od razu dostaje typ „obraz” (adres absolutny, srcset).
+      type: res.suggestedAttribute === 'src' ? 'image' : 'text',
+      typeOptions: {},
+      onError: 'empty',
+      relative: { mode: 'none', label: '', offset: 1 },
     });
     P.renderFieldsList();
     P.schedulePreview();
@@ -58,14 +69,14 @@
       btn.style.display = 'none';
     } else {
       btn.style.display = '';
-      btn.textContent = `🔍 Zweryfikuj na innym elemencie listy (${field.verifiedUpTo}/${maxSamples})`;
+      btn.textContent = t('ppVerifyButtonProgress', field.verifiedUpTo, maxSamples);
     }
 
     if (field.verifyStatus === 'ok') {
-      status.textContent = `✅ Potwierdzono na ${field.verifiedUpTo} elementach`;
+      status.textContent = t('ppVerifyOk', field.verifiedUpTo);
       status.style.color = '';
     } else if (field.verifyStatus === 'warn') {
-      status.textContent = `⚠️ ${field.verifyWarning || 'Selektor może nie pasować do wszystkich elementów — sprawdź ręcznie.'}`;
+      status.textContent = `⚠️ ${field.verifyWarning || t('ppVerifyWarnDefault')}`;
       status.style.color = 'var(--ion-danger)';
     } else {
       status.textContent = '';
@@ -79,7 +90,7 @@
     if (!list) return;
     const originalText = btn.textContent;
     btn.disabled = true;
-    btn.textContent = 'Kliknij to samo pole na innej karcie/wierszu listy… (Esc = anuluj)';
+    btn.textContent = t('ppVerifyPicking');
     const res = await P.sendToTab({
       type: MSG.VERIFY_FIELD,
       list,
@@ -90,12 +101,12 @@
 
     if (!res || res.cancelled) return;
     if (res.error === 'not-enough-items') {
-      status.textContent = `Lista ma tylko ${res.available} widocznych elementów — nie ma czego dalej sprawdzać.`;
+      status.textContent = t('ppVerifyNotEnough', res.available);
       btn.style.display = 'none';
       return;
     }
     if (res.sameAsOriginal) {
-      status.textContent = 'To ten sam element, z którego pochodzi pole — kliknij inną kartę/wiersz na liście.';
+      status.textContent = t('ppVerifySame');
       return;
     }
 
@@ -118,55 +129,157 @@
   }
 
   function fieldRowMarkup(field) {
+    const esc = P.escapeHtml;
     return `
       <input type="text" class="field-name" value="${P.escapeAttr(field.name)}" />
       <select class="field-attr">
-        <option value="text">Tekst</option>
-        <option value="href">Link (href)</option>
-        <option value="src">Obraz (src)</option>
-        <option value="html">HTML</option>
-        <option value="custom">Atrybut…</option>
+        <option value="text">${esc(t('ppAttrText'))}</option>
+        <option value="href">${esc(t('ppAttrHref'))}</option>
+        <option value="src">${esc(t('ppAttrSrc'))}</option>
+        <option value="image">${esc(t('ppAttrImage'))}</option>
+        <option value="html">${esc(t('ppAttrHtml'))}</option>
+        <option value="custom">${esc(t('ppAttrCustom'))}</option>
       </select>
-      <input type="text" class="field-custom-attr" placeholder="np. data-id" style="display:none; width:70px;" />
-      <button class="ion-btn secondary field-toggle-xpath" type="button" title="Przełącz CSS/XPath">${field.selectorType.toUpperCase()}</button>
+      <input type="text" class="field-custom-attr" placeholder="${P.escapeAttr(t('ppAttrCustomPh'))}" style="display:none; width:70px;" />
+      <button class="ion-btn secondary field-toggle-xpath" type="button" title="${P.escapeAttr(t('ppToggleXpathTitle'))}">${field.selectorType.toUpperCase()}</button>
       <button class="ion-btn danger field-remove" type="button">✕</button>
       <input type="text" class="field-selector ion-selector-input" style="flex-basis:100%;" spellcheck="false" value="${P.escapeAttr(P.fieldSelectorValue(field))}" />
       <div class="ion-field-verify-row" style="flex-basis:100%; display:flex; align-items:center; gap:6px;">
-        <button class="ion-btn secondary field-verify" type="button">🔍 Zweryfikuj na kolejnym elemencie</button>
+        <button class="ion-btn secondary field-verify" type="button">${esc(t('ppVerifyButton'))}</button>
         <span class="field-verify-status ion-muted"></span>
       </div>
+      ${P.relativeRowMarkup()}
       <details class="ion-snippet-details field-snippet-details" style="flex-basis:100%; display:${field.snippetHtml ? '' : 'none'};">
-        <summary>Podgląd HTML ▾</summary>
+        <summary>${esc(t('ppSnippetSummary'))}</summary>
         <pre class="ion-code-snippet"><code class="field-snippet-code">${field.snippetHtml || ''}</code></pre>
       </details>
-      ${P.transformRowMarkup()}`;
+      ${P.transformRowMarkup()}
+      ${P.typeRowMarkup()}
+      ${P.validationRowMarkup()}`;
+  }
+
+  // ---------- Pole „ze struktury” (v0.1.40) ----------
+  //
+  // Selektor = ścieżka w danych strukturalnych (shared/structuredData.js).
+  // Typy, czyszczenie i walidacja — te same widżety co dla pól CSS/XPath.
+  function structRowMarkup(field) {
+    return `
+      <input type="text" class="field-name" value="${P.escapeAttr(field.name)}" />
+      <span class="ion-qx-badge ion-sd-badge" data-str-title="sdFieldPathTitle">${P.escapeHtml(IonScrape.t('sdFieldBadge'))}</span>
+      <button class="ion-btn danger field-remove" type="button">✕</button>
+      <input type="text" class="field-selector ion-selector-input" style="flex-basis:100%;" spellcheck="false" title="${P.escapeAttr(IonScrape.t('sdFieldPathTitle'))}" value="${P.escapeAttr(field.selector || '')}" />
+      <div class="ion-field-verify-row" style="flex-basis:100%; display:flex; align-items:center; gap:6px;">
+        <button class="ion-btn secondary field-verify" type="button">${P.escapeHtml(IonScrape.t('sdVerifyButton'))}</button>
+        <span class="field-verify-status ion-muted ion-wrap-anywhere"></span>
+      </div>
+      ${P.transformRowMarkup()}
+      ${P.typeRowMarkup()}
+      ${P.validationRowMarkup()}`;
+  }
+
+  function verifyValuesText(values) {
+    return (values || []).map((v) => (v === null || v === undefined || v === '' ? IonScrape.t('sdVerifyEmpty') : String(v).slice(0, 40))).join(' · ');
+  }
+
+  P.verifyStructField = async function verifyStructField(field, status) {
+    const res = await P.sendToTab({ type: MSG.STRUCT_VERIFY, list: P.buildRecipeForRun().list, field: { selector: field.selector, selectorType: 'struct' } });
+    if (!res) return null;
+    let text;
+    let bad = false;
+    if (res.error === 'invalid-path') {
+      text = t('sdVerifyInvalid', res.message || '');
+      bad = true;
+    } else if (res.error) {
+      text = t('qxErrorFailed', res.error);
+      bad = true;
+    } else if (res.single) {
+      text = t('sdVerifySingle', verifyValuesText(res.values));
+      bad = !res.verified;
+    } else if (res.absolute) text = t('sdVerifyAbsolute', verifyValuesText(res.values.slice(0, 1)));
+    else {
+      text = t(res.verified ? 'sdVerifyOk' : 'sdVerifyWarn', res.filled, res.available, verifyValuesText(res.values));
+      bad = !res.verified;
+    }
+    field.verifyStatus = bad ? 'warn' : 'ok';
+    field.verifyWarning = text;
+    if (status) {
+      status.textContent = text;
+      status.style.color = bad ? 'var(--ion-danger)' : '';
+    }
+    return res;
+  };
+
+  function renderStructRow(li, field, changed) {
+    li.classList.add('ion-field-struct');
+    li.innerHTML = structRowMarkup(field);
+    IonScrape.applyStrings(li);
+    renderFieldTransformRow(li, field);
+    P.wireTypeRow(li, field, changed);
+    P.wireValidationRow(li, field, changed);
+    wireNameAndRemove(li, field);
+    const status = li.querySelector('.field-verify-status');
+    if (field.verifyWarning) {
+      status.textContent = field.verifyWarning;
+      status.style.color = field.verifyStatus === 'warn' ? 'var(--ion-danger)' : '';
+    }
+    li.querySelector('.field-verify').addEventListener('click', () => P.verifyStructField(field, status));
+    li.querySelector('.field-selector').addEventListener('input', (e) => {
+      field.selector = e.target.value;
+      field.verifyStatus = null;
+      field.verifyWarning = null;
+      P.schedulePreview();
+      P.saveDraft();
+    });
   }
 
   P.renderFieldsList = function renderFieldsList() {
     els.fieldsList.innerHTML = '';
+    const changed = () => {
+      P.schedulePreview();
+      P.saveDraft();
+      P.renderComputedPreviews();
+    };
     state.recipe.fields.forEach((field) => {
       const li = document.createElement('li');
       li.className = 'ion-field-row';
+      if (!field.id) field.id = Storage.genId();
       li.dataset.fieldId = field.id;
+
+      // Pole obliczane: bez selektora i weryfikacji — operacja + typ + czyszczenie.
+      if (field.kind === 'computed') {
+        li.classList.add('ion-field-computed');
+        li.innerHTML = P.computedRowMarkup(field) + P.validationRowMarkup();
+        P.wireComputedRow(li, field, changed);
+        P.wireValidationRow(li, field, changed);
+        wireNameAndRemove(li, field);
+        els.fieldsList.appendChild(li);
+        return;
+      }
+
+      if (field.selectorType === 'struct') {
+        renderStructRow(li, field, changed);
+        els.fieldsList.appendChild(li);
+        return;
+      }
+
       li.innerHTML = fieldRowMarkup(field);
 
       renderFieldVerifyRow(li, field);
       renderFieldTransformRow(li, field);
+      P.wireTypeRow(li, field, changed);
+      P.wireRelativeRow(li, field, changed);
+      P.wireValidationRow(li, field, changed);
 
       const attrSelect = li.querySelector('.field-attr');
       const customAttrInput = li.querySelector('.field-custom-attr');
-      const isKnownAttr = ['text', 'href', 'src', 'html'].includes(field.attribute);
+      const isKnownAttr = ['text', 'href', 'src', 'image', 'html'].includes(field.attribute);
       attrSelect.value = isKnownAttr ? field.attribute : 'custom';
       if (!isKnownAttr) {
         customAttrInput.style.display = '';
         customAttrInput.value = field.attribute;
       }
 
-      li.querySelector('.field-name').addEventListener('input', (e) => {
-        field.name = e.target.value;
-        P.schedulePreview();
-        P.saveDraft();
-      });
+      wireNameAndRemove(li, field);
       attrSelect.addEventListener('change', (e) => {
         const v = e.target.value;
         if (v === 'custom') {
@@ -200,15 +313,32 @@
         P.schedulePreview();
         P.saveDraft();
       });
-      li.querySelector('.field-remove').addEventListener('click', () => {
-        state.recipe.fields = state.recipe.fields.filter((f) => f.id !== field.id);
-        P.renderFieldsList();
-        P.schedulePreview();
-        P.saveDraft();
-      });
-
       els.fieldsList.appendChild(li);
     });
     P.renderDetailCardVisibility();
+    P.renderComputedPreviews();
+    if (P.renderRecipeValidation) P.renderRecipeValidation();
   };
+
+  // Nazwa pola (bez zarezerwowanego „__”) i usuwanie — wspólne dla pól z
+  // selektorem i obliczanych.
+  function wireNameAndRemove(li, field) {
+    const nameInput = li.querySelector('.field-name');
+    nameInput.addEventListener('input', (e) => {
+      const clean = P.sanitizeNameInput(e.target.value);
+      if (clean !== e.target.value) {
+        e.target.value = clean;
+        e.target.title = IonScrape.t('fieldNameReserved');
+      }
+      field.name = clean;
+      P.schedulePreview();
+      P.saveDraft();
+    });
+    li.querySelector('.field-remove').addEventListener('click', () => {
+      state.recipe.fields = state.recipe.fields.filter((f) => f.id !== field.id);
+      P.renderFieldsList();
+      P.schedulePreview();
+      P.saveDraft();
+    });
+  }
 })();
