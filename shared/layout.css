@@ -240,7 +240,7 @@ input[type='color'] { min-height: 30px; padding: 2px; border-radius: var(--ion-r
 .ion-brand-link:focus-visible { outline: 2px solid var(--ion-primary); outline-offset: 2px; }
 .ion-footer .ion-brand-logo { height: 15px; width: auto; display: block; opacity: 0.9; }
 .ion-footer .ion-brand-link:hover .ion-brand-logo { opacity: 1; }
-.ion-header-brand { margin-left: 4px; }
+.ion-header-brand { margin: 0 2px 0 0; flex: 0 0 auto; }
 .ion-header-brand .ion-brand-logo { height: 18px; width: auto; display: block; }
 .ion-header-brand:focus-visible { outline-color: #fff; }
 

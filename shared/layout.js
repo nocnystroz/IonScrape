@@ -385,11 +385,7 @@
     const header = document.createElement('header');
     header.className = 'ion-header';
 
-    const h1 = document.createElement('h1');
-    h1.textContent = title;
-    header.appendChild(h1);
-
-    // Ustawienia (v0.1.47): logo ion301 w nagłówku — nagłówek ma tło marki
+    // Logo ion301 w nagłówku (panel i Ustawienia), przed nazwą — nagłówek ma tło marki
     // w obu motywach, więc wariant „na ciemne tło” (biały napis).
     if (brand) {
       const a = document.createElement('a');
@@ -406,6 +402,10 @@
       a.appendChild(img);
       header.appendChild(a);
     }
+
+    const h1 = document.createElement('h1');
+    h1.textContent = title;
+    header.appendChild(h1);
 
     if (settings) {
       const gear = document.createElement('button');
@@ -478,7 +478,7 @@
   // w Layout.tsx). `fullscreenSearch` to opcjonalna funkcja (może być async)
   // zwracająca query string dla przycisku "otwórz w pełnej karcie".
   global.IonLayout = {
-    init({ title = 'IonScrape', fullscreenSearch = null, settings = false, brand = false } = {}) {
+    init({ title = 'IonScrape', fullscreenSearch = null, settings = false, brand = true } = {}) {
       const isTab = window.innerWidth > TAB_MODE_BREAKPOINT;
       document.body.classList.toggle('ion-tab-mode', isTab);
 
