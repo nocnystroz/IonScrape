@@ -9,6 +9,10 @@
   const P = window.IonPopup;
   const { MSG, Storage, state, els } = P;
   const t = (k, ...a) => IonScrape.t(k, ...a);
+  // Referencja łapana przy ładowaniu: odpowiedź content scriptu może przyjść
+  // po zamknięciu panelu (albo w testach — po sprzątnięciu globali).
+  const IS = window.IonScrape;
+  const ts = (k, ...a) => IS.t(k, ...a);
 
   // Ile instancji listy maksymalnie warto potwierdzić ręcznie
   // (oryginał + 2 kolejne).
@@ -25,30 +29,161 @@
     P.applyFieldResult(res);
   };
 
-  P.applyFieldResult = function applyFieldResult(res) {
-    state.recipe.fields.push({
+  // Nowe pole z selektorem (wskazane na stronie albo z autopropozycji).
+  function newSelectorField({ name, selector, selectorXPath, attribute, snippetHtml }) {
+    return {
       id: Storage.genId(),
-      name: t('ppDefaultFieldName', state.recipe.fields.length + 1),
-      selector: res.selector,
-      selectorXPath: res.selectorXPath,
+      name,
+      selector,
+      selectorXPath: selectorXPath || null,
       selectorType: 'css',
-      attribute: res.suggestedAttribute || 'text',
+      attribute: attribute || 'text',
       customAttribute: '',
-      snippetHtml: res.snippetHtml || '',
+      snippetHtml: snippetHtml || '',
       verifiedUpTo: 1,
       verifyStatus: null,
       verifyWarning: null,
       transform: P.defaultTransform(),
       kind: 'selector',
       // Pole wskazane na obrazku od razu dostaje typ „obraz” (adres absolutny, srcset).
-      type: res.suggestedAttribute === 'src' ? 'image' : 'text',
+      type: attribute === 'src' ? 'image' : 'text',
       typeOptions: {},
       onError: 'empty',
       relative: { mode: 'none', label: '', offset: 1 },
-    });
+    };
+  }
+
+  P.applyFieldResult = function applyFieldResult(res) {
+    state.recipe.fields.push(
+      newSelectorField({
+        name: t('ppDefaultFieldName', state.recipe.fields.length + 1),
+        selector: res.selector,
+        selectorXPath: res.selectorXPath,
+        attribute: res.suggestedAttribute || 'text',
+        snippetHtml: res.snippetHtml,
+      })
+    );
     P.renderFieldsList();
     P.schedulePreview();
     P.saveDraft();
+  };
+
+  // ---------- Autopropozycja kolumn (v0.1.47, „Pierwszy sukces”) ----------
+  //
+  // Po wyborze listy content script analizuje kilka pierwszych pozycji
+  // (MSG.SUGGEST_FIELDS), a shared/fieldSuggest.js nadaje role i nazwy.
+  // Propozycje to TYLKO lista z polami wyboru — do przepisu trafia dopiero
+  // to, co użytkownik zatwierdzi przyciskiem „Dodaj zaznaczone”.
+
+  function suggestEls() {
+    return {
+      box: P.qs('#field-suggest'),
+      list: P.qs('#field-suggest-list'),
+      add: P.qs('#btn-suggest-add'),
+      status: P.qs('#field-suggest-status'),
+    };
+  }
+
+  P.hideFieldSuggest = function hideFieldSuggest({ clearStatus = true } = {}) {
+    state.fieldSuggest = null;
+    const s = suggestEls();
+    if (s.box) s.box.hidden = true;
+    if (s.list) s.list.innerHTML = '';
+    if (clearStatus && s.status) s.status.textContent = '';
+  };
+
+  function refreshSuggestCount() {
+    const s = suggestEls();
+    if (!s.add || !state.fieldSuggest) return;
+    const n = state.fieldSuggest.filter((x) => x.checked).length;
+    s.add.textContent = ts('fsAddSelectedN', IS.plural('cntColumn', n));
+    s.add.disabled = n === 0;
+  }
+
+  P.renderFieldSuggest = function renderFieldSuggest() {
+    const s = suggestEls();
+    if (!s.box) return;
+    const items = state.fieldSuggest || [];
+    if (!items.length) {
+      s.box.hidden = true;
+      s.list.innerHTML = '';
+      return;
+    }
+    s.list.innerHTML = items
+      .map(
+        (it, i) => `
+        <li class="ion-field-suggest-item" data-idx="${i}">
+          <label class="ion-field-suggest-pick"><input type="checkbox" class="fs-check"${it.checked ? ' checked' : ''} aria-label="${P.escapeAttr(ts('fsPickAria', it.name))}" /></label>
+          <input type="text" class="fs-name" value="${P.escapeAttr(it.name)}" aria-label="${P.escapeAttr(ts('ppFieldNameAria'))}" />
+          <span class="ion-qx-badge fs-kind">${P.escapeHtml(ts(IS.FieldSuggest.NAME_KEYS[it.role] || 'fsNameText'))}</span>
+          <span class="fs-preview ion-muted ion-wrap-anywhere" title="${P.escapeAttr(it.preview.join(' · '))}">${P.escapeHtml(it.preview.join(' · ') || ts('ppNoText'))}</span>
+          <span class="fs-coverage ion-muted" title="${P.escapeAttr(ts('fsCoverageTitle'))}">${P.escapeHtml(ts('fsCoverage', it.coverage.filled, it.coverage.total))}</span>
+        </li>`
+      )
+      .join('');
+    s.list.querySelectorAll('.ion-field-suggest-item').forEach((li) => {
+      const it = items[Number(li.dataset.idx)];
+      li.querySelector('.fs-check').addEventListener('change', (e) => {
+        it.checked = e.target.checked;
+        refreshSuggestCount();
+      });
+      li.querySelector('.fs-name').addEventListener('input', (e) => {
+        it.name = P.sanitizeNameInput ? P.sanitizeNameInput(e.target.value) : e.target.value;
+      });
+    });
+    s.box.hidden = false;
+    refreshSuggestCount();
+  };
+
+  P.suggestFields = async function suggestFields({ manual = false } = {}) {
+    const list = state.recipe.list;
+    const s = suggestEls();
+    if (!list || list.selectorType === 'struct' || !IonScrape.FieldSuggest) return [];
+    if (s.status && manual) s.status.textContent = t('fsWorking');
+    const res = await P.sendToTab({ type: MSG.SUGGEST_FIELDS, list });
+    // Lista mogła się zmienić w międzyczasie (inny kandydat, „Zacznij od nowa”)
+    // albo panel został zamknięty.
+    if (state.recipe.list !== list || !s.box || !s.box.isConnected) return [];
+    const raw = (res && Array.isArray(res.candidates) && res.candidates) || [];
+    state.fieldSuggest = IS.FieldSuggest.build(raw, { existing: state.recipe.fields });
+    P.renderFieldSuggest();
+    if (s.status) {
+      if (state.fieldSuggest.length) s.status.textContent = '';
+      else if (manual || (res && Array.isArray(res.candidates))) s.status.textContent = ts('fsNone');
+    }
+    return state.fieldSuggest;
+  };
+
+  P.onAddSuggestedFields = function onAddSuggestedFields() {
+    const items = (state.fieldSuggest || []).filter((x) => x.checked);
+    const s = suggestEls();
+    if (!items.length) {
+      if (s.status) s.status.textContent = t('fsNothingSelected');
+      return 0;
+    }
+    const taken = new Set(state.recipe.fields.map((f) => String(f.name).toLowerCase()));
+    for (const it of items) {
+      let name = String(it.name || '').trim() || t('ppDefaultFieldName', state.recipe.fields.length + 1);
+      for (let n = 2; taken.has(name.toLowerCase()); n++) name = t('fsNameNumbered', String(it.name || '').trim() || name, n);
+      taken.add(name.toLowerCase());
+      state.recipe.fields.push(newSelectorField({ name, selector: it.selector, selectorXPath: it.selectorXPath, attribute: it.attribute }));
+    }
+    P.hideFieldSuggest({ clearStatus: false });
+    P.renderFieldsList();
+    P.schedulePreview();
+    P.saveDraft();
+    if (s.status) s.status.textContent = `✅ ${t('fsAdded', IonScrape.plural('cntColumn', items.length))}`;
+    if (P.toast) P.toast(t('fsAdded', IonScrape.plural('cntColumn', items.length)), { tone: 'ok', timeout: 4000 });
+    return items.length;
+  };
+
+  P.bindFieldSuggestEvents = function bindFieldSuggestEvents() {
+    const add = P.qs('#btn-suggest-add');
+    const dismiss = P.qs('#btn-suggest-dismiss');
+    const again = P.qs('#btn-suggest-fields');
+    if (add) add.addEventListener('click', P.onAddSuggestedFields);
+    if (dismiss) dismiss.addEventListener('click', () => P.hideFieldSuggest());
+    if (again) again.addEventListener('click', () => P.suggestFields({ manual: true }));
   };
 
   function renderFieldTransformRow(li, field) {
@@ -141,8 +276,10 @@
         <option value="custom">${esc(t('ppAttrCustom'))}</option>
       </select>
       <input type="text" class="field-custom-attr" aria-label="${P.escapeAttr(IonScrape.t('ppFieldCustomAttrAria'))}" placeholder="${P.escapeAttr(t('ppAttrCustomPh'))}" style="display:none; width:70px;" />
-      <button class="ion-btn secondary field-toggle-xpath" type="button" title="${P.escapeAttr(t('ppToggleXpathTitle'))}">${field.selectorType.toUpperCase()}</button>
       <button class="ion-btn danger field-remove ion-icon-btn" type="button" aria-label="${P.escapeAttr(IonScrape.t('ppFieldRemoveAria', field.name))}" title="${P.escapeAttr(IonScrape.t('ppFieldRemoveAria', field.name))}">✕</button>
+      ${valuePreviewMarkup()}
+      <div class="ion-field-adv" data-ion-adv>
+      <button class="ion-btn secondary field-toggle-xpath" type="button" title="${P.escapeAttr(t('ppToggleXpathTitle'))}">${field.selectorType.toUpperCase()}</button>
       <input type="text" class="field-selector ion-selector-input" style="flex-basis:100%;" spellcheck="false" aria-label="${P.escapeAttr(IonScrape.t('ppFieldSelectorAria'))}" value="${P.escapeAttr(P.fieldSelectorValue(field))}" />
       <div class="ion-field-verify-row" style="flex-basis:100%; display:flex; align-items:center; gap:6px;">
         <button class="ion-btn secondary field-verify" type="button">${esc(t('ppVerifyButton'))}</button>
@@ -155,8 +292,27 @@
       </details>
       ${P.transformRowMarkup()}
       ${P.typeRowMarkup()}
-      ${P.validationRowMarkup()}`;
+      ${P.validationRowMarkup()}
+      </div>`;
   }
+
+  // Podgląd wartości pola z pierwszego wiersza podglądu (widoczny także w
+  // widoku prostym — v0.1.47). Wypełnia go P.renderFieldValuePreviews().
+  function valuePreviewMarkup() {
+    return `<span class="field-value-preview ion-muted ion-wrap-anywhere" title="${P.escapeAttr(t('ppFieldPreviewTitle'))}"></span>`;
+  }
+
+  P.renderFieldValuePreviews = function renderFieldValuePreviews() {
+    const row = (state.previewRows && state.previewRows[0]) || null;
+    for (const li of els.fieldsList ? els.fieldsList.querySelectorAll('li.ion-field-row') : []) {
+      const span = li.querySelector('.field-value-preview');
+      if (!span) continue;
+      const field = state.recipe.fields.find((f) => f.id === li.dataset.fieldId);
+      const v = row && field ? row[field.name] : undefined;
+      const text = v === undefined ? '' : v === null || v === '' ? t('ppFieldPreviewEmpty') : String(v).replace(/\s+/g, ' ').slice(0, 80);
+      if (span.textContent !== text) span.textContent = text;
+    }
+  };
 
   // ---------- Pole „ze struktury” (v0.1.40) ----------
   //
@@ -167,6 +323,8 @@
       <input type="text" class="field-name" value="${P.escapeAttr(field.name)}" aria-label="${P.escapeAttr(IonScrape.t('ppFieldNameAria'))}" />
       <span class="ion-qx-badge ion-sd-badge" data-str-title="sdFieldPathTitle">${P.escapeHtml(IonScrape.t('sdFieldBadge'))}</span>
       <button class="ion-btn danger field-remove ion-icon-btn" type="button" aria-label="${P.escapeAttr(IonScrape.t('ppFieldRemoveAria', field.name))}" title="${P.escapeAttr(IonScrape.t('ppFieldRemoveAria', field.name))}">✕</button>
+      ${valuePreviewMarkup()}
+      <div class="ion-field-adv" data-ion-adv>
       <input type="text" class="field-selector ion-selector-input" style="flex-basis:100%;" spellcheck="false" aria-label="${P.escapeAttr(IonScrape.t('ppFieldSelectorAria'))}" title="${P.escapeAttr(IonScrape.t('sdFieldPathTitle'))}" value="${P.escapeAttr(field.selector || '')}" />
       <div class="ion-field-verify-row" style="flex-basis:100%; display:flex; align-items:center; gap:6px;">
         <button class="ion-btn secondary field-verify" type="button">${P.escapeHtml(IonScrape.t('sdVerifyButton'))}</button>
@@ -174,7 +332,8 @@
       </div>
       ${P.transformRowMarkup()}
       ${P.typeRowMarkup()}
-      ${P.validationRowMarkup()}`;
+      ${P.validationRowMarkup()}
+      </div>`;
   }
 
   function verifyValuesText(values) {
@@ -318,6 +477,9 @@
     P.renderDetailCardVisibility();
     P.renderComputedPreviews();
     if (P.renderRecipeValidation) P.renderRecipeValidation();
+    P.renderFieldValuePreviews();
+    // Zapis przepisu przed przebiegiem (v0.1.47): wiersz zapisu, gdy jest co zebrać.
+    if (P.renderSaveRecipeRow) P.renderSaveRecipeRow();
   };
 
   // Nazwa pola (bez zarezerwowanego „__”) i usuwanie — wspólne dla pól z

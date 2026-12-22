@@ -15,3 +15,8 @@ package-lock.json
 
 # Wynik pakowania wtyczki (scripts/build-zip.sh) — artefakt budowania
 /dist/
+
+# Dymny test E2E (Playwright, v0.1.47) — wyniki i raport
+/test-results/
+/e2e-report/
+/playwright-report/

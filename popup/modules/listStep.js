@@ -31,14 +31,21 @@
       els.autoDetectResults.innerHTML = `<div class="ion-muted">${P.escapeHtml(t('ppNoListsFound'))}</div>`;
       return;
     }
+    // Etykieta dla człowieka (v0.1.47): liczba + 2–3 przykładowe pozycje;
+    // selektor CSS tylko jako drugorzędny szczegół (mniejszy, na końcu).
     els.autoDetectResults.innerHTML = candidates
-      .map(
-        (c, i) => `
-        <button type="button" class="ion-auto-detect-candidate" data-idx="${i}">
-          <span class="count">${P.escapeHtml(IonScrape.plural('cntItem', c.matchCount))}</span> — <code>${P.escapeHtml(c.itemSelector)}</code>
-          <span class="sample">${P.escapeHtml(c.sampleText || t('ppNoText'))}</span>
-        </button>`
-      )
+      .map((c, i) => {
+        const samples = Array.isArray(c.samples) && c.samples.length ? c.samples : [c.sampleText || t('ppNoText')];
+        const quoted = samples.map((x) => t('ppCandidateQuote', x)).join(' · ');
+        const best = i === 0 && !c.inChrome ? ` <span class="ion-chip" data-tone="done">${P.escapeHtml(t('ppCandidateBest'))}</span>` : '';
+        const nav = c.inChrome ? ` <span class="ion-chip" data-tone="off">${P.escapeHtml(t('ppCandidateNav'))}</span>` : '';
+        return `
+        <button type="button" class="ion-auto-detect-candidate" data-idx="${i}" aria-label="${P.escapeAttr(t('ppCandidateAria', IonScrape.plural('cntItem', c.matchCount), samples.join(', ')))}">
+          <span class="count">${P.escapeHtml(IonScrape.plural('cntItem', c.matchCount))}</span>${best}${nav}
+          <span class="sample">${P.escapeHtml(quoted)}</span>
+          <code class="ion-candidate-selector">${P.escapeHtml(c.itemSelector)}</code>
+        </button>`;
+      })
       .join('');
     els.autoDetectResults.querySelectorAll('.ion-auto-detect-candidate').forEach((btn, i) => {
       // Podgląd na żywo: najechanie na kandydata podświetla go na stronie,
@@ -79,6 +86,10 @@
     els.runCard.style.display = '';
     P.saveDraft();
     P.refreshListHighlight();
+    // F1 (v0.1.47): od razu propozycje kolumn do zatwierdzenia (nic nie dodaje się samo).
+    if (P.hideFieldSuggest) P.hideFieldSuggest();
+    if (P.suggestFields) P.suggestFields();
+    if (P.renderSaveRecipeRow) P.renderSaveRecipeRow();
   };
 
   P.renderListSummary = function renderListSummary() {

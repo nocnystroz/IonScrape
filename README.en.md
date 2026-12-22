@@ -1,3 +1,5 @@
+<p align="left"><a href="https://ion301.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/ion301-logo-dark-bg.svg"><img src="assets/ion301-logo-light-bg.svg" alt="ion301 — the author of IonScrape" height="28"></picture></a></p>
+
 # IonScrape
 
 **Full documentation (Polish): [README.md](README.md)** · Privacy policy: [PRIVACY.en.md](PRIVACY.en.md)
@@ -59,7 +61,7 @@ Developers: `_locales/*/messages.json` is the source of truth; `node scripts/i18
 
 ## 🚀 Installation
 
-1. Open `chrome://extensions` (Chrome or another Chromium browser, 114+).
+1. Open `chrome://extensions` (Chrome or another Chromium browser, **116+** — `minimum_chrome_version` in the manifest; clicking the icon opens the panel with `chrome.sidePanel.open`).
 2. Enable **Developer mode**.
 3. Click **“Load unpacked”** and select the `IonScrape/` folder (with `manifest.json`).
 
@@ -76,17 +78,25 @@ The panel has **four tabs** (work modes) and a **View: Simple / Full** switch in
 | **📄 Page** | whole page or element as Markdown, screenshot, print/PDF |
 | **🧰 Tools** | structured data & JSON capture, click automation, annotation layer (full view only) |
 
-The **simple view** (default for new users) hides advanced tools — the Tools tab, webhook, classification, validation, computed fields, schedule, image download and export as script. Nothing is turned off; if a loaded recipe uses a hidden feature, the panel says so and offers “Show full view”. Users who already have saved recipes start in the full view.
+The **simple view** (default for new users) hides advanced tools — the Tools tab, webhook, classification, run validation thresholds, computed and structured-data fields, schedule, image download and export as script, and since v0.1.47 also the advanced part of each **field row**: it keeps the name, “what to take”, a value preview and ✕ (≤ 4 controls), while the CSS/XPath selector, verification, relative selector, HTML preview, clean-up, type and per-field validation live in the full view. Nothing is turned off; if a loaded recipe uses a hidden feature (including field types, validation, relative selectors, clean-up, XPath), the panel says so and offers “Show full view”. Users who already have saved recipes start in the full view; the **Simple / Full** switch is always in the panel header.
 
 1. Open a page and click the IonScrape icon — the side panel opens.
 2. First run: read the short privacy notice and click **“I understand and accept”**.
 3. If the site isn't approved yet, click **“Allow on this site”** and confirm Chrome's prompt. Until then, empty tabs explain why.
 4. **📋 List → “Start here”**: the main button **“🔎 Detect lists automatically”** (hover a candidate to see it on the page, click to choose) or “🖱️ Pick list on page”. The page shows an instruction bar (“click one list item · Esc cancels”) and a label of the hovered element (e.g. `li.product`).
-5. **2. Fields to collect** — “➕ Add field” for each value; name (= column), what to take (text, link…), plus HTML preview, cleanup, type and validation as collapsible chips.
+5. **2. Fields to collect** — right after choosing a list, **“💡 Suggested columns”** appear (v0.1.47): Title, Price, Link, Image, Date, Rating, Author, Category, Description, Text — with value previews and coverage (“4/5 items”); columns empty in most items and constant labels are skipped (max 12). **Nothing is saved on its own** — tick, rename, “➕ Add selected”. Add anything missing with “➕ Add field”; name (= column), what to take (text, link…) and a value preview, plus (full view) HTML preview, cleanup, type and validation.
 6. **3. Pagination** and **4. Detail page data** are optional — each step header shows its state (“✓ 24 items”, “✓ 3 fields”, “off”), and every card can be collapsed (remembered).
-7. **5. Run and export** — “▶️ Run collection”; the task runs in the background. When step 5 is off-screen, a **sticky action bar** appears (Run / Stop / CSV / Show results). The preview renders up to 200 rows (“Showing 200 · N rows in total”); CSV/JSON/XLSX/MD export contains everything.
+7. **5. Run and export** — “▶️ Run collection”; the task runs in the background. When step 5 is off-screen, a **sticky action bar** appears (Run / Stop / CSV / Show results). The preview renders up to 200 rows (“Showing 200 · N rows in total”); CSV/JSON/JSONL/XLSX/MD export and **“📋 Copy (TSV)”** (paste straight into Google Sheets/Excel) contain everything. A recipe can be **saved before its first run** (v0.1.47); a loaded recipe offers “💾 Save changes” and “Save as new”. Actions that cannot run (Run without a list or fields, Save without a name, Load/Run in background/Delete without a selected recipe) say why instead of failing silently.
 8. **Many URLs at once** — “📋 Run on URL list”.
 9. “🆕 Start over” and “🗑 Delete recipe” can be **undone** from the notification at the bottom for a few seconds.
+10. **🕘 Recent runs** (v0.1.47, collapsible section in 📋 List): the last 5 runs of this site with CSV / JSONL / Copy (TSV) and links to the full history, background tasks and alerts; **⚙** in the panel header opens Settings. The toolbar icon shows “…” while a background task runs, “✓” when it finished (title: recipe and row count) and “✕” on failure, cleared when you open the panel — **active data alerts always take precedence** (their count is shown instead).
+
+### Google Sheets without OAuth (clipboard or Apps Script)
+
+There is deliberately no native Google Sheets integration — it would need the `identity` permission (OAuth) or permanent access to `sheets.googleapis.com` plus a Google Cloud project. Two ways that need no new permissions:
+
+1. **Manual, 10 seconds — TSV clipboard.** After a run click **“📋 Copy (TSV)”**, select A1 in the sheet and paste (Ctrl+V). Columns split automatically; the first row holds the headers.
+2. **Automatic — Google Apps Script as the webhook receiver.** Ready-made script: [`docs/google-sheets-webhook.gs`](docs/google-sheets-webhook.gs) (`doGet`/`doPost`, appends rows with a single `setValues`, adds new columns at the end of the header, ignores the test ping, `LockService`). Sheet → *Extensions → Apps Script* → paste, change `SECRET` → *Deploy → New deployment → Web app* (execute as me, access: anyone) → copy `…/exec`. In IonScrape → step 5 → 🪝 Webhook use `…/exec?key=YOUR_SECRET` (Apps Script cannot read custom request headers), save, grant Chrome's permission for `script.google.com`, send the test ping. **Note:** Apps Script answers `POST` with a 302 redirect and IonScrape deliberately does not follow redirects, so the history marks the send as “redirect” although the rows are already in the sheet; redirects are not retried, so no duplicates.
 
 **On-page “Stop” banner (v0.1.46):** while an automation runs, its tab shows “IonScrape · recipe · Step 3/12” with a **Stop** button (same command as Stop in the panel); while recording — “Recording… (N steps)” with **Finish recording**. It survives page reloads during the sequence, disappears on finish/error/cancel, moves away from the cursor, has `role=status`, works from the keyboard and lives in a closed shadow DOM (synthetic clicks are ignored). The **annotation overlay** is keyboard-accessible: Tab through markers in document order, Enter/Space opens a non-modal preview, Esc closes it and returns focus (no global shortcut). **Inline validation**: out-of-range values (pagination, delays, concurrency, schedule, URL batches, validation limits, regex with ReDoS protection) get a message under the field and the dependent action buttons are blocked with the reason — the values saved to the recipe do not change.
 
@@ -97,15 +107,20 @@ Settings (right-click the icon → Options) have a section index at the top: app
 ## 🧪 Tests
 
 ```bash
-npm install   # once (jsdom only, for tests)
-npm test
+npm install                       # once (jsdom and Playwright — dev only, never in the ZIP)
+npm test                          # jsdom tests
+npx playwright install chromium   # once, for E2E
+npm run test:e2e                  # smoke E2E: the extension in real Chromium
 ```
 
-3122 assertions in v0.1.46; the tests load the **real extension files** into jsdom and a fake browser (tabs, navigation, scripting, permissions, storage, alarms). No browser or network needed.
+**E2E** (v0.1.47, `e2e/smoke.spec.js`): Playwright's Chromium (branded Chrome 137+ ignores `--load-extension`) with the extension copied to a temp folder whose **copy** of the manifest gets `host_permissions` for `http://127.0.0.1/*` only (Chrome's permission prompt cannot be clicked by automation; the repo manifest is unchanged). The panel is opened as a full tab `popup/popup.html?tabId=N`. Scenario: local product list → detect lists → candidate → add suggested columns → run → CSV in ≤ 5 clicks and < 60 s. **CI** (`.github/workflows/ci.yml`): `npm test`, `i18n-build --check`, E2E and the ZIP build with a check that it contains no tests, `node_modules`, `.github` or Playwright.
+
+3218 jsdom assertions in v0.1.47; the tests load the **real extension files** into jsdom and a fake browser (tabs, navigation, scripting, permissions, storage, alarms). No browser or network needed.
 
 ## ⚠️ Known limitations (highlights)
 
-- Requires Chrome 114+ (side panel); opening the panel from the context menu needs 116+.
+- Requires Chrome 116+ (`minimum_chrome_version`; `chrome.sidePanel.open`).
+- Column suggestions are a heuristic over the first 5 list items (values, English CSS class/`itemprop` hints); they may miss or over-suggest a column on unusual layouts. Lists inside `<nav>`/`<header>`/`<footer>`/`<aside>` are labelled “menu / navigation” and ranked lower.
 - Only **open** shadow roots; XPath does not cross shadow boundaries. Cross-origin frames need their own domain permission.
 - Pages that keep state only in the DOM (AJAX “Show more”, infinite scroll) cannot be restored after the service worker sleeps — collection continues from the current DOM. Schedules run only while the browser is open; infinite scroll in a background tab may load less.
 - History fits within the ~10 MB `chrome.storage.local` budget (no `unlimitedStorage`); large runs are stored trimmed — export full data right away.

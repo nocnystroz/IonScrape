@@ -12,7 +12,19 @@
     // (pasek przepisów zawsze pokazuje też „Importuj…” — patrz renderRecipeBar)
     state.recipes = await Storage.getRecipesForDomain(state.hostname);
     P.renderRecipeBar();
+    if (P.renderSaveRecipeRow) P.renderSaveRecipeRow();
   };
+
+  // Wybrany przepis z paska albo — gdy nic nie wybrano — powód + fokus na
+  // liście (v0.1.47: koniec cichych porażek „Wczytaj / Uruchom w tle / Usuń”).
+  function selectedRecipeId() {
+    const sel = document.getElementById('recipe-select');
+    const id = sel && sel.value;
+    if (id) return id;
+    P.blockAction(t('ppRecipeSelectFirst'), { statusEl: els.recipeHealth, focusEl: sel });
+    return null;
+  }
+  P.selectedRecipeId = selectedRecipeId;
 
   P.renderRecipeBar = function renderRecipeBar() {
     // Import/eksport przepisów do pliku (shared/recipeTransferView.js) — także
@@ -85,7 +97,7 @@
   // startowego przepisu; postęp widać w Ustawieniach (Zadania w tle) i w
   // historii przebiegów.
   P.onRerunRecipe = async function onRerunRecipe() {
-    const id = document.getElementById('recipe-select').value;
+    const id = selectedRecipeId();
     if (!id) return;
     const res = await P.sendToBackground({ type: MSG.RECIPE_RUN_NOW, hostname: state.hostname, recipeId: id });
     if (!res || res.error || !res.task) {
@@ -96,10 +108,14 @@
       res.task.status === 'blocked'
         ? `⚠️ ${res.task.message}`
         : t('ppRecipeRerunStarted');
+    // U4 (v0.1.47): skrót do zadań w tle zamiast samego „zobacz w Ustawieniach”.
+    if (res.task.status !== 'blocked' && P.toast) {
+      P.toast(t('ppRecipeRerunStarted'), { tone: 'info', actionLabel: t('rrLinkTasks'), onAction: () => P.openOptions('tasks-card') });
+    }
   };
 
   P.onLoadRecipe = async function onLoadRecipe() {
-    const id = document.getElementById('recipe-select').value;
+    const id = selectedRecipeId();
     if (!id) return;
     const recipe = state.recipes.find((r) => r.id === id);
     if (!recipe) return;
@@ -143,7 +159,7 @@
   // przywraca ten sam obiekt przepisu (to samo id). Wartość nagłówka webhooka
   // (osobny magazyn sekretów) jest usuwana razem z przepisem i nie wraca.
   P.onDeleteRecipe = async function onDeleteRecipe() {
-    const id = document.getElementById('recipe-select').value;
+    const id = selectedRecipeId();
     if (!id) return;
     const hostname = state.hostname;
     const removed = state.recipes.find((r) => r.id === id);
@@ -173,14 +189,33 @@
     if (P.scheduleFormRoot) IonScrape.ScheduleForm.fill(P.scheduleFormRoot, state.recipe);
   };
 
-  P.onSaveRecipe = async function onSaveRecipe() {
-    const name = els.recipeNameInput.value.trim() || state.recipe.name;
-    if (!name) return;
+  // Zapis przepisu (F2, v0.1.47): możliwy przed przebiegiem; dla przepisu już
+  // zapisanego „Zapisz zmiany” (to samo id) albo „Zapisz jako nowy” (nowe id,
+  // harmonogram wyłączony — dwa przepisy nie startują same o tej samej porze).
+  P.onSaveRecipe = async function onSaveRecipe({ asNew = false } = {}) {
+    const typed = els.recipeNameInput.value.trim();
+    const name = typed || (asNew ? '' : state.recipe.name);
+    if (!name) {
+      const msg = t(asNew ? 'ppSaveNeedsNewName' : 'ppSaveNeedsName');
+      if (IonLayout.Validate) IonLayout.Validate.markField(els.recipeNameInput, msg);
+      return P.blockAction(msg, { statusEl: els.recipeHealth, focusEl: els.recipeNameInput });
+    }
+    if (!P.RecipeSchema.isRunnable(state.recipe)) {
+      return P.blockAction(t('ppSaveNeedsFields'), { statusEl: els.recipeHealth, focusEl: P.qs('#btn-suggest-fields') || els.btnPickField });
+    }
+    if (IonLayout.Validate) IonLayout.Validate.markField(els.recipeNameInput, null);
     state.recipe.name = name;
     if (P.scheduleFormRoot) {
       const { schedule, diff } = IonScrape.ScheduleForm.read(P.scheduleFormRoot, state.recipe);
       state.recipe.schedule = schedule;
       state.recipe.diff = diff;
+    }
+    if (asNew) {
+      state.recipe.id = Storage.genId();
+      if (state.recipe.schedule && state.recipe.schedule.enabled) {
+        state.recipe.schedule = { ...state.recipe.schedule, enabled: false };
+        if (P.renderScheduleForm) P.renderScheduleForm();
+      }
     }
     const saved = P.cloneRecipeForSave();
     if (saved.schedule && saved.schedule.enabled && !saved.startUrl) {
@@ -193,6 +228,11 @@
     P.sendToBackground({ type: MSG.SCHEDULES_CHANGED });
     await P.loadRecipes();
     els.recipeNameInput.value = '';
-    els.recipeHealth.textContent = t('ppRecipeSaved', name, IonScrape.Schedule.describe(saved.schedule));
+    const notRun = !(state.job && state.job.rows && state.job.rows.length);
+    els.recipeHealth.textContent = t('ppRecipeSaved', name, IonScrape.Schedule.describe(saved.schedule)) + (notRun ? ` ${t('ppRecipeSavedNotRun')}` : '');
+    const sel = document.getElementById('recipe-select');
+    if (sel) sel.value = saved.id;
+    if (P.renderSaveRecipeRow) P.renderSaveRecipeRow();
+    return saved;
   };
 })();

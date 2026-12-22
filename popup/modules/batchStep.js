@@ -428,7 +428,15 @@
     else if (format === 'json') IonScrape.Export.exportJson(rows, filename);
     else if (format === 'xlsx') IonScrape.Export.exportXlsx(rows, columns, filename, { columnTypes: IonScrape.FieldTypes.columnTypes(state.recipe) });
     else if (format === 'md') IonScrape.Export.exportMarkdown(rows, columns, filename);
+    else if (format === 'jsonl') IonScrape.Export.exportJsonl(rows, filename);
     return { rows, columns };
+  };
+
+  // „Kopiuj (TSV)” wyniku partii (v0.1.47) — te same kolumny co plik.
+  P.onCopyBatchTsv = function onCopyBatchTsv() {
+    if (!state.batch || !state.batch.rows || !state.batch.rows.length) return P.copyRowsTsv(null, P.qs('#batch-export-status'));
+    const source = P.decorateExportRows ? P.decorateExportRows(state.batch.rows) : state.batch.rows;
+    return P.copyRowsTsv(IonScrape.Export.prepareRows(source, { includeSource: els.batchIncludeSource.checked }), P.qs('#batch-export-status'));
   };
 
   // ---------- Zdarzenia ----------
@@ -458,5 +466,9 @@
     els.btnBatchExportJson.addEventListener('click', () => P.exportBatchRows('json'));
     els.btnBatchExportXlsx.addEventListener('click', () => P.exportBatchRows('xlsx'));
     els.btnBatchExportMd.addEventListener('click', () => P.exportBatchRows('md'));
+    const jsonl = P.qs('#btn-batch-export-jsonl');
+    const tsv = P.qs('#btn-batch-copy-tsv');
+    if (jsonl) jsonl.addEventListener('click', () => P.exportBatchRows('jsonl'));
+    if (tsv) tsv.addEventListener('click', P.onCopyBatchTsv);
   };
 })();

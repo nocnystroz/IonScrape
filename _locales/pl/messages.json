@@ -12417,5 +12417,361 @@
   },
   "lyErrUndoExists": {
     "message": "Nie można cofnąć: taki rekord już istnieje (dodany ponownie?)."
+  },
+  "fsNameTitle": {
+    "message": "Tytuł",
+    "description": "Autopropozycja kolumn: nazwa kolumny z tytułem"
+  },
+  "fsNamePrice": {
+    "message": "Cena",
+    "description": "Autopropozycja kolumn: nazwa kolumny"
+  },
+  "fsNameLink": {
+    "message": "Link",
+    "description": "Autopropozycja kolumn: nazwa kolumny (adres linku)"
+  },
+  "fsNameImage": {
+    "message": "Obraz",
+    "description": "Autopropozycja kolumn: nazwa kolumny (adres obrazu)"
+  },
+  "fsNameDate": {
+    "message": "Data",
+    "description": "Autopropozycja kolumn: nazwa kolumny"
+  },
+  "fsNameRating": {
+    "message": "Ocena",
+    "description": "Autopropozycja kolumn: nazwa kolumny"
+  },
+  "fsNameAuthor": {
+    "message": "Autor",
+    "description": "Autopropozycja kolumn: nazwa kolumny"
+  },
+  "fsNameCategory": {
+    "message": "Kategoria",
+    "description": "Autopropozycja kolumn: nazwa kolumny"
+  },
+  "fsNameDescription": {
+    "message": "Opis",
+    "description": "Autopropozycja kolumn: nazwa kolumny (dłuższy tekst)"
+  },
+  "fsNameText": {
+    "message": "Tekst",
+    "description": "Autopropozycja kolumn: nazwa kolumny bez rozpoznanej roli"
+  },
+  "fsNameNumbered": {
+    "message": "$NAME$ $NUMBER$",
+    "description": "Kolejna kolumna o tej samej nazwie (Tekst 2)",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Tekst"
+      },
+      "number": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "fsTitle": {
+    "message": "💡 Proponowane kolumny",
+    "description": "Panel → krok 2: nagłówek propozycji kolumn"
+  },
+  "fsHint": {
+    "message": "— zaznacz, popraw nazwy i dodaj. Nic nie zapisze się samo.",
+    "description": "Panel → krok 2: podpowiedź pod nagłówkiem propozycji"
+  },
+  "fsAddSelected": {
+    "message": "➕ Dodaj zaznaczone",
+    "description": "Panel → krok 2: przycisk dodania propozycji"
+  },
+  "fsAddSelectedN": {
+    "message": "➕ Dodaj zaznaczone ($COUNT$)",
+    "description": "Przycisk z liczbą zaznaczonych kolumn",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3 kolumny"
+      }
+    }
+  },
+  "fsDismiss": {
+    "message": "Pomiń",
+    "description": "Panel → krok 2: zamknięcie propozycji"
+  },
+  "fsSuggestButton": {
+    "message": "💡 Zaproponuj kolumny",
+    "description": "Panel → krok 2: ponowne wyliczenie propozycji"
+  },
+  "fsSuggestTitle": {
+    "message": "Przeanalizuj kilka pierwszych pozycji listy i zaproponuj kolumny (tytuł, cena, link, obraz…) do zatwierdzenia.",
+    "description": "Podpowiedź przycisku"
+  },
+  "fsPickAria": {
+    "message": "Dodaj kolumnę „$NAME$”",
+    "description": "Etykieta pola wyboru propozycji",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Cena"
+      }
+    }
+  },
+  "fsCoverage": {
+    "message": "$FILLED$/$TOTAL$ pozycji",
+    "description": "W ilu z sprawdzonych pozycji listy kolumna ma wartość",
+    "placeholders": {
+      "filled": {
+        "content": "$1",
+        "example": "4"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "fsCoverageTitle": {
+    "message": "W ilu z pierwszych pozycji listy ta kolumna ma wartość",
+    "description": "Podpowiedź pokrycia"
+  },
+  "fsWorking": {
+    "message": "Analizuję pozycje listy…",
+    "description": "Status w trakcie autopropozycji"
+  },
+  "fsNone": {
+    "message": "Brak propozycji kolumn dla tej listy — dodaj pola ręcznie („➕ Dodaj pole”).",
+    "description": "Status: brak propozycji"
+  },
+  "fsNothingSelected": {
+    "message": "⚠️ Nie zaznaczono żadnej kolumny.",
+    "description": "Status: kliknięto „Dodaj zaznaczone” bez wyboru"
+  },
+  "fsAdded": {
+    "message": "Dodano $COUNT$ — sprawdź podgląd w kroku 5.",
+    "description": "Po dodaniu propozycji",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3 kolumny"
+      }
+    }
+  },
+  "ppFieldPreviewTitle": {
+    "message": "Wartość z pierwszej pozycji listy (podgląd)",
+    "description": "Podpowiedź podglądu wartości przy polu"
+  },
+  "ppFieldPreviewEmpty": {
+    "message": "(puste w pierwszej pozycji)",
+    "description": "Podgląd wartości pola: pusto"
+  },
+  "ppCandidateQuote": {
+    "message": "„$TEXT$”",
+    "description": "Przykładowa pozycja listy w cudzysłowie",
+    "placeholders": {
+      "text": {
+        "content": "$1",
+        "example": "Rower miejski"
+      }
+    }
+  },
+  "ppCandidateBest": {
+    "message": "najlepsze dopasowanie",
+    "description": "Znacznik pierwszego kandydata listy"
+  },
+  "ppCandidateNav": {
+    "message": "menu / nawigacja",
+    "description": "Znacznik kandydata leżącego w nawigacji, nagłówku albo stopce"
+  },
+  "ppCandidateAria": {
+    "message": "Wybierz listę: $COUNT$, np. $SAMPLES$",
+    "description": "Etykieta przycisku kandydata (czytnik ekranu)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12 elementów"
+      },
+      "samples": {
+        "content": "$2",
+        "example": "A, B"
+      }
+    }
+  },
+  "ppRunNeedsList": {
+    "message": "Najpierw wskaż listę (krok 1) — np. „Wykryj listy automatycznie”.",
+    "description": "U3: Uruchom bez listy"
+  },
+  "ppRunNeedsFields": {
+    "message": "Dodaj co najmniej jedną kolumnę (krok 2: „💡 Zaproponuj kolumny” albo „➕ Dodaj pole”), żeby uruchomić.",
+    "description": "U3: Uruchom bez pól"
+  },
+  "ppSaveRecipeChanges": {
+    "message": "💾 Zapisz zmiany",
+    "description": "Zapis wczytanego przepisu (to samo id)"
+  },
+  "ppSaveRecipeAsNew": {
+    "message": "Zapisz jako nowy",
+    "description": "Zapis kopii przepisu pod nową nazwą"
+  },
+  "ppSaveRecipeAsNewTitle": {
+    "message": "Zapisz kopię jako osobny przepis (wpisz nową nazwę; harmonogram kopii jest wyłączony).",
+    "description": "Podpowiedź przycisku"
+  },
+  "ppSaveNeedsName": {
+    "message": "Wpisz nazwę przepisu, żeby go zapisać.",
+    "description": "U3: zapis bez nazwy"
+  },
+  "ppSaveNeedsNewName": {
+    "message": "Wpisz nazwę nowego przepisu (kopii).",
+    "description": "U3: zapis jako nowy bez nazwy"
+  },
+  "ppSaveNeedsFields": {
+    "message": "Przepis nie ma jeszcze czego zebrać — dodaj co najmniej jedną kolumnę.",
+    "description": "U3: zapis bez pól"
+  },
+  "ppRecipeSavedNotRun": {
+    "message": "(Jeszcze nie uruchomiony.)",
+    "description": "Dopisek po zapisie przepisu przed przebiegiem"
+  },
+  "ppRecipeSelectFirst": {
+    "message": "Najpierw wybierz przepis z listy.",
+    "description": "U3: Wczytaj/Uruchom w tle/Usuń bez wybranego przepisu"
+  },
+  "exportJsonlButton": {
+    "message": "JSONL",
+    "description": "Przycisk eksportu JSON Lines"
+  },
+  "exportJsonlTitle": {
+    "message": "JSON Lines (NDJSON): jeden obiekt na linię — dla jq, pandas, BigQuery",
+    "description": "Podpowiedź eksportu JSONL"
+  },
+  "exportCopyTsv": {
+    "message": "📋 Kopiuj (TSV)",
+    "description": "Kopiowanie wyników do schowka"
+  },
+  "exportCopyTsvTitle": {
+    "message": "Kopiuje wyniki do schowka jako tekst z tabulatorami — wklej wprost do Arkuszy Google lub Excela",
+    "description": "Podpowiedź przycisku"
+  },
+  "exportCopiedTsv": {
+    "message": "Skopiowano $ROWS$ × $COLUMNS$ (TSV) — wklej do arkusza (Ctrl+V).",
+    "description": "Status po skopiowaniu",
+    "placeholders": {
+      "rows": {
+        "content": "$1",
+        "example": "20 wierszy"
+      },
+      "columns": {
+        "content": "$2",
+        "example": "4 kolumny"
+      }
+    }
+  },
+  "exportNothingToCopy": {
+    "message": "Brak wierszy do skopiowania — najpierw uruchom przepis.",
+    "description": "U3: kopiowanie bez wyników"
+  },
+  "rrTitle": {
+    "message": "🕘 Ostatnie przebiegi",
+    "description": "Panel: zwijana sekcja historii"
+  },
+  "rrEmpty": {
+    "message": "Brak przebiegów dla tej domeny.",
+    "description": "Pusta lista ostatnich przebiegów"
+  },
+  "rrLine": {
+    "message": "$DATE$ · $ROWS$",
+    "description": "Wiersz ostatniego przebiegu: data · liczba wierszy",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "22.12.2026 10:00"
+      },
+      "rows": {
+        "content": "$2",
+        "example": "20 wierszy"
+      }
+    }
+  },
+  "rrLinkHistory": {
+    "message": "Pełna historia",
+    "description": "Link do Ustawień → Historia przebiegów"
+  },
+  "rrLinkTasks": {
+    "message": "Zadania w tle",
+    "description": "Link do Ustawień → Zadania w tle"
+  },
+  "rrLinkAlerts": {
+    "message": "Alerty danych",
+    "description": "Link do Ustawień → Alerty"
+  },
+  "rrLinkSettings": {
+    "message": "⚙ Wszystkie ustawienia",
+    "description": "Link do strony Ustawień"
+  },
+  "ppOpenSettings": {
+    "message": "Ustawienia (historia, zadania w tle, alerty, zgody)",
+    "description": "⚙ w nagłówku panelu"
+  },
+  "ppFeatTypes": {
+    "message": "typy pól",
+    "description": "Lista funkcji ukrytych w widoku prostym"
+  },
+  "ppFeatValidation": {
+    "message": "walidacja pól",
+    "description": "Lista funkcji ukrytych w widoku prostym"
+  },
+  "ppFeatRelative": {
+    "message": "selektor względny",
+    "description": "Lista funkcji ukrytych w widoku prostym"
+  },
+  "ppFeatTransform": {
+    "message": "czyszczenie wartości",
+    "description": "Lista funkcji ukrytych w widoku prostym"
+  },
+  "ppFeatXpath": {
+    "message": "selektory XPath",
+    "description": "Lista funkcji ukrytych w widoku prostym"
+  },
+  "bdgRunning": {
+    "message": "IonScrape — trwa zadanie w tle ($COUNT$)",
+    "description": "Tytuł ikony: trwa zadanie",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "bdgDone": {
+    "message": "IonScrape — zakończono: $NAME$, $ROWS$ (otwórz panel)",
+    "description": "Tytuł ikony po zakończeniu zadania",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      },
+      "rows": {
+        "content": "$2",
+        "example": "20 wierszy"
+      }
+    }
+  },
+  "bdgFailed": {
+    "message": "IonScrape — zadanie nie powiodło się: $NAME$, $ROWS$ (szczegóły w historii)",
+    "description": "Tytuł ikony po błędzie zadania",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Sklep"
+      },
+      "rows": {
+        "content": "$2",
+        "example": "0 wierszy"
+      }
+    }
+  },
+  "brandLogoAlt": {
+    "message": "ion301 — strona autora (otwiera się w nowej karcie)",
+    "description": "Tekst alternatywny logo ion301 w stopce panelu i nagłówku Ustawień (logo jest linkiem)"
   }
 }

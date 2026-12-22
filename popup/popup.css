@@ -889,3 +889,28 @@ body.ion-no-target .ion-toolbar-row { display: none; }
 @media (max-width: 360px) {
   .ion-mode-switch legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
+
+/* =====================================================================
+   v0.1.47 — „Pierwszy sukces”: autopropozycja kolumn, prostszy wiersz pola,
+   etykiety kandydatów listy, ostatnie przebiegi
+   ===================================================================== */
+/* Zaawansowana część wiersza pola: w widoku pełnym „przezroczysta” dla
+   układu (dzieci zachowują flex-basis wiersza), w prostym — ukryta. */
+.ion-field-adv { display: contents; }
+.field-value-preview { flex: 1 1 100%; font-size: 12px; min-height: 0; }
+.field-value-preview:empty { display: none; }
+.ion-candidate-selector { display: block; font-size: 11px; color: var(--ion-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ion-auto-detect-candidate .sample { white-space: normal; }
+.ion-auto-detect-candidate .ion-chip { margin-left: 4px; }
+.ion-field-suggest { border: 1px dashed var(--ion-primary); border-radius: 8px; padding: 8px; margin: 0 0 8px; background: var(--ion-primary-soft); }
+.ion-field-suggest-head { margin-bottom: 6px; }
+.ion-field-suggest-list { list-style: none; margin: 0 0 6px; padding: 0; }
+.ion-field-suggest-item { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 4px 0; border-bottom: 1px solid var(--ion-border); }
+.ion-field-suggest-item:last-child { border-bottom: 0; }
+.ion-field-suggest-item .fs-name { flex: 1 1 110px; min-width: 0; }
+.ion-field-suggest-item .fs-preview { flex: 1 1 100%; font-size: 12px; }
+.ion-field-suggest-item .fs-coverage { font-size: 11px; }
+.ion-recent-runs > summary { cursor: pointer; }
+.ion-recent-run { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 5px 0; border-bottom: 1px solid var(--ion-border); font-size: 12px; }
+.ion-recent-run .rr-main { flex: 1 1 160px; min-width: 0; }
+.ion-quicklinks { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; }

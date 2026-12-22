@@ -50,6 +50,7 @@ const SUITES = [
   './wipe.test.js',
   './uxShell.test.js',
   './ux046.test.js',
+  './release047.test.js',
 ];
 
 (async () => {

@@ -172,6 +172,16 @@
     if (recipe.classify && recipe.classify.enabled) out.push(t('ppFeatClassify'));
     if ((recipe.fields || []).some((f) => f.kind === 'computed')) out.push(t('ppFeatComputed'));
     if (recipe.schedule && recipe.schedule.enabled) out.push(t('ppFeatSchedule'));
+    // Ustawienia wiersza pola chowane w widoku prostym (v0.1.47, data-ion-adv).
+    const sel = (recipe.fields || []).filter((f) => f.kind !== 'computed');
+    const defaultType = (f) => !f.type || f.type === 'text' || (f.type === 'image' && ['src', 'image'].includes(f.attribute));
+    if (sel.some((f) => !defaultType(f))) out.push(t('ppFeatTypes'));
+    const V = IS.Validation;
+    if (sel.some((f) => f.validation && V && V.hasFieldRules && V.hasFieldRules(f.validation))) out.push(t('ppFeatValidation'));
+    if (sel.some((f) => f.relative && f.relative.mode && f.relative.mode !== 'none')) out.push(t('ppFeatRelative'));
+    const FT = IS.FieldTypes;
+    if (sel.some((f) => f.transform && FT && FT.hasTransform && FT.hasTransform(f.transform))) out.push(t('ppFeatTransform'));
+    if (sel.some((f) => f.selectorType === 'xpath')) out.push(t('ppFeatXpath'));
     return out;
   };
 
@@ -481,7 +491,7 @@
     const modeSwitch = root.querySelector('#ion-mode-switch');
     const header = doc.querySelector('.ion-header');
     if (modeSwitch && header) {
-      header.insertBefore(modeSwitch, header.querySelector('.ion-fullscreen-btn'));
+      header.insertBefore(modeSwitch, header.querySelector('.ion-settings-btn') || header.querySelector('.ion-fullscreen-btn'));
       modeSwitch.classList.add('ion-mode-in-header');
     }
 

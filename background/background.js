@@ -197,6 +197,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return reply(IonScrape.Scheduler.syncAll().then((alarms) => ({ alarms })));
     case MSG.ALERTS_CHANGED:
       return reply(IonScrape.DataAlerts.updateBadge().then((badge) => ({ badge })));
+    // Panel otwarty (v0.1.47): znacznik „zakończono” na ikonie obejrzany.
+    case MSG.RUN_BADGE_SEEN:
+      return reply(
+        IonScrape.DataAlerts.clearRunSignal()
+          .then(() => IonScrape.DataAlerts.updateBadge())
+          .then((badge) => ({ badge }))
+      );
     case MSG.WIPE_ALL:
       return reply(wipeAllData());
     // Automatyzacja kliknięć (v0.1.42): sesja nagrywania (panel ↔ worker ↔ content script).

@@ -28,6 +28,10 @@
     VERIFY_FIELD: 'ionscrape/verify-field',
     SET_LIST_HIGHLIGHT: 'ionscrape/set-list-highlight',
     AUTO_DETECT_LISTS: 'ionscrape/auto-detect-lists',
+    // Autopropozycja kolumn po wyborze listy (v0.1.47; panel -> content script)
+    SUGGEST_FIELDS: 'ionscrape/suggest-fields',
+    // Panel otwarty -> service worker gasi znacznik „zakończono” na ikonie (v0.1.47)
+    RUN_BADGE_SEEN: 'ionscrape/run-badge-seen',
     // Zapis strony / wskazanego elementu jako Markdown (migawka HTML z
     // content scriptu; konwersja w panelu — patrz shared/htmlToMarkdown.js)
     PICK_ELEMENT_HTML: 'ionscrape/pick-element-html',

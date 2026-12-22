@@ -51,8 +51,23 @@
     mainSlot.insertBefore(nav, mainSlot.firstChild);
   }
 
+  function revealHashSection() {
+    const id = decodeURIComponent(String(location.hash || '').replace(/^#/, ''));
+    if (!id || !/^[a-z0-9-]+$/i.test(id)) return null;
+    const card = document.getElementById(id);
+    if (!card || !card.classList.contains('ion-card')) return null;
+    if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'start' });
+    const title = card.querySelector('.ion-section-title');
+    if (title) {
+      title.setAttribute('tabindex', '-1');
+      if (typeof title.focus === 'function') title.focus();
+    }
+    return card;
+  }
+
   document.addEventListener('DOMContentLoaded', async () => {
-    const mainSlot = IonLayout.init({ title: t('opPageTitle') });
+    // brand: logo ion301 w nagłówku Ustawień (lokalny plik assets/, v0.1.47).
+    const mainSlot = IonLayout.init({ title: t('opPageTitle'), brand: true });
     const tpl = document.getElementById('app-template');
     mainSlot.appendChild(tpl.content.cloneNode(true));
 
@@ -68,6 +83,10 @@
     // Cały dokument: <title>, nagłówek, treść szablonu i <html lang>.
     IonScrape.applyStrings(document);
     buildSectionNav(mainSlot);
+    // Link głęboki z panelu (v0.1.47: options.html#history-card itd.) —
+    // treść powstaje z szablonu PO załadowaniu, więc przewijamy sami.
+    revealHashSection();
+    window.addEventListener('hashchange', revealHashSection);
     window.IonOptionsValidation = mountValidation(mainSlot);
     // Import/eksport przepisów (shared/recipeTransfer.js + recipeTransferView.js)
     document.getElementById('btn-export-all-recipes').addEventListener('click', () => exportRecipes(false));

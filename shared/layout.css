@@ -189,7 +189,10 @@ input[type='color'] { min-height: 30px; padding: 2px; border-radius: var(--ion-r
   letter-spacing: 0.2px;
 }
 
-.ion-fullscreen-btn {
+/* ⚙ Ustawienia (v0.1.47) — ten sam wygląd co ⤢; tytuł odpycha przyciski w prawo. */
+.ion-header h1 { margin-right: auto; }
+.ion-fullscreen-btn,
+.ion-settings-btn {
   appearance: none;
   border: 1px solid rgba(255, 255, 255, 0.55);
   background: rgba(255, 255, 255, 0.12);
@@ -201,10 +204,12 @@ input[type='color'] { min-height: 30px; padding: 2px; border-radius: var(--ion-r
   line-height: 1;
   cursor: pointer;
 }
-.ion-fullscreen-btn:hover {
+.ion-fullscreen-btn:hover,
+.ion-settings-btn:hover {
   background: rgba(255, 255, 255, 0.24);
 }
-.ion-fullscreen-btn:focus-visible { outline-color: #fff; }
+.ion-fullscreen-btn:focus-visible,
+.ion-settings-btn:focus-visible { outline-color: #fff; }
 
 #ion-main-slot {
   flex: 1;
@@ -229,6 +234,15 @@ input[type='color'] { min-height: 30px; padding: 2px; border-radius: var(--ion-r
 }
 
 .ion-footer p { margin: 2px 0; }
+/* Logo ion301 (v0.1.47) — lokalny SVG; wariant wg motywu przez <picture>. */
+.ion-footer-brand { margin: 0 0 4px; }
+.ion-brand-link { display: inline-block; line-height: 0; border-radius: var(--ion-r-sm); padding: 2px; }
+.ion-brand-link:focus-visible { outline: 2px solid var(--ion-primary); outline-offset: 2px; }
+.ion-footer .ion-brand-logo { height: 15px; width: auto; display: block; opacity: 0.9; }
+.ion-footer .ion-brand-link:hover .ion-brand-logo { opacity: 1; }
+.ion-header-brand { margin-left: 4px; }
+.ion-header-brand .ion-brand-logo { height: 18px; width: auto; display: block; }
+.ion-header-brand:focus-visible { outline-color: #fff; }
 
 .ion-footer-links a {
   color: var(--ion-primary);

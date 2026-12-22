@@ -1,0 +1,49 @@
+# IonScrape — CI (v0.1.47): testy jsdom, spójność _locales, dymny E2E
+# w Chromium z Playwrighta i paczka ZIP (bez testów i narzędzi dev).
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Zależności deweloperskie (jsdom, Playwright)
+        run: npm install --no-audit --no-fund
+      - name: Testy jsdom
+        run: npm test
+      - name: Spójność _locales ↔ shared/strings.js
+        run: node scripts/i18n-build.js --check
+      - name: Chromium dla Playwrighta
+        run: npx playwright install --with-deps chromium
+      - name: Dymny test E2E (wtyczka w Chromium)
+        run: npm run test:e2e
+      - name: Raport E2E (przy błędzie)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            e2e-report/
+            test-results/
+          retention-days: 7
+      - name: Paczka ZIP
+        run: |
+          ./scripts/build-zip.sh
+          ZIP=$(ls dist/ionscrape-v*.zip)
+          # (shared/codegen/playwright.js to generator skryptów wtyczki — dozwolony)
+          if unzip -l "$ZIP" | grep -E ' (tests|e2e|docs|node_modules|\.github)/|@playwright|playwright\.config|package(-lock)?\.json'; then
+            echo "Paczka zawiera pliki deweloperskie" >&2
+            exit 1
+          fi

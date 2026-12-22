@@ -189,6 +189,17 @@
     return Math.min(config.backoffMaxMs, config.backoffBaseMs * Math.pow(2, Math.max(0, attempt - 1)));
   }
 
+  // Badge ikony (v0.1.47): „…” w trakcie, „✓”/„✕” po zakończeniu — alerty
+  // danych mają pierwszeństwo (shared/dataAlerts.js → badgeState). Bez
+  // nowych uprawnień; błąd badge nigdy nie przerywa zadania.
+  function badgeChanged() {
+    try {
+      if (IS.DataAlerts && IS.DataAlerts.updateBadge) Promise.resolve(IS.DataAlerts.updateBadge()).catch(() => {});
+    } catch {
+      /* badge nieistotny */
+    }
+  }
+
   function broadcast(task) {
     try {
       chrome.runtime.sendMessage({ type: IS.MSG.TASK_UPDATE, task: IS.Tasks.summarize(task) }, () => void chrome.runtime.lastError);
@@ -907,6 +918,12 @@
     }
     await IS.Tasks.checkpoint(task, outRows, { rowCount: rows.length });
     broadcast(task);
+    try {
+      if (IS.DataAlerts && IS.DataAlerts.noteRunFinished) await IS.DataAlerts.noteRunFinished(task, rows.length);
+    } catch {
+      /* znacznik na ikonie nieistotny */
+    }
+    badgeChanged();
     // Webhook (v0.1.41, background/webhookRunner.js): tylko po „done”, tylko
     // przy jawnie włączonym trybie automatycznym i istniejącej zgodzie na
     // origin (z tła nigdy nie prosimy o zgodę). PO checkpoincie — przerwanie
@@ -1426,6 +1443,7 @@
       cursor: { pageIndex: 0, url: urls[0], needsLoad: false, visited: [] },
     });
     broadcast(task);
+    badgeChanged();
     await pump();
     return { task: (await IS.Tasks.getTask(task.id)) || task };
   }
@@ -1460,6 +1478,7 @@
     batch.message = T('bgBatchRetrying', retry.length);
     await IS.Tasks.checkpoint(batch, rows);
     broadcast(batch);
+    badgeChanged();
     await pump();
     return { task: (await IS.Tasks.getTask(taskId)) || batch };
   }
@@ -1529,6 +1548,7 @@
       }
     }
     broadcast(task);
+    badgeChanged();
     await pump();
     return { task: (await IS.Tasks.getTask(task.id)) || task };
   }

@@ -104,9 +104,21 @@
 
     <div class="ion-card" id="fields-card" style="display:none;">
       <div class="ion-card-header"><strong data-str="ppStep2Title"></strong></div>
+      <!-- Autopropozycja kolumn (v0.1.47): shared/fieldSuggest.js + MSG.SUGGEST_FIELDS.
+           Nic nie trafia do przepisu bez „Dodaj zaznaczone”. -->
+      <div class="ion-field-suggest" id="field-suggest" hidden>
+        <div class="ion-field-suggest-head"><strong data-str="fsTitle"></strong> <span class="ion-muted" data-str="fsHint"></span></div>
+        <ul id="field-suggest-list" class="ion-field-suggest-list"></ul>
+        <div class="ion-btn-row">
+          <button id="btn-suggest-add" class="ion-btn" type="button" data-str="fsAddSelected"></button>
+          <button id="btn-suggest-dismiss" class="ion-btn secondary" type="button" data-str="fsDismiss"></button>
+        </div>
+      </div>
+      <div id="field-suggest-status" class="ion-muted" role="status" aria-live="polite"></div>
       <ul id="fields-list"></ul>
       <div class="ion-btn-row">
       <button id="btn-pick-field" class="ion-btn secondary" type="button" data-str="ppAddField"></button>
+      <button id="btn-suggest-fields" class="ion-btn secondary" type="button" data-str="fsSuggestButton" data-str-title="fsSuggestTitle"></button>
       <button id="btn-sd-picker" data-ion-adv class="ion-btn secondary" type="button" data-str="sdPickerButton" data-str-title="sdPickerTitle"></button>
       <button id="btn-add-computed" data-ion-adv class="ion-btn secondary" type="button" data-str="cmpAddButton" data-str-title="cmpAddTitle"></button>
       </div>
@@ -218,6 +230,8 @@
         <button class="ion-btn secondary" id="btn-export-json" type="button" data-str="ppFmtJson"></button>
         <button class="ion-btn secondary" id="btn-export-xlsx" type="button" data-str="ppFmtXlsx"></button>
         <button class="ion-btn secondary" id="btn-export-md" type="button" data-str="exportMdButton" data-str-title="exportMdTitle"></button>
+        <button class="ion-btn secondary" id="btn-export-jsonl" type="button" data-str="exportJsonlButton" data-str-title="exportJsonlTitle"></button>
+        <button class="ion-btn secondary" id="btn-copy-tsv" type="button" data-str="exportCopyTsv" data-str-title="exportCopyTsvTitle"></button>
         <!-- Kolumny adnotacji (v0.1.43): tylko w pliku eksportu, domyślnie wyłączone. -->
         <div class="ion-field-row ion-ly-export" id="ly-export-cols" data-ion-adv data-str-title="lyExportColsTitle">
           <span data-str="lyExportCols"></span>
@@ -299,9 +313,12 @@
         <div id="wh-preview" class="ion-muted ion-wrap-anywhere"></div>
         <div id="wh-status" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
       </details>
+      <div id="export-status" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
+      <!-- Zapis przepisu (v0.1.47): widoczny, gdy przepis ma co zebrać — także PRZED przebiegiem. -->
       <div class="ion-save-recipe-row" id="save-recipe-row" style="display:none;">
         <input type="text" id="recipe-name-input" data-str-placeholder="ppRecipeNamePh" data-str-aria="ppRecipeNamePh" />
         <button class="ion-btn secondary" id="btn-save-recipe" type="button" data-str="ppSaveRecipe"></button>
+        <button class="ion-btn secondary" id="btn-save-recipe-new" type="button" data-str="ppSaveRecipeAsNew" data-str-title="ppSaveRecipeAsNewTitle" style="display:none;"></button>
         <details class="ion-snippet-details" id="recipe-schedule-details" data-ion-adv style="flex-basis:100%;">
           <summary data-str="ppScheduleSummary"></summary>
           <div id="recipe-schedule-slot"></div>
@@ -362,8 +379,24 @@
         <button class="ion-btn secondary" id="btn-batch-export-json" type="button" data-str="ppFmtJson"></button>
         <button class="ion-btn secondary" id="btn-batch-export-xlsx" type="button" data-str="ppFmtXlsx"></button>
         <button class="ion-btn secondary" id="btn-batch-export-md" type="button" data-str="exportMdButton" data-str-title="exportMdTitle"></button>
+        <button class="ion-btn secondary" id="btn-batch-export-jsonl" type="button" data-str="exportJsonlButton" data-str-title="exportJsonlTitle"></button>
+        <button class="ion-btn secondary" id="btn-batch-copy-tsv" type="button" data-str="exportCopyTsv" data-str-title="exportCopyTsvTitle"></button>
       </div>
+      <div id="batch-export-status" class="ion-muted ion-wrap-anywhere" role="status" aria-live="polite"></div>
     </div>
+
+    <!-- „Ostatnie przebiegi” (v0.1.47, modules/recentRuns.js): kilka ostatnich
+         wpisów historii z eksportem i linkami do Ustawień. -->
+    <details class="ion-card ion-recent-runs" id="recent-runs" style="display:none;">
+      <summary><strong data-str="rrTitle"></strong> <span id="recent-runs-count" class="ion-muted"></span></summary>
+      <div id="recent-runs-list"></div>
+      <div class="ion-quicklinks" id="ion-quicklinks">
+        <button type="button" class="ion-link-btn" data-ion-options="history-card" data-str="rrLinkHistory"></button>
+        <button type="button" class="ion-link-btn" data-ion-options="tasks-card" data-str="rrLinkTasks"></button>
+        <button type="button" class="ion-link-btn" data-ion-options="alerts-card" data-str="rrLinkAlerts"></button>
+        <button type="button" class="ion-link-btn" data-ion-options="" data-str="rrLinkSettings"></button>
+      </div>
+    </details>
     </section>
 
     <section class="ion-tabpanel" role="tabpanel" id="ion-panel-quick" aria-labelledby="ion-tab-quick" tabindex="-1">
@@ -882,6 +915,7 @@
   <script src="../shared/schedule.js"></script>
   <script src="../shared/extractors.js"></script>
   <script src="../shared/fieldTypes.js"></script>
+  <script src="../shared/fieldSuggest.js"></script>
   <script src="../shared/computed.js"></script>
   <script src="../shared/imageDownload.js"></script>
   <script src="../shared/validation.js"></script>
@@ -910,6 +944,7 @@
   <script src="../shared/export/columns.js"></script>
   <script src="../shared/export/csv.js"></script>
   <script src="../shared/export/json.js"></script>
+  <script src="../shared/export/jsonl.js"></script>
   <script src="../lib/xlsx.full.min.js"></script>
   <script src="../shared/export/xlsx.js"></script>
   <script src="../shared/export/markdown.js"></script>
@@ -944,6 +979,7 @@
   <script src="modules/layerStep.js"></script>
   <script src="modules/classifyStep.js"></script>
   <script src="modules/inlineValidation.js"></script>
+  <script src="modules/recentRuns.js"></script>
   <script src="modules/uxShell.js"></script>
   <script src="popup.js"></script>
 </body>

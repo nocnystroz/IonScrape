@@ -358,13 +358,67 @@
 
   const Validate = { form, checkValue, fromLimits, markField };
 
-  function buildHeader(title, isTab, fullscreenSearch) {
+  // Otwiera Ustawienia (v0.1.47): bez sekcji — chrome.runtime.openOptionsPage
+  // (bez uprawnień; skupia już otwartą kartę Ustawień), z sekcją — nowa karta
+  // z kotwicą (#history-card itd.; chrome.tabs.create nie wymaga `tabs`).
+  function openOptions(section = '') {
+    const rt = global.chrome && global.chrome.runtime;
+    if (!rt) return false;
+    if (!section && typeof rt.openOptionsPage === 'function') {
+      try {
+        const p = rt.openOptionsPage();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+        return true;
+      } catch {
+        /* spadamy do karty */
+      }
+    }
+    const url = rt.getURL('options/options.html') + (section ? `#${encodeURIComponent(section)}` : '');
+    if (global.chrome.tabs && typeof global.chrome.tabs.create === 'function') {
+      global.chrome.tabs.create({ url });
+      return true;
+    }
+    return false;
+  }
+
+  function buildHeader(title, isTab, fullscreenSearch, settings, brand) {
     const header = document.createElement('header');
     header.className = 'ion-header';
 
     const h1 = document.createElement('h1');
     h1.textContent = title;
     header.appendChild(h1);
+
+    // Ustawienia (v0.1.47): logo ion301 w nagłówku — nagłówek ma tło marki
+    // w obu motywach, więc wariant „na ciemne tło” (biały napis).
+    if (brand) {
+      const a = document.createElement('a');
+      a.className = 'ion-header-brand ion-brand-link';
+      a.href = BRAND_URL.replace('browser-extension-footer', 'browser-extension-options');
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      const img = document.createElement('img');
+      img.className = 'ion-brand-logo';
+      img.src = LOGO_DARK_BG;
+      img.alt = tr('brandLogoAlt');
+      img.width = 74;
+      img.height = 18;
+      a.appendChild(img);
+      header.appendChild(a);
+    }
+
+    if (settings) {
+      const gear = document.createElement('button');
+      gear.type = 'button';
+      gear.className = 'ion-settings-btn';
+      gear.id = 'btn-open-settings';
+      const label = tr('ppOpenSettings');
+      gear.title = label;
+      gear.setAttribute('aria-label', label);
+      gear.textContent = '⚙';
+      gear.addEventListener('click', () => openOptions());
+      header.appendChild(gear);
+    }
 
     if (!isTab) {
       const btn = document.createElement('button');
@@ -387,11 +441,29 @@
     return header;
   }
 
+  // Logotyp ion301 (v0.1.47): plik LOKALNY z paczki (assets/, pochodzenie:
+  // docs/ion301-logo.md) — nic nie jest ładowane z sieci. Panel i Ustawienia
+  // leżą piętro niżej (popup/, options/), stąd ścieżka względna ../assets/.
+  // Link = zwykły link do ion301.com, otwierany dopiero kliknięciem.
+  const BRAND_URL = 'https://ion301.com/?utm_source=ionscrape&utm_medium=browser-extension-footer';
+  const LOGO_LIGHT_BG = '../assets/ion301-logo-light-bg.svg';
+  const LOGO_DARK_BG = '../assets/ion301-logo-dark-bg.svg';
+
+  function escAttr(v) {
+    return String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
   function buildFooter() {
     const footer = document.createElement('footer');
     footer.className = 'ion-footer';
     const year = new Date().getFullYear();
+    // Wariant logo wg motywu (jasne tło → ciemny napis; tryb ciemny → biały).
+    const brand =
+      '<p class="ion-footer-brand"><a href="' + BRAND_URL + '" target="_blank" rel="noopener noreferrer" class="ion-brand-link">' +
+      '<picture><source srcset="' + LOGO_DARK_BG + '" media="(prefers-color-scheme: dark)" />' +
+      '<img class="ion-brand-logo" src="' + LOGO_LIGHT_BG + '" alt="' + escAttr(tr('brandLogoAlt')) + '" width="62" height="15" /></picture></a></p>';
     footer.innerHTML =
+      brand +
       '<p>© ' + year + ' IonScrape • Built by Michael Slawinski</p>' +
       '<p class="ion-footer-links">' +
         '<a href="https://buymeacoffee.com/m.slawinski" target="_blank" rel="noopener noreferrer">Buy me a coffee ☕</a>' +
@@ -406,13 +478,13 @@
   // w Layout.tsx). `fullscreenSearch` to opcjonalna funkcja (może być async)
   // zwracająca query string dla przycisku "otwórz w pełnej karcie".
   global.IonLayout = {
-    init({ title = 'IonScrape', fullscreenSearch = null } = {}) {
+    init({ title = 'IonScrape', fullscreenSearch = null, settings = false, brand = false } = {}) {
       const isTab = window.innerWidth > TAB_MODE_BREAKPOINT;
       document.body.classList.toggle('ion-tab-mode', isTab);
 
       const page = document.createElement('div');
       page.className = 'ion-page';
-      page.appendChild(buildHeader(title, isTab, fullscreenSearch));
+      page.appendChild(buildHeader(title, isTab, fullscreenSearch, settings, brand));
 
       const main = document.createElement('main');
       main.id = 'ion-main-slot';
@@ -467,6 +539,8 @@
     undoToast,
     // Walidacja inline pól formularzy (v0.1.46) — patrz Validate niżej.
     Validate,
+    // Ustawienia z panelu (v0.1.47): openOptions() albo openOptions('history-card').
+    openOptions,
   };
 
   function tr(k, ...a) {

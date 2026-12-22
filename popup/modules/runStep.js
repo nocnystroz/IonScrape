@@ -39,6 +39,7 @@
     }
     P.renderPreviewTable(res.rows);
     if (P.renderComputedPreviews) P.renderComputedPreviews();
+    if (P.renderFieldValuePreviews) P.renderFieldValuePreviews();
   }
 
   // Kontekst podglądu: bieżąca karta = strona 1, wiersze numerowane od 1.
@@ -158,10 +159,23 @@
   }
   P.renderRunButtons = renderRunButtons;
 
+  // Koniec cichych porażek (v0.1.47): akcja, której nie da się wykonać, mówi
+  // dlaczego — komunikat w statusie (role=status) + toast, fokus na naprawę.
+  P.blockAction = function blockAction(message, { statusEl = null, focusEl = null } = {}) {
+    if (statusEl) statusEl.textContent = `⚠️ ${message}`;
+    if (P.toast) P.toast(message, { tone: 'warn', timeout: 6000 });
+    if (focusEl && typeof focusEl.focus === 'function') focusEl.focus();
+    return false;
+  };
+
   P.onRun = async function onRun() {
-    if (!state.recipe.list || !state.recipe.fields.length) return;
+    if (!state.recipe.list) return P.blockAction(t('ppRunNeedsList'), { statusEl: els.runStatus, focusEl: els.btnAutoDetect });
+    if (!state.recipe.fields.length) {
+      const suggest = P.qs('#btn-suggest-fields');
+      return P.blockAction(t('ppRunNeedsFields'), { statusEl: els.runStatus, focusEl: suggest || els.btnPickField });
+    }
     els.exportRow.style.display = 'none';
-    els.saveRecipeRow.style.display = 'none';
+    if (els.exportStatus) els.exportStatus.textContent = '';
     els.runStatus.textContent = t('ppRunStarting');
     const res = await P.sendToBackground({
       type: MSG.TASK_START,
@@ -248,6 +262,7 @@
       els.saveRecipeRow.style.display = '';
       if (P.renderImagesCard) P.renderImagesCard();
     }
+    P.renderSaveRecipeRow();
     // Webhook: podgląd „co zostanie wysłane” i przycisk ręcznej wysyłki.
     if (P.renderWebhookForm) P.renderWebhookForm();
   }
@@ -287,5 +302,57 @@
     // XLSX: liczby i daty jako prawdziwe typy komórek (typy pól przepisu).
     else if (format === 'xlsx') IonScrape.Export.exportXlsx(rows, cols, filename, { columnTypes: IonScrape.FieldTypes.columnTypes(state.recipe) });
     else if (format === 'md') IonScrape.Export.exportMarkdown(rows, cols, filename);
+    else if (format === 'jsonl') IonScrape.Export.exportJsonl(rows, filename);
+    return { rows, columns: cols };
+  };
+
+  // „Kopiuj (TSV)” (v0.1.47): te same wiersze i kolumny co plik eksportu,
+  // jako tekst rozdzielany tabulatorami — wkleja się wprost do Arkuszy
+  // Google / Excela / LibreOffice (pierwszy wiersz = nagłówki).
+  P.copyRowsTsv = async function copyRowsTsv(prepared, statusEl) {
+    if (!prepared || !prepared.rows || !prepared.rows.length) {
+      if (statusEl) statusEl.textContent = `⚠️ ${t('exportNothingToCopy')}`;
+      return false;
+    }
+    const text = IonScrape.Extractors.rowsToTsv(prepared.rows, prepared.columns);
+    const ok = await P.copyTextToClipboard(text);
+    const msg = ok ? t('exportCopiedTsv', IonScrape.plural('cntRow', prepared.rows.length), IonScrape.plural('cntColumn', prepared.columns.length)) : t('qxStatusCopyFailed');
+    if (statusEl) statusEl.textContent = ok ? `✅ ${msg}` : `⚠️ ${msg}`;
+    if (P.toast) P.toast(msg, { tone: ok ? 'ok' : 'warn', timeout: 4000 });
+    return ok;
+  };
+
+  P.prepareJobRows = function prepareJobRows() {
+    if (!state.job || !state.job.rows || !state.job.rows.length) return null;
+    const base = state.job.rowsWithFiles || state.job.rows;
+    const source = P.decorateExportRows ? P.decorateExportRows(base) : base;
+    return IonScrape.Export.prepareRows(source, { includeSource: true });
+  };
+
+  P.onCopyResultsTsv = function onCopyResultsTsv() {
+    return P.copyRowsTsv(P.prepareJobRows(), els.exportStatus);
+  };
+
+  // ---------- Zapis przepisu przed przebiegiem (F2, v0.1.47) ----------
+  //
+  // Wiersz zapisu jest widoczny, gdy przepis ma co zebrać
+  // (RecipeSchema.isExtractable) — nie dopiero po wynikach. Dla przepisu już
+  // zapisanego (to samo id na liście przepisów domeny): „Zapisz zmiany” +
+  // „Zapisz jako nowy”.
+  P.isSavedRecipe = function isSavedRecipe() {
+    return !!(state.recipe && state.recipe.id && (state.recipes || []).some((r) => r.id === state.recipe.id));
+  };
+
+  P.renderSaveRecipeRow = function renderSaveRecipeRow() {
+    if (!els.saveRecipeRow) return;
+    const extractable = !!(state.recipe && P.RecipeSchema && P.RecipeSchema.isExtractable(state.recipe) && state.recipe.source !== 'table');
+    const hasRows = !!(state.job && state.job.rows && state.job.rows.length) || !!(state.batch && state.batch.rows && state.batch.rows.length);
+    els.saveRecipeRow.style.display = extractable || hasRows ? '' : 'none';
+    const saved = P.isSavedRecipe();
+    if (els.btnSaveRecipe) {
+      const label = t(saved ? 'ppSaveRecipeChanges' : 'ppSaveRecipe');
+      if (els.btnSaveRecipe.textContent !== label) els.btnSaveRecipe.textContent = label;
+    }
+    if (els.btnSaveRecipeNew) els.btnSaveRecipeNew.style.display = saved ? '' : 'none';
   };
 })();

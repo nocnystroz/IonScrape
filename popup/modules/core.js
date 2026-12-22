@@ -417,6 +417,8 @@
     if (P.resetStruct) P.resetStruct();
     if (P.resetBatch) P.resetBatch();
     if (P.resetLayer) P.resetLayer();
+    if (P.hideFieldSuggest) P.hideFieldSuggest();
+    if (els.exportStatus) els.exportStatus.textContent = '';
     if (clearStoredDraft && P.state.tab && Storage.clearActiveBatch) await Storage.clearActiveBatch(P.state.tab.id);
     if (P.renderAll) P.renderAll();
     if (P.refreshListHighlight) P.refreshListHighlight();

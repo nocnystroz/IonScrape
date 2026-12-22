@@ -10,7 +10,7 @@
 </head>
 <body>
   <template id="app-template">
-    <div class="ion-card">
+    <div class="ion-card" id="domains-card">
       <div class="ion-section-title" data-str="opDomainsTitle"></div>
       <p class="ion-muted" style="margin-top:-4px;" data-str="opDomainsHint"></p>
       <div id="domains-list"></div>
@@ -21,13 +21,13 @@
       <div id="add-domain-error" class="ion-error-text"></div>
     </div>
 
-    <div class="ion-card">
+    <div class="ion-card" id="tasks-card">
       <div class="ion-section-title" data-str="opTasksTitle"></div>
       <p class="ion-muted" style="margin-top:-4px;" data-str="opTasksHint"></p>
       <div id="tasks-list"></div>
     </div>
 
-    <div class="ion-card">
+    <div class="ion-card" id="recipes-card">
       <div class="ion-section-title" data-str="opRecipesTitle"></div>
       <p class="ion-muted" style="margin-top:-4px;" data-str="opRecipesHint"></p>
       <div class="ion-field-row ion-rt-row">
@@ -125,7 +125,7 @@
       <div id="alerts-list"></div>
     </div>
 
-    <div class="ion-card">
+    <div class="ion-card" id="history-card">
       <div class="ion-section-title" data-str="opHistoryTitle"></div>
       <p class="ion-muted" style="margin-top:-4px;">
         <span data-str="opHistoryHintA"></span> <code>chrome.storage.local</code> <span data-str="opHistoryHintB"></span>

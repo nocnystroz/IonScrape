@@ -1,6 +1,6 @@
 # Polityka prywatności IonScrape
 
-**Wersja wtyczki:** 0.1.44 · **Data aktualizacji:** 20 grudnia 2026 · [English version](PRIVACY.en.md)
+**Wersja wtyczki:** 0.1.47 · **Data aktualizacji:** 22 grudnia 2026 · [English version](PRIVACY.en.md)
 
 IonScrape to rozszerzenie Chrome do zbierania danych ze stron WWW metodą „wskaż i kliknij”. Działa **lokalnie w Twojej przeglądarce**: nie ma kont użytkowników, serwera wtyczki, telemetrii, analityki, reklam ani kodu ładowanego zdalnie. Autor wtyczki nie otrzymuje żadnych Twoich danych.
 

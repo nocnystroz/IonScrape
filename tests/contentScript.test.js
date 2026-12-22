@@ -180,3 +180,4 @@ module.exports = async function run() {
 
   ctx.cleanup();
 };
+module.exports.loadContentScriptFull = loadContentScriptFull;

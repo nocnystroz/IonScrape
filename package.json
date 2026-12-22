@@ -1,14 +1,16 @@
 {
   "name": "ionscrape",
-  "version": "0.1.46",
+  "version": "0.1.47",
   "private": true,
   "description": "Wizualny, lokalny scraper danych ze stron WWW (rozszerzenie Chrome, Manifest V3); dane wychodzą tylko na żądanie użytkownika (r.jina.ai, webhook).",
   "license": "MIT",
   "author": "Michael Slawinski",
   "scripts": {
-    "test": "node tests/run.js"
+    "test": "node tests/run.js",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "jsdom": "^26.0.0"
   }
 }

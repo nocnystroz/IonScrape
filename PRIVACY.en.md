@@ -1,6 +1,6 @@
 # IonScrape Privacy Policy
 
-**Extension version:** 0.1.44 · **Last updated:** December 20, 2026 · [Wersja polska](PRIVACY.md)
+**Extension version:** 0.1.47 · **Last updated:** December 22, 2026 · [Wersja polska](PRIVACY.md)
 
 IonScrape is a Chrome extension for collecting data from web pages by pointing and clicking. It runs **locally in your browser**: there are no user accounts, no extension server, no telemetry, no analytics, no ads and no remotely loaded code. The author of the extension does not receive any of your data.
 

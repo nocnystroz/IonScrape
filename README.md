@@ -1,3 +1,5 @@
+<p align="left"><a href="https://ion301.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/ion301-logo-dark-bg.svg"><img src="assets/ion301-logo-light-bg.svg" alt="ion301 — autor IonScrape" height="28"></picture></a></p>
+
 # IonScrape
 
 [English version → README.en.md](README.en.md)
@@ -43,13 +45,14 @@ Wtyczka świadomie **nie używa** uprawnień `tabs`, `webRequest`, `debugger`, `
 ### Zbieranie danych
 
 - **Zadokowany panel boczny** (Side Panel API) — nie znika przy kliknięciu na stronie, podąża za aktywną kartą, szkic konfiguracji zapisuje się per karta; przycisk ⤢ otwiera narzędzie w pełnej karcie. Suwak powiększenia strony (25–200%).
-- **Wskazywanie elementów** (overlay z podświetleniem pod kursorem), **automatyczne wykrywanie list** („🔎 Wykryj automatycznie” z podglądem kandydata na stronie) i stałe, delikatne podświetlenie wybranej listy (do wyłączenia).
+- **Wskazywanie elementów** (overlay z podświetleniem pod kursorem), **automatyczne wykrywanie list** („🔎 Wykryj automatycznie” z podglądem kandydata na stronie) i stałe, delikatne podświetlenie wybranej listy (do wyłączenia). Kandydaci (v0.1.47) mają etykietę z 2–3 przykładowymi pozycjami (selektor jako drobny szczegół) i ranking, który karze menu, nagłówki, stopki i paski boczne, a premiuje „karty” z linkiem, obrazem i dłuższym tekstem.
+- **💡 Autopropozycja kolumn** (v0.1.47): po wybraniu listy panel analizuje kilka pierwszych pozycji i proponuje kolumny z sensownymi nazwami — Tytuł, Cena, Link, Obraz, Data, Ocena, Autor, Kategoria, Opis, Tekst — z podglądem wartości i pokryciem („4/5 pozycji”). Kolumny puste w większości pozycji i stałe napisy (np. „Nowość” w każdej karcie) są pomijane, maks. 12 propozycji. **Nic nie zapisuje się samo**: zaznaczasz, poprawiasz nazwy i klikasz „➕ Dodaj zaznaczone”; „💡 Zaproponuj kolumny” liczy propozycje ponownie.
 - **Lista + pola**: kontener i pola potomne; ekstrakcja tekstu, HTML, `href`, `src` albo dowolnego atrybutu — adresy zawsze **absolutne**. Generator selektorów **CSS i XPath** (przełączany per pole), ręczna edycja selektora, weryfikacja na kolejnym elemencie listy z automatycznym uogólnieniem, gdy pierwszy element odstaje.
 - **Selektory względne**: „tekst po etykiecie” (np. `Cena:` → wartość obok: ta sama linia, `<b>`, `<dt>→<dd>`, sąsiednia komórka) i „sąsiedni element” (n-ty następny/poprzedni brat).
 - **Czyszczenie wartości**: przycinanie, usuwanie tagów HTML, znajdź/zamień (także regex) — lokalnie, bez AI, również dla pól z podstron.
 - **Ramki i Shadow DOM**: wybór ramki z zatwierdzonej domeny; selektory przez otwarte shadow rooty (zapis `host >>> element`).
 - **Dane z podstron** (krok 4): dla każdego elementu ze **wszystkich** stron paginacji wtyczka wchodzi w jego link i dociąga dodatkowe pola; w tle, z liczbą kart naraz, odstępami i ponowieniami; wbudowana instrukcja „ⓘ Jak to działa?” i karta podglądu.
-- **Przepisy (recipes)** per domena; przy wczytaniu szybki recheck („czy strona nadal ma tyle elementów co przy zapisie?”). „🆕 Zacznij od nowa” czyści bieżącą konfigurację, nie ruszając przepisów.
+- **Przepisy (recipes)** per domena; przy wczytaniu szybki recheck („czy strona nadal ma tyle elementów co przy zapisie?”). Od v0.1.47 przepis można **zapisać przed pierwszym przebiegiem** (np. żeby od razu ustawić harmonogram), a wczytany przepis ma „💾 Zapisz zmiany” i „Zapisz jako nowy” (kopia z nowym id i wyłączonym harmonogramem). „🆕 Zacznij od nowa” czyści bieżącą konfigurację, nie ruszając przepisów.
 
 ### Paginacja i praca w tle
 
@@ -61,7 +64,8 @@ Wtyczka świadomie **nie używa** uprawnień `tabs`, `webRequest`, `debugger`, `
 
 - **Uruchom ponownie** zapisany przepis jednym kliknięciem („🔁 Uruchom w tle” w panelu, „▶️ Uruchom teraz” w Ustawieniach) albo **zaplanuj** (co N minut/godzin/dni, min. 5 minut, opcjonalnie tylko w oknie godzinowym; przy zapisie przepisu albo w Ustawieniach → Zapisane przepisy).
 - **Tryb diff**: porównanie z ostatnim pełnym, udanym przebiegiem — wiersze nowe / zmienione / usunięte (kolumna `__zmiana`, klucz wiersza do wyboru), porównanie po wartościach znormalizowanych.
-- **Historia przebiegów** w Ustawieniach: czas, przepis, URL, liczba wierszy, status, wynik diff i walidacji, lokalna kopia danych do eksportu, usuwanie i retencja (domyślnie 50 przebiegów, 30 dni, 2000 wierszy i 1 MB na przebieg).
+- **Historia przebiegów** w Ustawieniach: czas, przepis, URL, liczba wierszy, status, wynik diff i walidacji, lokalna kopia danych do eksportu, usuwanie i retencja (domyślnie 50 przebiegów, 30 dni, 2000 wierszy i 1 MB na przebieg). W panelu (v0.1.47) zwijana sekcja **„🕘 Ostatnie przebiegi”** — 5 ostatnich przebiegów tej domeny z CSV / JSONL / „Kopiuj (TSV)” i linkami do pełnej historii, zadań w tle i alertów; ⚙ w nagłówku panelu otwiera Ustawienia.
+- **Znacznik na ikonie** (v0.1.47): „…” gdy trwa zadanie w tle, „✓” po zakończeniu (tytuł ikony: przepis i liczba wierszy), „✕” po błędzie/blokadzie; gaśnie po otwarciu panelu. **Alerty danych mają pierwszeństwo** — dopóki są aktywne, badge pokazuje ich liczbę. Bez nowych uprawnień (`chrome.action.setBadgeText`).
 
 ### Szybkie ekstraktory i tabele
 
@@ -102,7 +106,8 @@ Karta „🧬 Dane strukturalne i podsłuch JSON”:
 
 ### Eksport i integracje
 
-- **CSV, JSON, XLSX, Markdown** — lokalnie (SheetJS w `lib/`, bez CDN); Markdown to tabela GFM (`|` escapowane, nowe linie jako `<br>`). Eksport także z historii.
+- **CSV, JSON, JSONL, XLSX, Markdown** — lokalnie (SheetJS w `lib/`, bez CDN); Markdown to tabela GFM (`|` escapowane, nowe linie jako `<br>`); **JSONL** (v0.1.47) to jeden obiekt JSON na linię (jq, pandas `read_json(lines=True)`, BigQuery). Eksport także z historii.
+- **📋 Kopiuj (TSV)** (v0.1.47, krok 5, partia URL-i i „Ostatnie przebiegi”): te same wiersze i kolumny co plik, jako tekst z tabulatorami — wkleja się wprost do Arkuszy Google, Excela i LibreOffice (tabulatory i nowe linie w wartościach zamieniane na spację).
 - **🖼️ Pobieranie obrazów z wyników** (krok 5): kolejka `chrome.downloads` do `IonScrape/<przepis>-<data>/`, nazwy ze wzorca (`{nr}`, `{lp}`, `{kolumna}`, `{nazwa}`, `{rozszerzenie}`, `{slug:POLE}`), deduplikacja po URL, limity (liczba, rozmiar, współbieżność 1–4, odstęp), raport, opcjonalna kolumna `<pole> (plik)`; opcja automatyczna po każdym przebiegu (też z harmonogramu). Bez nowych uprawnień i bez zgody na domenę obrazu; w danych zostają tylko adresy i nazwy plików.
 - **⬆️⬇️ Import/eksport przepisów** (`.json`; Ustawienia → Zapisane przepisy albo pasek przepisów w panelu): plik zawiera wyłącznie konfigurację (bez historii, wyników, zgód, webhooka i stanu potwierdzenia automatyzacji). Import z podglądem, konfliktami „nadpisz / zachowaj oba / pomiń”, walidacją i migracją starszych schematów; zawsze wyłącza harmonogram i automatyzację.
 - **🧩 Eksportuj jako skrypt…** (pasek przepisów): **Playwright JS** (`.mjs`), **Playwright Python** (`.py`), dla przepisu „endpoint JSON” także **fetch Node.js** (`.mjs`) i **curl** (`.sh`), oraz **JSON przepisu dla lokalnego runnera**. Podgląd, pobranie, schowek; nagłówek z wersją i zasadami uczciwego scrapingu.
@@ -124,7 +129,7 @@ Cel „JSON przepisu dla lokalnego runnera” daje **ten sam format co eksport p
 
 ```jsonc
 {
-  "format": "ionscrape-recipes", "schemaVersion": 10, "exportedAt": "2026-12-20T10:00:00.000Z", "generator": "IonScrape 0.1.44",
+  "format": "ionscrape-recipes", "schemaVersion": 10, "exportedAt": "2026-12-20T10:00:00.000Z", "generator": "IonScrape 0.1.47",
   "recipes": [{ "hostname": "sklep.example", "recipe": {
     "name": "Produkty", "startUrl": "https://sklep.example/lista", "source": "list",   // 'list' | 'table' | 'endpoint'
     "frame": null,                                    // { url, name, index } — ramka, w której działa przepis
@@ -165,7 +170,7 @@ Każda paczka to jedno żądanie `POST` z `Content-Type: application/json` (opcj
 ```json
 {
   "schema": "ionscrape-webhook/1",
-  "generator": { "name": "IonScrape", "version": "0.1.44" },
+  "generator": { "name": "IonScrape", "version": "0.1.47" },
   "sentAt": "2026-12-20T10:00:00.000Z",
   "test": false,
   "run": {
@@ -180,6 +185,17 @@ Każda paczka to jedno żądanie `POST` z `Content-Type: application/json` (opcj
 ```
 
 `batch.index` liczony od 1; **suma kontrolna**: suma `batch.rows` wszystkich paczek o tym samym `batch.id` = `batch.totalRows`. `trigger`: `manual` (przycisk), `auto` (po przebiegu w tle), `test` (ping — wtedy `test: true` i `rows: [{ "test": true }]`). Odpowiedź 2xx = sukces; 408/425/429/5xx i błędy sieci są ponawiane (maks. 2 razy, backoff 1 s → 2 s albo `Retry-After`), 3xx i pozostałe 4xx — błąd bez ponowień. Treść odpowiedzi nie jest czytana.
+
+#### Google Sheets — bez OAuth (przez schowek albo Apps Script)
+
+Natywnej integracji z Google Sheets **nie ma i nie będzie** w tej postaci: wymagałaby uprawnienia `identity` (OAuth) albo stałego dostępu do `sheets.googleapis.com` i własnego projektu Google Cloud — wbrew zasadzie minimalnych uprawnień. Są dwie drogi, obie bez zmian uprawnień:
+
+1. **Ręcznie, w 10 sekund — schowek TSV.** Po przebiegu kliknij **„📋 Kopiuj (TSV)”** (krok 5, partia albo „🕘 Ostatnie przebiegi”), w arkuszu zaznacz komórkę A1 i wklej (Ctrl+V). Kolumny rozdzielą się same, pierwszy wiersz to nagłówki. Działa tak samo w Excelu i LibreOffice.
+2. **Automatycznie — Google Apps Script jako odbiorca webhooka.** Gotowy skrypt: [`docs/google-sheets-webhook.gs`](docs/google-sheets-webhook.gs) (`doGet`/`doPost`, dopisuje wiersze jednym `setValues`, nowe kolumny dokłada na końcu nagłówka, ignoruje testowy ping, blokada `LockService`).
+   1. Arkusz Google → *Rozszerzenia → Apps Script* → wklej plik i zmień `SECRET` na długi, losowy ciąg.
+   2. *Wdróż → Nowe wdrożenie → Aplikacja internetowa*: „Wykonuj jako: ja”, „Kto ma dostęp: każdy” → skopiuj adres `https://script.google.com/macros/s/…/exec`.
+   3. IonScrape → krok 5 → 🪝 Webhook: adres `…/exec?key=TWÓJ_SECRET` (Apps Script nie widzi własnych nagłówków żądania, dlatego sekret w parametrze), „Zapisz”, zgoda Chrome na `script.google.com`, „📡 Wyślij testowy ping”, potem „📤 Wyślij” albo tryb automatyczny po przebiegach w tle.
+   - **Uwaga:** Apps Script odpowiada na `POST` przekierowaniem 302, a IonScrape celowo nie podąża za przekierowaniami (`redirect: 'manual'`) — w historii wysyłka będzie oznaczona jako „przekierowanie”, choć wiersze są już w arkuszu. Przekierowanie nie jest ponawiane, więc nie powstają duplikaty. Adres z `?key=` jest zapisany lokalnie w przepisie (jak nagłówek webhooka — bez szyfrowania) i nie trafia do eksportu przepisów.
 
 ### Zrzuty i druk
 
@@ -243,7 +259,7 @@ Karta „🧩 Warstwa nad stroną” i sekcja w Ustawieniach — lokalnie, **bez
 
 **Jako rozszerzenie niepakowane:**
 
-1. Otwórz `chrome://extensions` (Chrome lub inna przeglądarka Chromium, min. 114).
+1. Otwórz `chrome://extensions` (Chrome lub inna przeglądarka Chromium, min. **116** — `minimum_chrome_version` w manifeście; panel otwierany kliknięciem ikony używa `chrome.sidePanel.open`).
 2. Włącz **Tryb dewelopera**.
 3. Kliknij **„Załaduj rozpakowane”** i wskaż katalog `IonScrape/` (z `manifest.json`).
 
@@ -260,15 +276,15 @@ Panel ma u góry **cztery zakładki** (tryby pracy) i przełącznik **Widok: Pro
 | **📄 Strona** | cała strona lub element jako Markdown, zrzut ekranu, druk/PDF |
 | **🧰 Narzędzia** | dane strukturalne i podsłuch JSON, automatyzacja kliknięć, warstwa adnotacji (tylko w widoku pełnym) |
 
-**Widok prosty** (domyślny dla nowych użytkowników) chowa narzędzia zaawansowane — zakładkę Narzędzia, webhook, klasyfikację, walidację, pola obliczane, harmonogram, pobieranie obrazów i eksport jako skrypt. Niczego nie wyłącza: przepis działa tak samo, a gdy wczytany przepis używa ukrytej funkcji, panel to mówi i proponuje „Pokaż widok pełny”. Kto ma już zapisane przepisy, startuje w widoku pełnym.
+**Widok prosty** (domyślny dla nowych użytkowników) chowa narzędzia zaawansowane — zakładkę Narzędzia, webhook, klasyfikację, progi walidacji przebiegu, pola obliczane i „ze struktury”, harmonogram, pobieranie obrazów i eksport jako skrypt, a od v0.1.47 także zaawansowaną część **wiersza pola**: zostają nazwa, „co pobrać”, podgląd wartości i ✕ (≤ 4 kontrolki), a selektor CSS/XPath, weryfikacja, selektor względny, podgląd HTML, czyszczenie, typ i walidacja pola są w widoku pełnym. Niczego nie wyłącza: przepis działa tak samo, a gdy wczytany przepis używa ukrytej funkcji (w tym typów pól, walidacji, selektora względnego, czyszczenia, XPath), panel to mówi i proponuje „Pokaż widok pełny”. Kto ma już zapisane przepisy, startuje w widoku pełnym; przełącznik **Prosty / Pełny** jest zawsze w nagłówku panelu.
 
 1. Wejdź na stronę i kliknij ikonę IonScrape — otworzy się **panel boczny**. Jeśli panel prosi o kliknięcie ikony, to celowe: zanim o to poprosisz, wtyczka nie zna nawet adresu karty.
 2. **Przy pierwszym uruchomieniu** panel pokazuje krótkie zasady prywatności (lokalnie, zgoda per domena, wyjątki r.jina.ai i webhook) — **„Rozumiem i akceptuję”** (tylko raz).
 3. Jeśli domena nie ma zgody, kliknij **„Zezwól na tej domenie”** — Chrome pokaże natywne okno zgody. Do tego czasu zakładki pokazują, dlaczego są puste.
 4. **📋 Lista → „Zacznij tutaj”**: główny przycisk **„🔎 Wykryj listy automatycznie”** (najedź na kandydata, by zobaczyć go na stronie; kliknij, by wybrać) albo „🖱️ Wskaż listę na stronie”. Na stronie pojawia się pasek z instrukcją („kliknij jeden element listy · Esc anuluje”), a ramka podpisuje wskazywany element (np. `li.product`).
-5. **2. Pola do zebrania** — „➕ Dodaj pole” dla każdej wartości; nazwa (= kolumna), co pobrać (tekst, link…), a w rozwijanych „chipach” podgląd HTML, czyszczenie, typ i walidacja.
+5. **2. Pola do zebrania** — zaraz po wyborze listy pojawiają się **„💡 Proponowane kolumny”**: zaznacz, popraw nazwy, „➕ Dodaj zaznaczone”. Brakujące wartości dodasz „➕ Dodaj pole”; nazwa (= kolumna), co pobrać (tekst, link…) i podgląd wartości z pierwszej pozycji, a w widoku pełnym także podgląd HTML, czyszczenie, typ i walidacja.
 6. **3. Paginacja** i **4. Dane z podstron** są opcjonalne — nagłówek każdego kroku pokazuje jego stan („✓ 24 elementy”, „✓ 3 pola”, „wyłączone”), a każdą kartę można zwinąć (panel zapamiętuje zwinięcie).
-7. **5. Uruchomienie i eksport** — „▶️ Uruchom zbieranie”; zadanie działa w tle (panel można zamknąć). Gdy krok 5 jest poza ekranem, na dole panelu pojawia się **pasek akcji** (Uruchom / Zatrzymaj / CSV / Pokaż wyniki). Podgląd wyników pokazuje do 200 wierszy (z informacją „Pokazano 200 · łącznie N”) — eksport CSV/JSON/XLSX/MD zawiera wszystko. Potem: zapis przepisu (w widoku pełnym także ⏱ harmonogram i porównanie z poprzednim przebiegiem, webhook, klasyfikacja, obrazy).
+7. **5. Uruchomienie i eksport** — „▶️ Uruchom zbieranie”; zadanie działa w tle (panel można zamknąć). Gdy krok 5 jest poza ekranem, na dole panelu pojawia się **pasek akcji** (Uruchom / Zatrzymaj / CSV / Pokaż wyniki). Podgląd wyników pokazuje do 200 wierszy (z informacją „Pokazano 200 · łącznie N”) — eksport CSV/JSON/JSONL/XLSX/MD i „📋 Kopiuj (TSV)” zawierają wszystko. Zapis przepisu jest dostępny już przed przebiegiem (w widoku pełnym także ⏱ harmonogram i porównanie z poprzednim przebiegiem, webhook, klasyfikacja, obrazy). Akcja, której nie da się wykonać (Uruchom bez listy lub pól, Zapisz bez nazwy, Wczytaj/Uruchom w tle/Usuń bez wybranego przepisu), mówi dlaczego — komunikat przy statusie, powiadomienie i fokus na tym, co trzeba poprawić.
 8. **Wiele URL-i naraz** — „📋 Uruchom na liście URL-i”, wklej adresy lub wczytaj plik, „Sprawdź listę”, „▶️ Start partii” (jedno okno zgody na nowe domeny).
 9. „🆕 Zacznij od nowa” czyści konfigurację tej karty (przepisy zostają) — przez kilka sekund możesz to **cofnąć** z powiadomienia na dole. Tak samo „🗑 Usuń przepis” w pasku przepisów.
 
@@ -276,7 +292,7 @@ Panel ma u góry **cztery zakładki** (tryby pracy) i przełącznik **Widok: Pro
 
 **Klawiatura:** Tab/Shift+Tab po kontrolkach (widoczny fokus), ←/→/Home/End między zakładkami, Enter/Spacja zwija i rozwija karty, Esc anuluje wskazywanie na stronie. **Pełna karta** (⤢ w nagłówku) ma ten sam układ w szerszym oknie. **Tryb ciemny** włącza się sam według ustawień systemu (`prefers-color-scheme`), animacje znikają przy `prefers-reduced-motion`.
 
-Po przełączeniu karty przeglądarki panel przełącza się na nową stronę (wraz z ostatnio używaną zakładką tej karty), a postęp na poprzedniej wraca po powrocie. Stan interfejsu (widok, zwinięte karty, ostatnia zakładka per karta) leży w `chrome.storage.local` pod osobnym kluczem `ionscrape_ui_v1` — nie w przepisie. **Ustawienia** (prawy klik na ikonę → Opcje) mają spis sekcji u góry: zatwierdzone domeny, zadania w tle, zapisane przepisy (harmonogram, import/eksport), webhooki, warstwa nad stroną, alerty danych, historia przebiegów, migawki diagnostyczne, czyszczenie danych. Usunięcie pojedynczej pozycji — przepisu, przebiegu w historii, migawki, adnotacji, reguły ukrywania, tagu (z kaskadą), konfiguracji webhooka, odrzucenie alertu — dzieje się od razu, a powiadomienie na dole daje ok. **8 s na „Cofnij”** (wraca dokładnie ten sam rekord, z tym samym id i na tę samą pozycję). **Wyjątki:** wartość nagłówka webhooka nie wraca nigdy (jest kasowana celowo — powiadomienie o tym mówi; wpisz ją ponownie w panelu); usunięcie domeny z listy zgód zostaje **dwuetapowe** (ponowna zgoda wymaga okna Chrome); operacje zbiorcze — cała historia, wszystkie migawki, „Wyczyść wszystkie dane” — mają potwierdzenie i są opisane wprost jako **nieodwracalne**.
+Po przełączeniu karty przeglądarki panel przełącza się na nową stronę (wraz z ostatnio używaną zakładką tej karty), a postęp na poprzedniej wraca po powrocie. Stan interfejsu (widok, zwinięte karty, ostatnia zakładka per karta) leży w `chrome.storage.local` pod osobnym kluczem `ionscrape_ui_v1` — nie w przepisie. **Ustawienia** (⚙ w nagłówku panelu albo prawy klik na ikonę → Opcje; linki głębokie z panelu: `options.html#history-card`, `#tasks-card`, `#alerts-card`) mają spis sekcji u góry: zatwierdzone domeny, zadania w tle, zapisane przepisy (harmonogram, import/eksport), webhooki, warstwa nad stroną, alerty danych, historia przebiegów, migawki diagnostyczne, czyszczenie danych. Usunięcie pojedynczej pozycji — przepisu, przebiegu w historii, migawki, adnotacji, reguły ukrywania, tagu (z kaskadą), konfiguracji webhooka, odrzucenie alertu — dzieje się od razu, a powiadomienie na dole daje ok. **8 s na „Cofnij”** (wraca dokładnie ten sam rekord, z tym samym id i na tę samą pozycję). **Wyjątki:** wartość nagłówka webhooka nie wraca nigdy (jest kasowana celowo — powiadomienie o tym mówi; wpisz ją ponownie w panelu); usunięcie domeny z listy zgód zostaje **dwuetapowe** (ponowna zgoda wymaga okna Chrome); operacje zbiorcze — cała historia, wszystkie migawki, „Wyczyść wszystkie dane” — mają potwierdzenie i są opisane wprost jako **nieodwracalne**.
 
 ## 🗂 Struktura katalogów
 
@@ -318,7 +334,8 @@ IonScrape/
       core.js                    # stan panelu, komunikacja z kartą i workerem
       uxShell.js                 # zakładki, zwijane karty, widok prosty/pełny, pasek akcji, toasty z „Cofnij” (v0.1.45)
       inlineValidation.js        # walidacja inline pól panelu → limity z shared/* (v0.1.46)
-      recipes.js                 # pasek przepisów, zapis/wczytanie, harmonogram
+      recipes.js                 # pasek przepisów, zapis/wczytanie (także przed przebiegiem), harmonogram
+      recentRuns.js              # „Ostatnie przebiegi” i linki do Ustawień (v0.1.47)
       listStep.js  fieldsStep.js  paginationStep.js  detailStep.js  runStep.js   # kroki 1–5
       batchStep.js               # 6. Wiele URL-i naraz
       quickStep.js               # szybkie wyciąganie i tabele
@@ -341,6 +358,7 @@ IonScrape/
     storage.js  messaging.js  permissions.js  layout.js  layout.css   # podstawy
     strings.js                   # i18n: t() + wygenerowana mapa fallback
     recipeSchema.js              # schemat przepisu (v10) i migracje
+    fieldSuggest.js              # autopropozycja kolumn: role, nazwy, filtry (v0.1.47)
     recipeTransfer.js  recipeTransferView.js   # import/eksport przepisów .json
     tasks.js  history.js  diff.js  schedule.js  scheduleForm.js   # zadania, historia, diff, harmonogram
     urlPattern.js  urlList.js  frames.js       # wzorzec URL, lista URL-i, ramki
@@ -378,18 +396,22 @@ IonScrape/
 ## 🧪 Testy
 
 ```bash
-npm install   # jednorazowo (tylko jsdom, wyłącznie do testów)
-npm test
+npm install   # jednorazowo (jsdom i Playwright — wyłącznie do testów, nie trafiają do ZIP-a)
+npm test      # testy jsdom
+npx playwright install chromium   # jednorazowo, dla testu E2E
+npm run test:e2e                  # dymny test E2E: wtyczka w prawdziwym Chromium
 ```
 
-Testy (3122 asercje w v0.1.46) ładują **prawdziwe pliki wtyczki** do jsdom — tą samą metodą, którą `chrome.scripting.executeScript` wstrzykuje je na stronę — więc sprawdzają kod produkcyjny, a nie kopię. Obejmują silnik selekcji, ekstrakcji i paginacji (także błędy z praktyki: kruche selektory, urwana paginacja, duplikaty, względne URL-e), service worker end-to-end na „fałszywej przeglądarce” (zadania, partie, harmonogram, zgody), wszystkie funkcje z listy powyżej, smoke test panelu i Ustawień, podstawy dostępności i nawigacji (zakładki, nazwy kontrolek, regiony na żywo, liczba mnoga), eksport, generowane skrypty (`node --check`, `python3 -m py_compile` — pomijany bez `python3`), uprawnienia (manifest bez nowych uprawnień, README i PRIVACY je opisują) oraz lokalizację. Nie wymagają przeglądarki ani sieci.
+**E2E** (v0.1.47, `e2e/smoke.spec.js`): Chromium z Playwrighta (markowy Chrome od 137 ignoruje `--load-extension`) z wtyczką skopiowaną do katalogu tymczasowego; okna zgody Chrome nie da się kliknąć z automatyzacji, więc **kopia** manifestu dostaje `host_permissions` wyłącznie dla `http://127.0.0.1/*` (manifest w repo bez zmian). Panel jest otwierany w trybie pełnej karty `popup/popup.html?tabId=N`. Scenariusz: lokalna strona z listą produktów → „Wykryj listy” → kandydat → „Dodaj zaznaczone” → „Uruchom” → CSV — w ≤ 5 kliknięciach i < 60 s, z ≥ 3 nazwanymi kolumnami. **CI** (`.github/workflows/ci.yml`): `npm test`, `i18n-build --check`, E2E i budowa ZIP-a ze sprawdzeniem, że paczka nie zawiera testów, `node_modules`, `.github` ani Playwrighta.
+
+Testy jsdom (3218 asercji w v0.1.47) ładują **prawdziwe pliki wtyczki** do jsdom — tą samą metodą, którą `chrome.scripting.executeScript` wstrzykuje je na stronę — więc sprawdzają kod produkcyjny, a nie kopię. Obejmują silnik selekcji, ekstrakcji i paginacji (także błędy z praktyki: kruche selektory, urwana paginacja, duplikaty, względne URL-e), service worker end-to-end na „fałszywej przeglądarce” (zadania, partie, harmonogram, zgody), wszystkie funkcje z listy powyżej, smoke test panelu i Ustawień, podstawy dostępności i nawigacji (zakładki, nazwy kontrolek, regiony na żywo, liczba mnoga), eksport, generowane skrypty (`node --check`, `python3 -m py_compile` — pomijany bez `python3`), uprawnienia (manifest bez nowych uprawnień, README i PRIVACY je opisują) oraz lokalizację. Nie wymagają przeglądarki ani sieci.
 
 ## ⚠️ Znane ograniczenia
 
 Rzeczy, których testy w jsdom nie potwierdzą (zachowanie na prawdziwych stronach i w prawdziwym Chrome), zebrane są w [ROADMAP.md](ROADMAP.md) → „Weryfikacja ręczna w Chrome”.
 
 **Przeglądarka i dostęp**
-- Panel boczny wymaga Chrome 114+, otwieranie panelu z menu kontekstowego — Chrome 116+.
+- Wymagany Chrome 116+ (`minimum_chrome_version`; `chrome.sidePanel.open` po kliknięciu ikony i z menu kontekstowego).
 - Zgody dotyczą dokładnego hosta i protokołu (`https://sklep.pl` i `https://www.sklep.pl` to dwie domeny); okno zgody jest „wszystko albo nic”.
 - Pozycja menu „Zrzut tego elementu/ramki” zna kliknięty element tylko, gdy content script był już na stronie — tuż po pierwszym zatwierdzeniu domeny kliknij prawym jeszcze raz.
 - Brak ręcznego przełącznika języka (decyduje język Chrome); napisy zapisane w historii i w `__bledy` zostają w języku, w którym powstały.
@@ -451,6 +473,12 @@ Rzeczy, których testy w jsdom nie potwierdzą (zachowanie na prawdziwych strona
 - Zdarzenia są syntetyczne (`isTrusted=false`) — strony ignorujące takie zdarzenia (część zabezpieczeń, edytory, pola plików, schowek, `alert/confirm`) nie zareagują; canvas/WebGL/mapy nie mają elementów do kliknięcia.
 - Wykrywanie zasłonięcia działa tylko w obrębie ekranu. Po przerwaniu workera w trakcie kroku klik/klawisz nie jest powtarzany; zamknięcie karty kończy przebieg.
 - „Zbierz dane” w środku sekwencji i lista wartości zbierają bieżącą stronę (bez paginacji przepisu); deduplikacja nie rozróżnia wartości wejściowych. Nagrywanie nie rejestruje przewijania, najechania, przeciągania ani czekania.
+
+**Pierwszy sukces (v0.1.47)**
+- Autopropozycja kolumn to heurystyka na 5 pierwszych pozycjach listy: na nietypowym układzie może zaproponować kolumnę zbędną albo pominąć potrzebną (dodasz ją „➕ Dodaj pole”). Nazwy ról rozpoznaje z wartości (waluta, data, ocena) i z klas CSS/`itemprop` w języku angielskim. Dla list „ze struktury” (JSON-LD) i endpointów propozycji nie ma.
+- Ranking kandydatów listy uwzględnia powierzchnię na ekranie tylko tam, gdzie przeglądarka ją zna; listy wewnątrz `<nav>`/`<header>`/`<footer>`/`<aside>` (i ról ARIA nawigacji) są oznaczone „menu / nawigacja” i spadają w rankingu, ale nadal są do wybrania.
+- „Kopiuj (TSV)” korzysta ze schowka panelu (pozycja na liście weryfikacji ręcznej). Bardzo duże wyniki (dziesiątki tysięcy wierszy) wkleja się wolniej — wtedy lepszy jest CSV/XLSX.
+- Znacznik „✓/✕” na ikonie dotyczy ostatniego zakończonego zadania (nie listy wszystkich) i nie przeżywa restartu przeglądarki tak samo jak liczba alertów — jest odtwarzany ze storage przy starcie workera.
 
 **Baner „Stop”, klawiatura, walidacja, cofanie (v0.1.46)**
 - Baner pokazuje się tylko w ramce głównej karty zadania i tylko tam, gdzie jest content script (domena ze zgodą); na stronie bez zgody (np. po przekierowaniu) banera nie ma — zatrzymasz w panelu. Strona widzi pusty element `#ionscrape-run-banner` i może go usunąć z DOM (zadanie działa dalej).

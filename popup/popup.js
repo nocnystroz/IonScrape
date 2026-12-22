@@ -55,6 +55,8 @@
       // inaczej nowo otwarta karta narzędzia stałaby się kartą aktywną
       // i narzędzie celowałoby samo w siebie.
       fullscreenSearch: () => (state.tab ? `?tabId=${state.tab.id}` : ''),
+      // ⚙ w nagłówku: Ustawienia (historia, zadania w tle, alerty) — v0.1.47.
+      settings: true,
     });
     // Napisy poza szablonem aplikacji (nagłówek/stopka/bramka) + <html lang>.
     IonScrape.applyStrings(document.body);
@@ -195,6 +197,8 @@
     // Warstwa nad stroną: adnotacje/reguły ze storage + stan nakładki na
     // karcie (na końcu — dodatek, nie blokuje reszty panelu).
     await P.refreshLayer();
+    // „Ostatnie przebiegi” tej domeny (v0.1.47).
+    await P.renderRecentRuns();
   }
 
   // Suwak ma pokazywać RZECZYWISTE powiększenie karty (użytkownik mógł je
@@ -298,6 +302,10 @@
       saveRecipeRow: P.qs('#save-recipe-row'),
       recipeNameInput: P.qs('#recipe-name-input'),
       btnSaveRecipe: P.qs('#btn-save-recipe'),
+      btnSaveRecipeNew: P.qs('#btn-save-recipe-new'),
+      btnExportJsonl: P.qs('#btn-export-jsonl'),
+      btnCopyTsv: P.qs('#btn-copy-tsv'),
+      exportStatus: P.qs('#export-status'),
       recipeScheduleSlot: P.qs('#recipe-schedule-slot'),
       markdownCard: P.qs('#markdown-card'),
       mdClean: P.qs('#md-clean'),
@@ -467,6 +475,8 @@
 
     // Krok 2: pola
     els.btnPickField.addEventListener('click', P.onPickField);
+    // Autopropozycja kolumn (v0.1.47)
+    P.bindFieldSuggestEvents();
     els.btnAddComputed.addEventListener('click', P.onAddComputedField);
     // Pobieranie obrazów z wyników (krok 5)
     P.bindImagesEvents();
@@ -496,7 +506,14 @@
     els.btnExportJson.addEventListener('click', () => P.exportRows('json'));
     els.btnExportXlsx.addEventListener('click', () => P.exportRows('xlsx'));
     els.btnExportMd.addEventListener('click', () => P.exportRows('md'));
-    els.btnSaveRecipe.addEventListener('click', P.onSaveRecipe);
+    els.btnExportJsonl.addEventListener('click', () => P.exportRows('jsonl'));
+    els.btnCopyTsv.addEventListener('click', P.onCopyResultsTsv);
+    els.btnSaveRecipe.addEventListener('click', () => P.onSaveRecipe());
+    els.btnSaveRecipeNew.addEventListener('click', () => P.onSaveRecipe({ asNew: true }));
+    // Usunięcie komunikatu „podaj nazwę” po wpisaniu nazwy (U3).
+    els.recipeNameInput.addEventListener('input', () => {
+      if (els.recipeNameInput.value.trim() && IonLayout.Validate) IonLayout.Validate.markField(els.recipeNameInput, null);
+    });
 
     // Krok 6: „Wiele URL-i naraz” (ten sam przepis na liście adresów)
     P.bindBatchEvents();
@@ -522,6 +539,9 @@
     // Warstwa nad stroną (adnotacje, reguły ukrywania) i klasyfikacja regułami (v0.1.43)
     P.bindLayerEvents();
     P.bindClassifyEvents();
+
+    // „Ostatnie przebiegi” i linki do Ustawień (v0.1.47, modules/recentRuns.js)
+    P.bindRecentRuns();
   }
 
   // ---------- Banner zgody na domenę ----------
@@ -529,6 +549,8 @@
   function renderBanner(kind, html) {
     els.domainBanner.innerHTML = `<div class="ion-banner ${kind}">${html}</div>`;
     els.listCard.style.display = 'none';
+    const recent = P.qs('#recent-runs');
+    if (recent) recent.style.display = 'none';
     P.renderMarkdownCard();
     P.renderCaptureCard();
     P.renderQuickCard();
@@ -575,6 +597,7 @@
     // Akcja z menu PPM czekała na zgodę — wykonaj ją teraz.
     await P.resumePendingCapture();
     await P.refreshLayer();
+    await P.renderRecentRuns();
   }
 
   // ---------- Render pełnego stanu (np. po wczytaniu przepisu) ----------
@@ -597,6 +620,7 @@
     if (P.renderAutoEditor) P.renderAutoEditor(); // automatyzacja kliknięć (v0.1.42)
     if (P.renderClassifyEditor) P.renderClassifyEditor(); // klasyfikacja regułami (v0.1.43)
     if (P.renderLayerRecipeOptions) P.renderLayerRecipeOptions(); // „pomijaj ukryte regułą” (v0.1.43)
+    if (P.renderSaveRecipeRow) P.renderSaveRecipeRow(); // zapis przed przebiegiem (v0.1.47)
     els.highlightList.checked = state.highlightList !== false;
   };
 })();

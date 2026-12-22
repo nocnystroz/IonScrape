@@ -427,7 +427,8 @@ module.exports = async function run() {
     assertEqual(first.task.status, 'done', 'przebieg 1 (poprawna lista) — done');
     const baseline1 = JSON.stringify(await IS.History.getBaseline('r-login'));
     assertTrue(/Alfa/.test(baseline1), 'linia bazowa po przebiegu 1');
-    assertEqual(browser.badge.text, '', 'po poprawnym przebiegu badge pusty');
+    // v0.1.47: bez alertów badge niesie znacznik zakończenia zadania w tle („✓”).
+    assertEqual(browser.badge.text, '✓', 'po poprawnym przebiegu brak alertu — badge „✓” (zakończono)');
     mode = 'login';
     const second = await runToEnd(IS, spec);
     assertEqual(second.task.status, 'rejected', 'przebieg 2 (ekran logowania) — status „odrzucony”');
@@ -508,7 +509,11 @@ module.exports = async function run() {
     // Odrzucenie alertu w Ustawieniach → ALERTS_CHANGED → badge.
     await sw3.IS.DataAlerts.dismissAll();
     const res = await browser.sendToBackground({ type: sw3.IS.MSG.ALERTS_CHANGED });
-    assertEqual(res && res.badge, '', 'ALERTS_CHANGED odświeża badge (pusty po odrzuceniu)');
+    // v0.1.47: po odrzuceniu alertów zostaje znacznik ostatniego (odrzuconego) przebiegu „✕”…
+    assertEqual(res && res.badge, '✕', 'ALERTS_CHANGED odświeża badge (alerty odrzucone → znacznik przebiegu)');
+    // …który gaśnie po otwarciu panelu (RUN_BADGE_SEEN) — wtedy pusty.
+    const seen = await browser.sendToBackground({ type: sw3.IS.MSG.RUN_BADGE_SEEN });
+    assertEqual(seen && seen.badge, '', 'RUN_BADGE_SEEN gasi znacznik — badge pusty');
     sw3.cleanup();
   }
   {

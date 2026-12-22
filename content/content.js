@@ -89,17 +89,15 @@
       }
     }
 
-    // Ranking: więcej dopasowań = lepiej; lekki bonus dla elementów z
-    // wewnętrzną strukturą (prawdopodobnie "karty", nie pojedyncze słowa/linki).
-    candidates.sort((a, b) => {
-      const scoreA = a.matches.length + (a.itemEl.children.length > 0 ? 5 : 0);
-      const scoreB = b.matches.length + (b.itemEl.children.length > 0 ? 5 : 0);
-      return scoreB - scoreA;
-    });
+    // Ranking (v0.1.47, ListDetector.scoreCandidate): liczba dopasowań,
+    // premia za „karty” (link + obraz + dłuższy tekst) i powierzchnię, kara
+    // za menu/nawigację/nagłówek/stopkę — nie same krótkie linki na górze.
+    for (const c of candidates) c.rank = ListDetector.scoreCandidate(c.itemEl, c.matches);
+    candidates.sort((a, b) => b.rank.score - a.rank.score);
 
     const result = [];
     const seenSelectors = new Set();
-    for (const { itemEl, matches } of candidates) {
+    for (const { itemEl, matches, rank } of candidates) {
       if (result.length >= 6) break;
       const { itemSelector, matchCount } = resolveContainerSelector(itemEl, matches);
       if (seenSelectors.has(itemSelector)) continue;
@@ -109,6 +107,10 @@
         itemSelectorXPath: Selector.getXPath(itemEl),
         matchCount,
         sampleText: (itemEl.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 70),
+        // Etykieta dla człowieka: 2–3 przykładowe pozycje zamiast selektora.
+        samples: ListDetector.sampleItems(matches, 3),
+        score: rank.score,
+        inChrome: !!rank.features.chrome,
         snippetHtml: Selector.buildHighlightedSnippet(itemEl, 200),
       });
     }
@@ -293,6 +295,99 @@
       });
     });
     return true;
+  }
+
+  // ---------- Autopropozycja kolumn (v0.1.47) ----------
+  //
+  // Tylko odczyt DOM: bierze kilka pierwszych pozycji listy, w pierwszej
+  // szuka kandydatów (elementy z własnym tekstem, linki, obrazy), buduje dla
+  // nich selektor względny (ten sam generator co przy wskazywaniu pola) i
+  // sprawdza, w ilu pozycjach selektor coś zwraca. NIC nie trafia do
+  // przepisu — panel pokazuje propozycje do zatwierdzenia, a nazwy i
+  // ranking liczy shared/fieldSuggest.js.
+  const SUGGEST_SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SVG', 'PATH', 'BUTTON', 'SELECT', 'OPTION', 'INPUT', 'TEXTAREA']);
+  const SUGGEST_MAX_RAW = 40;
+  const SUGGEST_SAMPLE_ITEMS = 5;
+
+  function ownText(el) {
+    let s = '';
+    for (const n of el.childNodes) if (n.nodeType === 3) s += n.nodeValue;
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  function suggestHints(el) {
+    const cls = [];
+    for (let n = el, d = 0; n && n.nodeType === 1 && d < 3; n = n.parentElement, d++) {
+      cls.push(String(n.getAttribute('class') || ''), String(n.getAttribute('itemprop') || ''), String(n.getAttribute('data-testid') || ''));
+    }
+    const heading = !!(el.closest && el.closest('h1,h2,h3,h4,h5,h6,[role="heading"]'));
+    return {
+      tag: el.tagName.toLowerCase(),
+      cls: cls.join(' ').replace(/\s+/g, ' ').trim().slice(0, 300),
+      heading,
+      inLink: !!(el.closest && el.closest('a[href]')),
+      time: el.tagName === 'TIME' || !!(el.closest && el.closest('time')),
+    };
+  }
+
+  function handleSuggestFields(message, sendResponse) {
+    try {
+      const list = message.list;
+      const items = Extractor.resolveList({ list, fields: [] }).slice(0, SUGGEST_SAMPLE_ITEMS);
+      if (!items.length) return sendResponse({ candidates: [], items: 0 });
+      const first = items[0];
+      const raw = [];
+      const seen = new Set();
+      const push = (el, attribute) => {
+        if (raw.length >= SUGGEST_MAX_RAW) return;
+        const field = { selectorType: 'css', selector: Selector.getScopedCssSelector(first, el), selectorXPath: Selector.getScopedXPath(first, el) };
+        const read = (sel) => items.map((item) => {
+          let node;
+          try {
+            node = Extractor.resolveFieldElement(item, { ...field, selector: sel });
+          } catch {
+            node = null;
+          }
+          const v = node ? Selector.extractValue(node, attribute) : null;
+          return v == null ? '' : String(v).replace(/\s+/g, ' ').trim().slice(0, 120);
+        });
+        let values = read(field.selector);
+        // Klasy pierwszej pozycji nie pasują w kolejnych → wariant pozycyjny.
+        const filled = (vals) => vals.filter((v) => v !== '').length;
+        if (items.length > 1 && filled(values) < items.length) {
+          const positional = Selector.getScopedPositionalCss(first, el);
+          const alt = read(positional);
+          if (filled(alt) > filled(values)) {
+            field.selector = positional;
+            values = alt;
+          }
+        }
+        const key = `${field.selector}|${attribute}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        raw.push({ ...field, attribute, samples: values, filled: filled(values), total: items.length, hints: suggestHints(el) });
+      };
+      const all = Selector.collectElementsDeep(first, 600);
+      let links = 0;
+      let images = 0;
+      for (const el of all) {
+        if (raw.length >= SUGGEST_MAX_RAW) break;
+        if (SUGGEST_SKIP_TAGS.has(el.tagName)) continue;
+        if (el.tagName === 'IMG' && (el.getAttribute('src') || el.getAttribute('data-src')) && images < 2) {
+          images++;
+          push(el, 'src');
+          continue;
+        }
+        if (el.tagName === 'A' && el.hasAttribute('href') && links < 2) {
+          links++;
+          push(el, 'href');
+        }
+        if (el !== first && ownText(el)) push(el, 'text');
+      }
+      sendResponse({ candidates: raw, items: items.length });
+    } catch (err) {
+      sendResponse({ candidates: [], error: String((err && err.message) || err) });
+    }
   }
 
   function handlePickPagination(sendResponse) {
@@ -748,6 +843,9 @@
         return false;
       case MSG.AUTO_DETECT_LISTS:
         handleAutoDetectLists(sendResponse);
+        return false;
+      case MSG.SUGGEST_FIELDS:
+        handleSuggestFields(message, sendResponse);
         return false;
       case MSG.PICK_ELEMENT_HTML:
         return handlePickElementHtml(message, sendResponse);
