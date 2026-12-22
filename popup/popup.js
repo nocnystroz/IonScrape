@@ -64,7 +64,8 @@
     // Jednorazowa bramka: zasady prywatności trzeba zaakceptować, zanim
     // wtyczka zacznie cokolwiek robić. To NIE jest formalny regulamin
     // (wtyczka nie ma kont ani usługi, więc nie ma czego regulować) — to
-    // jasne przedstawienie, jak działa: zero sieci, zgoda per domena, dane
+    // jasne przedstawienie, jak działa: zero sieci, zgoda per domena (opcjonalny
+    // tryb „wszystkie strony” jest domyślnie wyłączony, v0.1.48), dane
     // tylko lokalnie. Niezależne od zgody na KONKRETNĄ domenę (banner niżej).
     if (await Storage.isPrivacyAccepted()) {
       startApp(mainSlot);
@@ -102,6 +103,14 @@
         P.handleCaptureAction(message.action);
       }
     });
+
+    // Tryb „wszystkie strony” włączony/cofnięty gdziekolwiek (Ustawienia,
+    // chrome://extensions): panel przelicza widok bieżącej karty (v0.1.48).
+    const onPermChange = (perm) => {
+      if (perm && (perm.origins || []).some((o) => Permissions.isBroadPattern(o))) P.reloadCurrentTab();
+    };
+    if (chrome.permissions && chrome.permissions.onAdded) chrome.permissions.onAdded.addListener(onPermChange);
+    if (chrome.permissions && chrome.permissions.onRemoved) chrome.permissions.onRemoved.addListener(onPermChange);
 
     if (pinnedTabId) {
       await loadForTab(pinnedTabId);
@@ -161,12 +170,15 @@
     // host permission dla tej domeny albo przy świeżym grancie `activeTab`
     // (kliknięcie ikony). Przy przełączaniu kart panel nie dostaje takiego
     // grantu, więc dla domen jeszcze niezatwierdzonych trzeba poprosić
-    // użytkownika o kliknięcie ikony.
+    // użytkownika o kliknięcie ikony. Kliknięcie ikony (background.js →
+    // action.onClicked) daje grant activeTab i wysyła panelowi
+    // SET_TARGET_TAB, więc ten widok odświeża się sam (v0.1.48: baner mówi o
+    // tym wprost i oferuje opcjonalny tryb „wszystkie strony”).
     if (!tab || !tab.url) {
-      renderBanner(
-        'warn',
-        `${esc(t('ppNoUrlAccess'))}<br /><span class="ion-muted">${esc(t('ppNoUrlAccessHint'))}</span>`
-      );
+      // W trybie „wszystkie strony” każda karta http(s) ma widoczny adres —
+      // brak adresu znaczy wtedy stronę wewnętrzną/nieobsługiwaną.
+      if (await Permissions.hasBroadAccess()) return renderUnsupportedPage();
+      renderNoUrlAccessBanner();
       return;
     }
 
@@ -174,7 +186,11 @@
     if (!state.origin) return renderUnsupportedPage();
 
     state.hostname = new URL(tab.url).hostname;
-    state.domainApproved = await Permissions.contains([state.origin]);
+    // isApproved, nie samo contains: w opcjonalnym trybie „wszystkie strony”
+    // contains zwraca true wszędzie, a panel ma działać (wstrzykiwać skrypt,
+    // pokazywać kroki) dopiero po JAWNYM włączeniu domeny (v0.1.48).
+    state.domainApproved = await Permissions.isApproved(state.origin);
+    state.broadAccess = await Permissions.hasBroadAccess();
     renderDomainBanner();
     if (!state.domainApproved) return;
 
@@ -563,6 +579,50 @@
     renderBanner('warn', esc(t('ppUnsupported')));
   }
 
+  // Baner „brak dostępu do adresu karty” (v0.1.48): jeden jasny krok,
+  // krótkie „dlaczego” i opcjonalny tryb „wszystkie strony”. Przycisk tylko
+  // pokazuje potwierdzenie — prośba do Chrome pada dopiero w jego obsłudze
+  // kliknięcia (shared/broadAccess.js).
+  function renderNoUrlAccessBanner() {
+    renderBanner(
+      'warn',
+      `<div class="ion-nourl-step"><strong>${esc(t('ppNoUrlAccess'))}</strong></div>
+       <div class="ion-muted ion-nourl-why">${esc(t('ppNoUrlAccessWhy'))}</div>
+       <div class="ion-muted ion-nourl-broad">${esc(t('ppNoUrlAccessBroadHint'))}</div>
+       <div id="nourl-broad-offer"></div>`
+    );
+    const box = document.getElementById('nourl-broad-offer');
+    if (box && IonScrape.BroadAccess) {
+      IonScrape.BroadAccess.mountOffer(box, { onGranted: () => P.reloadCurrentTab() });
+    }
+  }
+
+  // Ponowne wczytanie bieżącej karty (np. po włączeniu/cofnięciu trybu
+  // „wszystkie strony”). Zbite w jedno wywołanie — zmiana zgody przychodzi
+  // i z naszego przycisku, i ze zdarzenia permissions.onAdded/onRemoved.
+  let reloadTimer = null;
+  let reloadWaiters = [];
+  P.reloadCurrentTab = function reloadCurrentTab() {
+    return new Promise((resolve) => {
+      reloadWaiters.push(resolve);
+      clearTimeout(reloadTimer);
+      reloadTimer = setTimeout(async () => {
+        const waiters = reloadWaiters;
+        reloadWaiters = [];
+        try {
+          let id = pinnedTabId || (state.tab && state.tab.id);
+          if (!id) {
+            const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+            id = tab && tab.id;
+          }
+          if (id) await loadForTab(id);
+        } finally {
+          for (const w of waiters) w();
+        }
+      }, 30);
+    });
+  };
+
   function renderDomainBanner() {
     if (state.domainApproved) {
       els.domainBanner.innerHTML = `<div class="ion-banner ok">${P.richHtml('ppDomainApproved', { tag: 'strong', text: state.hostname })}</div>`;
@@ -575,10 +635,15 @@
       P.renderLayerCard();
       return;
     }
+    // W trybie „wszystkie strony” to samo kliknięcie włącza wtyczkę na tej
+    // domenie bez okna Chrome (zgoda jest już objęta szerokim wzorcem) —
+    // mówimy to wprost, żeby nikt nie szukał okna, które się nie pojawi.
     renderBanner(
       'warn',
       `<span>${P.richHtml('ppDomainNotApproved', { tag: 'strong', text: state.hostname })}</span>
-       <button id="btn-approve-domain" class="ion-btn" type="button">${esc(t('ppApproveButton'))}</button>`
+       <button id="btn-approve-domain" class="ion-btn" type="button">${esc(t('ppApproveButton'))}</button>${
+         state.broadAccess ? `<div class="ion-muted ion-approve-broad-note">${esc(t('ppApproveBroadNote'))}</div>` : ''
+       }`
     );
     document.getElementById('btn-approve-domain').addEventListener('click', onApproveDomain);
   }

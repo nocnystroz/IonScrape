@@ -534,7 +534,7 @@
     }
     if (!tab || !tab.url) return { error: T('bgRecNoTab') };
     const origin = IS.Permissions.originFromUrl(tab.url);
-    if (!origin || !(await IS.Permissions.contains([origin]))) return { error: T('bgRecNoPermission', hostOf(tab.url)) };
+    if (!origin || !(await IS.Permissions.isApproved(origin))) return { error: T('bgRecNoPermission', hostOf(tab.url)) };
     const rec = { tabId, active: true, startedAt: Date.now(), steps: [], lastClickAt: 0, note: '' };
     await setRec(rec);
     if (H) await H.ensureInjected(tabId, 0);

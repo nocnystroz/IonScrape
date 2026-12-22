@@ -1,6 +1,6 @@
 # IonScrape Privacy Policy
 
-**Extension version:** 0.1.47 · **Last updated:** December 22, 2026 · [Wersja polska](PRIVACY.md)
+**Extension version:** 0.1.48 · **Last updated:** December 22, 2026 · [Wersja polska](PRIVACY.md)
 
 IonScrape is a Chrome extension for collecting data from web pages by pointing and clicking. It runs **locally in your browser**: there are no user accounts, no extension server, no telemetry, no analytics, no ads and no remotely loaded code. The author of the extension does not receive any of your data.
 
@@ -47,13 +47,14 @@ The SheetJS (XLSX), Turndown and Readability libraries are bundled with the exte
 | `sidePanel` | The extension's user interface in Chrome's side panel. |
 | `alarms` | Scheduled runs and resuming background tasks after the service worker goes to sleep — grants no access to pages. |
 | `contextMenus` | “Screenshot…” and “Print…” items in the right-click menu (http/https pages only). |
-| `optional_host_permissions`: `http://*/*`, `https://*/*` | **Optional** — the extension has no standing access to any site. It asks for access to a specific domain (or webhook address) through Chrome's native prompt only when you want to use it. |
+| `optional_host_permissions`: `http://*/*`, `https://*/*` | **Optional** — the extension has no standing access to any site. It asks for access to a specific domain (or webhook address) through Chrome's native prompt only when you want to use it. Since v0.1.48 you can also allow both patterns **once** — the optional “Allow all sites” mode (section 4), **off by default**. |
 
 The extension does not use, among others, `tabs`, `webRequest`, `debugger`, `webNavigation`, `notifications`, `unlimitedStorage`, fixed `host_permissions` or `content_scripts` in the manifest.
 
 ## 4. Per-domain permission and how to revoke it
 
-- No site is accessible by default. Before a domain is used for the first time Chrome shows a permission prompt; without it the extension injects nothing into the page. Background tasks and schedules check the permission before every step and **never ask for it from the background**.
+- No site is accessible by default. You enable the extension explicitly for each domain: before a domain is used for the first time Chrome shows a permission prompt; without it the extension injects nothing into the page. Background tasks and schedules check the permission before every step and **never ask for it from the background**.
+- **Optional “Allow all sites” mode (since v0.1.48, off by default, revocable).** Without it, Chrome shows the extension a tab's address only after you click the IonScrape icon or on an approved domain, so after switching tabs the panel asks you to click the icon. If you prefer, in the panel banner or in **Settings → Approved domains → “Access to all sites”** you can, with one click (after a short confirmation and in Chrome's native prompt), allow `http://*/*` and `https://*/*`. What it gives you: the panel sees the address of every tab and right away offers to enable the extension on that domain. What does **not** change: everything stays local, with no telemetry; nothing is injected into pages until you enable the extension on that domain with a button in the panel (in this mode without a Chrome prompt — we record it as an explicit domain approval in the list); proactive injection after a page reload, schedules and background tasks work only on explicitly enabled domains, and frames from other domains get no scripts; the extension still never asks for anything from the background. Revoke the mode in the same place (“Revoke access to all sites”) or in `chrome://extensions` — revoking removes only the broad patterns, per-domain permissions stay; domains enabled only in this mode return to the list as “revoked”. Note: while the mode is on, Chrome technically allows the extension to access all sites — the limits above come from the extension's (open, tested) code, not from Chrome's mechanism.
 - Revoke a permission in **Settings → Approved domains** (“Remove access” button next to the domain), a webhook address permission in **Settings → Webhooks → “Revoke permission”**, or in Chrome's extension settings (`chrome://extensions` → IonScrape → Details → Site access).
 - Importing recipes or annotations from a file grants no permissions, turns off the schedule and automation, and does not carry over webhooks.
 

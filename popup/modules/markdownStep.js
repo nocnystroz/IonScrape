@@ -59,7 +59,7 @@
   // Zgoda na domenę sprawdzana NA BIEŻĄCO (mogła zostać cofnięta
   // w Ustawieniach) + upewnienie się, że content script jest na karcie.
   async function ensureAccess() {
-    if (!state.origin || !(await Permissions.contains([state.origin]))) {
+    if (!state.origin || !(await Permissions.isApproved(state.origin))) {
       state.domainApproved = false;
       setStatus(t('mdErrorNoAccess'));
       return false;

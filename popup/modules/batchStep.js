@@ -128,7 +128,7 @@
     const parsed = parseNow();
     renderPreview(parsed);
     for (const { origin } of parsed.origins) {
-      state.originGranted[origin] = await Permissions.contains([origin]);
+      state.originGranted[origin] = await Permissions.isApproved(origin);
     }
     renderPreview(parsed);
     syncRecipeUrlList();
@@ -193,7 +193,7 @@
         }
         els.batchConsentStatus.textContent = t('batchConsentGranted', missing.length);
       } else {
-        for (const o of missing) state.originGranted[o] = await Permissions.contains([o]);
+        for (const o of missing) state.originGranted[o] = await Permissions.isApproved(o);
         const still = missing.filter((o) => !state.originGranted[o]).length;
         els.batchConsentStatus.textContent = still ? t('batchConsentDenied', still) : t('batchConsentGranted', missing.length);
       }

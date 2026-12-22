@@ -19,6 +19,11 @@
         <button id="btn-add-domain" class="ion-btn" type="button" data-str="opDomainRequest"></button>
       </div>
       <div id="add-domain-error" class="ion-error-text"></div>
+      <!-- v0.1.48: opcjonalny tryb „wszystkie strony” — osobno od whitelisty (decyzja (c)) -->
+      <div class="ion-broad-box" id="broad-access-box">
+        <div class="ion-section-subtitle" data-str="baSettingsTitle"></div>
+        <div id="broad-access-slot"></div>
+      </div>
     </div>
 
     <div class="ion-card" id="tasks-card">
@@ -183,6 +188,7 @@
   <script src="../shared/strings.js"></script>
   <script src="../shared/permissions.js"></script>
   <script src="../shared/storage.js"></script>
+  <script src="../shared/broadAccess.js"></script>
   <script src="../shared/urlPattern.js"></script>
   <script src="../shared/urlList.js"></script>
   <script src="../shared/schedule.js"></script>

@@ -9348,7 +9348,7 @@
     "description": "Panel → bramka prywatności, punkt 1 (pogrubione)"
   },
   "ppPriv2": {
-    "message": "🌐 $TITLE$ Zanim wtyczka dotknie danej strony, musisz jawnie zezwolić przez natywne okno zgody Chrome — jedna domena na raz.",
+    "message": "🌐 $TITLE$ Zanim wtyczka dotknie danej strony, musisz ją jawnie włączyć — przez natywne okno zgody Chrome, jedna domena na raz. Opcjonalny tryb „wszystkie strony” jest wyłączony, dopóki sam(a) go nie włączysz.",
     "description": "Panel → bramka prywatności, punkt 2 ($1 pogrubione)",
     "placeholders": {
       "title": {
@@ -9402,12 +9402,8 @@
     "description": "Panel → baner domeny"
   },
   "ppNoUrlAccess": {
-    "message": "Kliknij ikonę IonScrape na pasku narzędzi, aby użyć wtyczki na tej stronie.",
-    "description": "Panel → baner domeny (brak dostępu do adresu karty)"
-  },
-  "ppNoUrlAccessHint": {
-    "message": "Wtyczka celowo nie ma dostępu do adresów kart, dopóki jej o to nie poprosisz.",
-    "description": "Panel → baner domeny, dopisek"
+    "message": "Kliknij ikonę IonScrape na pasku narzędzi (🧩 → IonScrape; możesz ją przypiąć), aby użyć wtyczki na tej karcie.",
+    "description": "Panel → baner domeny (brak dostępu do adresu karty): jeden jasny krok"
   },
   "ppUnsupported": {
     "message": "Ta strona (np. chrome://, Web Store) nie obsługuje scrapowania.",
@@ -12773,5 +12769,123 @@
   "brandLogoAlt": {
     "message": "ion301 — strona autora (otwiera się w nowej karcie)",
     "description": "Tekst alternatywny logo ion301 w stopce panelu i nagłówku Ustawień (logo jest linkiem)"
+  },
+  "ppNoUrlAccessWhy": {
+    "message": "Dlaczego? Po przełączeniu karty Chrome nie pokazuje wtyczce jej adresu, dopóki nie klikniesz ikony. Po kliknięciu panel odświeży się sam.",
+    "description": "Panel → baner braku dostępu do adresu karty: krótkie wyjaśnienie"
+  },
+  "ppNoUrlAccessBroadHint": {
+    "message": "Nie chcesz klikać ikony na każdej karcie? Opcjonalnie możesz raz zezwolić na wszystkie strony (cofniesz to w Ustawieniach).",
+    "description": "Panel → baner braku dostępu do adresu karty: zapowiedź opcjonalnego trybu"
+  },
+  "ppApproveBroadNote": {
+    "message": "Dostęp do wszystkich stron jest włączony — kliknięcie włączy wtyczkę tylko na tej domenie, bez okna Chrome.",
+    "description": "Panel → baner niezatwierdzonej domeny w trybie „wszystkie strony”"
+  },
+  "baSettingsTitle": {
+    "message": "Dostęp do wszystkich stron (opcjonalny)",
+    "description": "Ustawienia → domeny: nagłówek bloku trybu „wszystkie strony”"
+  },
+  "baBroadButton": {
+    "message": "Zezwól na wszystkie strony…",
+    "description": "Przycisk otwierający potwierdzenie trybu „wszystkie strony” (panel, Ustawienia)"
+  },
+  "baConfirmTitle": {
+    "message": "Zezwolić IonScrape na dostęp do wszystkich stron?",
+    "description": "Potwierdzenie trybu „wszystkie strony”: tytuł"
+  },
+  "baConfirmGives": {
+    "message": "Co to daje:",
+    "description": "Potwierdzenie trybu „wszystkie strony”: nagłówek listy zalet"
+  },
+  "baConfirmGives1": {
+    "message": "panel widzi adres każdej karty i od razu proponuje włączenie wtyczki na danej domenie — bez szukania ikony;",
+    "description": "Potwierdzenie trybu „wszystkie strony”: zaleta 1"
+  },
+  "baConfirmGives2": {
+    "message": "Chrome pokaże jedno okno zgody na odczyt i zmianę danych na wszystkich stronach — tak Chrome nazywa tę zgodę.",
+    "description": "Potwierdzenie trybu „wszystkie strony”: zaleta 2 (zapowiedź okna Chrome)"
+  },
+  "baConfirmKeeps": {
+    "message": "Co się NIE zmienia:",
+    "description": "Potwierdzenie trybu „wszystkie strony”: nagłówek listy gwarancji"
+  },
+  "baConfirmKeeps1": {
+    "message": "wszystko zostaje lokalnie na Twoim komputerze, bez telemetrii;",
+    "description": "Potwierdzenie trybu „wszystkie strony”: gwarancja 1"
+  },
+  "baConfirmKeeps2": {
+    "message": "nic nie jest wstrzykiwane na stronach bez Twojego kliknięcia — wtyczkę na domenie nadal włączasz przyciskiem w panelu;",
+    "description": "Potwierdzenie trybu „wszystkie strony”: gwarancja 2"
+  },
+  "baConfirmKeeps3": {
+    "message": "harmonogram i zadania w tle działają tylko na domenach, które sam(a) włączyłeś/aś, i nadal o nic nie proszą;",
+    "description": "Potwierdzenie trybu „wszystkie strony”: gwarancja 3"
+  },
+  "baConfirmKeeps4": {
+    "message": "zgodę cofniesz w Ustawieniach (⚙ → Zatwierdzone domeny); zgody per domena zostaną.",
+    "description": "Potwierdzenie trybu „wszystkie strony”: gwarancja 4"
+  },
+  "baConfirmAllow": {
+    "message": "Zezwól na wszystkie strony",
+    "description": "Potwierdzenie trybu „wszystkie strony”: przycisk wywołujący okno Chrome"
+  },
+  "baConfirmCancel": {
+    "message": "Anuluj",
+    "description": "Potwierdzenie trybu „wszystkie strony”: anulowanie"
+  },
+  "baDenied": {
+    "message": "Chrome nie udzielił zgody — nic się nie zmieniło.",
+    "description": "Tryb „wszystkie strony”: odmowa w oknie Chrome"
+  },
+  "baGranted": {
+    "message": "Włączono dostęp do wszystkich stron. Wtyczkę na domenie nadal włączasz w panelu.",
+    "description": "Ustawienia → tryb „wszystkie strony”: po włączeniu"
+  },
+  "baStatusOn": {
+    "message": "Dostęp do wszystkich stron: włączony",
+    "description": "Ustawienia → status trybu „wszystkie strony”"
+  },
+  "baStatusOff": {
+    "message": "Dostęp do wszystkich stron: wyłączony",
+    "description": "Ustawienia → status trybu „wszystkie strony”"
+  },
+  "baBadgeOn": {
+    "message": "włączony",
+    "description": "Ustawienia → znaczek statusu trybu „wszystkie strony”"
+  },
+  "baBadgeOff": {
+    "message": "domyślnie wyłączony",
+    "description": "Ustawienia → znaczek statusu trybu „wszystkie strony”"
+  },
+  "baStatusHintOn": {
+    "message": "Panel widzi adresy wszystkich kart. Wtyczka działa (wstrzykuje skrypty, uruchamia przebiegi i harmonogram) tylko na domenach z listy powyżej.",
+    "description": "Ustawienia → opis włączonego trybu „wszystkie strony”"
+  },
+  "baStatusHintOff": {
+    "message": "Domyślnie panel widzi adres karty dopiero po kliknięciu ikony IonScrape albo po zatwierdzeniu domeny. Opcjonalnie możesz zezwolić na wszystkie strony — wtyczka nadal będzie działać tylko na domenach, które włączysz.",
+    "description": "Ustawienia → opis wyłączonego trybu „wszystkie strony”"
+  },
+  "baRevoke": {
+    "message": "Cofnij dostęp do wszystkich stron",
+    "description": "Ustawienia → cofnięcie trybu „wszystkie strony”"
+  },
+  "baRevokeFailed": {
+    "message": "Nie udało się cofnąć zgody — spróbuj w chrome://extensions → IonScrape → Dostęp do witryn.",
+    "description": "Ustawienia → błąd cofnięcia trybu „wszystkie strony”"
+  },
+  "baRevokedDone": {
+    "message": "Cofnięto dostęp do wszystkich stron. Zgody per domena zostały bez zmian.",
+    "description": "Ustawienia → po cofnięciu trybu „wszystkie strony”"
+  },
+  "baRevokedLost": {
+    "message": "Cofnięto dostęp do wszystkich stron. Zgody per domena zostały; domeny włączone tylko w tym trybie wymagają ponownej zgody: $DOMAINS$",
+    "description": "Ustawienia → po cofnięciu trybu „wszystkie strony”, lista domen",
+    "placeholders": {
+      "domains": {
+        "content": "$1",
+        "example": "sklep.test, blog.test"
+      }
+    }
   }
 }

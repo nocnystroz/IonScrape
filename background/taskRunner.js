@@ -210,10 +210,16 @@
     if (IS.AutomationRunner && IS.AutomationRunner.pushBanner) IS.AutomationRunner.pushBanner(task);
   }
 
+  // v0.1.48 — decyzja (b): zadania w tle (harmonogram, partie, „uruchom
+  // ponownie”, dane z podstron) działają tylko na domenach JAWNIE
+  // zatwierdzonych. W opcjonalnym trybie „wszystkie strony” samo
+  // permissions.contains zwraca true wszędzie, więc pytamy isApproved
+  // (konkretna zgoda Chrome albo aktywny wpis whitelisty). Z tła nadal
+  // nigdy nie prosimy o zgodę.
   async function hasPermission(url) {
     const origin = IS.Permissions.originFromUrl(url);
     if (!origin) return false;
-    return IS.Permissions.contains([origin]);
+    return IS.Permissions.isApproved(origin);
   }
 
   async function assertPermission(url) {
@@ -312,9 +318,11 @@
     if (await ping(tabId, frameId)) return;
     try {
       // allFrames: Chrome wstrzyknie skrypt tylko do ramek z domen, na
-      // które użytkownik dał zgodę — pozostałe są pomijane.
-      await chrome.scripting.insertCSS({ target: { tabId, allFrames: true }, files: [config.contentCss] });
-      await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: config.contentFiles });
+      // które użytkownik dał zgodę — pozostałe są pomijane. W trybie
+      // „wszystkie strony” (v0.1.48) tylko ramki z domen jawnie zatwierdzonych.
+      const target = await IS.Permissions.injectionTarget(tabId);
+      await chrome.scripting.insertCSS({ target, files: [config.contentCss] });
+      await chrome.scripting.executeScript({ target, files: config.contentFiles });
     } catch {
       try {
         await chrome.scripting.executeScript({ target: { tabId, frameIds: [frameId || 0] }, files: config.contentFiles });
@@ -332,7 +340,7 @@
   async function listFrames(tabId) {
     try {
       const results = await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, func: IS.Frames.probe });
-      return IS.Frames.fromInjectionResults(results);
+      return IS.Permissions.filterFrames(IS.Frames.fromInjectionResults(results));
     } catch {
       return [];
     }
@@ -698,7 +706,7 @@
   async function fetchDetail(task, url, fields) {
     const origin = IS.Permissions.originFromUrl(url);
     if (!origin) return { __detailError: T('bgDetailUnsupported') };
-    if (!(await IS.Permissions.contains([origin]))) {
+    if (!(await IS.Permissions.isApproved(origin))) {
       // Domena GŁÓWNA zadania straciła zgodę w trakcie — zatrzymujemy całe
       // zadanie. Inna, nigdy niezatwierdzona domena — błąd tylko tego wiersza.
       if (origin === task.origin) throw TaskError(permissionMessage(url), { fatal: true, code: 'permission' });

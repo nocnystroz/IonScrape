@@ -9348,7 +9348,7 @@
     "description": "Panel → bramka prywatności, punkt 1 (pogrubione)"
   },
   "ppPriv2": {
-    "message": "🌐 $TITLE$ Before the extension touches a site, you must explicitly allow it in Chrome's native permission dialog — one domain at a time.",
+    "message": "🌐 $TITLE$ Before the extension touches a site, you must explicitly enable it — in Chrome's native permission dialog, one domain at a time. The optional “all sites” mode stays off until you turn it on yourself.",
     "description": "Panel → bramka prywatności, punkt 2 ($1 pogrubione)",
     "placeholders": {
       "title": {
@@ -9402,12 +9402,8 @@
     "description": "Panel → baner domeny"
   },
   "ppNoUrlAccess": {
-    "message": "Click the IonScrape icon in the toolbar to use the extension on this page.",
-    "description": "Panel → baner domeny (brak dostępu do adresu karty)"
-  },
-  "ppNoUrlAccessHint": {
-    "message": "The extension deliberately has no access to tab addresses until you ask it to.",
-    "description": "Panel → baner domeny, dopisek"
+    "message": "Click the IonScrape icon in the toolbar (🧩 → IonScrape; you can pin it) to use the extension on this tab.",
+    "description": "Panel → baner domeny (brak dostępu do adresu karty): jeden jasny krok"
   },
   "ppUnsupported": {
     "message": "This page (e.g. chrome://, Web Store) doesn't support scraping.",
@@ -12773,5 +12769,123 @@
   "brandLogoAlt": {
     "message": "ion301 — author's website (opens in a new tab)",
     "description": "Tekst alternatywny logo ion301 w stopce panelu i nagłówku Ustawień (logo jest linkiem)"
+  },
+  "ppNoUrlAccessWhy": {
+    "message": "Why? After you switch tabs, Chrome doesn't show the extension the tab's address until you click the icon. The panel refreshes by itself after the click.",
+    "description": "Panel → baner braku dostępu do adresu karty: krótkie wyjaśnienie"
+  },
+  "ppNoUrlAccessBroadHint": {
+    "message": "Don't want to click the icon on every tab? Optionally, you can allow all sites once (you can revoke it in Settings).",
+    "description": "Panel → baner braku dostępu do adresu karty: zapowiedź opcjonalnego trybu"
+  },
+  "ppApproveBroadNote": {
+    "message": "Access to all sites is on — the click enables the extension on this domain only, without a Chrome dialog.",
+    "description": "Panel → baner niezatwierdzonej domeny w trybie „wszystkie strony”"
+  },
+  "baSettingsTitle": {
+    "message": "Access to all sites (optional)",
+    "description": "Ustawienia → domeny: nagłówek bloku trybu „wszystkie strony”"
+  },
+  "baBroadButton": {
+    "message": "Allow all sites…",
+    "description": "Przycisk otwierający potwierdzenie trybu „wszystkie strony” (panel, Ustawienia)"
+  },
+  "baConfirmTitle": {
+    "message": "Allow IonScrape to access all sites?",
+    "description": "Potwierdzenie trybu „wszystkie strony”: tytuł"
+  },
+  "baConfirmGives": {
+    "message": "What it gives you:",
+    "description": "Potwierdzenie trybu „wszystkie strony”: nagłówek listy zalet"
+  },
+  "baConfirmGives1": {
+    "message": "the panel sees the address of every tab and right away offers to enable the extension on that domain — no hunting for the icon;",
+    "description": "Potwierdzenie trybu „wszystkie strony”: zaleta 1"
+  },
+  "baConfirmGives2": {
+    "message": "Chrome will show one permission dialog to read and change data on all sites — that is how Chrome names this permission.",
+    "description": "Potwierdzenie trybu „wszystkie strony”: zaleta 2 (zapowiedź okna Chrome)"
+  },
+  "baConfirmKeeps": {
+    "message": "What does NOT change:",
+    "description": "Potwierdzenie trybu „wszystkie strony”: nagłówek listy gwarancji"
+  },
+  "baConfirmKeeps1": {
+    "message": "everything stays local on your computer, with no telemetry;",
+    "description": "Potwierdzenie trybu „wszystkie strony”: gwarancja 1"
+  },
+  "baConfirmKeeps2": {
+    "message": "nothing is injected into pages without your click — you still enable the extension on a domain with a button in the panel;",
+    "description": "Potwierdzenie trybu „wszystkie strony”: gwarancja 2"
+  },
+  "baConfirmKeeps3": {
+    "message": "the schedule and background tasks run only on domains you enabled yourself and still never ask for permissions;",
+    "description": "Potwierdzenie trybu „wszystkie strony”: gwarancja 3"
+  },
+  "baConfirmKeeps4": {
+    "message": "you can revoke it in Settings (⚙ → Approved domains); per-domain permissions stay.",
+    "description": "Potwierdzenie trybu „wszystkie strony”: gwarancja 4"
+  },
+  "baConfirmAllow": {
+    "message": "Allow all sites",
+    "description": "Potwierdzenie trybu „wszystkie strony”: przycisk wywołujący okno Chrome"
+  },
+  "baConfirmCancel": {
+    "message": "Cancel",
+    "description": "Potwierdzenie trybu „wszystkie strony”: anulowanie"
+  },
+  "baDenied": {
+    "message": "Chrome did not grant the permission — nothing changed.",
+    "description": "Tryb „wszystkie strony”: odmowa w oknie Chrome"
+  },
+  "baGranted": {
+    "message": "Access to all sites is on. You still enable the extension on a domain in the panel.",
+    "description": "Ustawienia → tryb „wszystkie strony”: po włączeniu"
+  },
+  "baStatusOn": {
+    "message": "Access to all sites: on",
+    "description": "Ustawienia → status trybu „wszystkie strony”"
+  },
+  "baStatusOff": {
+    "message": "Access to all sites: off",
+    "description": "Ustawienia → status trybu „wszystkie strony”"
+  },
+  "baBadgeOn": {
+    "message": "on",
+    "description": "Ustawienia → znaczek statusu trybu „wszystkie strony”"
+  },
+  "baBadgeOff": {
+    "message": "off by default",
+    "description": "Ustawienia → znaczek statusu trybu „wszystkie strony”"
+  },
+  "baStatusHintOn": {
+    "message": "The panel sees the addresses of all tabs. The extension works (injects scripts, runs scrapes and the schedule) only on the domains in the list above.",
+    "description": "Ustawienia → opis włączonego trybu „wszystkie strony”"
+  },
+  "baStatusHintOff": {
+    "message": "By default the panel sees a tab's address only after you click the IonScrape icon or approve the domain. Optionally, you can allow all sites — the extension will still work only on the domains you enable.",
+    "description": "Ustawienia → opis wyłączonego trybu „wszystkie strony”"
+  },
+  "baRevoke": {
+    "message": "Revoke access to all sites",
+    "description": "Ustawienia → cofnięcie trybu „wszystkie strony”"
+  },
+  "baRevokeFailed": {
+    "message": "Could not revoke the permission — try chrome://extensions → IonScrape → Site access.",
+    "description": "Ustawienia → błąd cofnięcia trybu „wszystkie strony”"
+  },
+  "baRevokedDone": {
+    "message": "Access to all sites revoked. Per-domain permissions are unchanged.",
+    "description": "Ustawienia → po cofnięciu trybu „wszystkie strony”"
+  },
+  "baRevokedLost": {
+    "message": "Access to all sites revoked. Per-domain permissions stay; domains enabled only in this mode need approval again: $DOMAINS$",
+    "description": "Ustawienia → po cofnięciu trybu „wszystkie strony”, lista domen",
+    "placeholders": {
+      "domains": {
+        "content": "$1",
+        "example": "sklep.test, blog.test"
+      }
+    }
   }
 }

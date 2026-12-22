@@ -1,6 +1,6 @@
 # Polityka prywatności IonScrape
 
-**Wersja wtyczki:** 0.1.47 · **Data aktualizacji:** 22 grudnia 2026 · [English version](PRIVACY.en.md)
+**Wersja wtyczki:** 0.1.48 · **Data aktualizacji:** 22 grudnia 2026 · [English version](PRIVACY.en.md)
 
 IonScrape to rozszerzenie Chrome do zbierania danych ze stron WWW metodą „wskaż i kliknij”. Działa **lokalnie w Twojej przeglądarce**: nie ma kont użytkowników, serwera wtyczki, telemetrii, analityki, reklam ani kodu ładowanego zdalnie. Autor wtyczki nie otrzymuje żadnych Twoich danych.
 
@@ -47,13 +47,14 @@ Biblioteki SheetJS (XLSX), Turndown i Readability są dołączone do wtyczki (`l
 | `sidePanel` | Interfejs wtyczki w panelu bocznym Chrome. |
 | `alarms` | Harmonogram przebiegów i wznawianie zadań w tle po uśpieniu service workera — nie daje dostępu do stron. |
 | `contextMenus` | Pozycje „Zrzut…” i „Drukuj…” w menu pod prawym przyciskiem myszy (tylko na stronach http/https). |
-| `optional_host_permissions`: `http://*/*`, `https://*/*` | **Opcjonalne** — wtyczka nie ma stałego dostępu do żadnej strony. O dostęp do konkretnej domeny (albo adresu webhooka) prosi natywnym oknem Chrome dopiero, gdy chcesz jej użyć. |
+| `optional_host_permissions`: `http://*/*`, `https://*/*` | **Opcjonalne** — wtyczka nie ma stałego dostępu do żadnej strony. O dostęp do konkretnej domeny (albo adresu webhooka) prosi natywnym oknem Chrome dopiero, gdy chcesz jej użyć. Od v0.1.48 możesz też **raz** zezwolić na oba wzorce naraz — opcjonalny tryb „Zezwól na wszystkie strony” (punkt 4), **domyślnie wyłączony**. |
 
 Wtyczka nie używa m.in. `tabs`, `webRequest`, `debugger`, `webNavigation`, `notifications`, `unlimitedStorage`, stałych `host_permissions` ani `content_scripts` w manifeście.
 
 ## 4. Zgoda per domena i jak ją cofnąć
 
-- Żadna strona nie jest dostępna domyślnie. Przed pierwszym użyciem domeny Chrome pokazuje okno zgody; bez niej wtyczka niczego na stronę nie wstrzykuje. Zadania w tle i harmonogram sprawdzają zgodę przed każdym krokiem i **nigdy nie proszą o nią z tła**.
+- Żadna strona nie jest dostępna domyślnie. Wtyczkę włączasz jawnie dla każdej domeny osobno: przed pierwszym użyciem domeny Chrome pokazuje okno zgody; bez niej wtyczka niczego na stronę nie wstrzykuje. Zadania w tle i harmonogram sprawdzają zgodę przed każdym krokiem i **nigdy nie proszą o nią z tła**.
+- **Opcjonalny tryb „Zezwól na wszystkie strony” (od v0.1.48, domyślnie wyłączony, cofalny).** Bez niego Chrome pokazuje wtyczce adres karty dopiero po kliknięciu ikony IonScrape albo na zatwierdzonej domenie, więc po przełączeniu karty panel prosi o kliknięcie ikony. Jeśli wolisz, możesz w banerze panelu albo w **Ustawieniach → Zatwierdzone domeny → „Dostęp do wszystkich stron”** jednym kliknięciem (po krótkim potwierdzeniu i w natywnym oknie Chrome) zezwolić na `http://*/*` i `https://*/*`. Co to daje: panel widzi adres każdej karty i od razu proponuje włączenie wtyczki na danej domenie. Co się **nie** zmienia: wszystko zostaje lokalnie, bez telemetrii; nic nie jest wstrzykiwane na stronach, dopóki nie włączysz wtyczki na danej domenie przyciskiem w panelu (w tym trybie bez okna Chrome — zapisujemy to jako jawne zatwierdzenie domeny na liście); proaktywne wstrzykiwanie po przeładowaniu strony, harmonogram i zadania w tle działają wyłącznie na domenach włączonych jawnie, a ramki z innych domen nie dostają skryptów; z tła wtyczka nadal o nic nie prosi. Tryb cofasz w tym samym miejscu („Cofnij dostęp do wszystkich stron”) albo w `chrome://extensions` — cofnięcie usuwa tylko szerokie wzorce, zgody per domena zostają; domeny włączone wyłącznie w tym trybie wracają na listę jako „cofnięte”. Uwaga: przy włączonym trybie Chrome technicznie pozwala wtyczce na dostęp do wszystkich stron — powyższe ograniczenia wynikają z kodu wtyczki (otwartego, z testami), nie z mechanizmu Chrome.
 - Zgodę cofasz w **Ustawieniach → Zatwierdzone domeny** (przycisk „Usuń dostęp” przy domenie), zgodę na adres webhooka w **Ustawieniach → Webhooki → „Cofnij zgodę”**, a także w ustawieniach rozszerzeń Chrome (`chrome://extensions` → IonScrape → Szczegóły → Dostęp do witryn).
 - Import przepisów lub adnotacji z pliku nie nadaje żadnych zgód, wyłącza harmonogram i automatyzację oraz nie przenosi webhooka.
 

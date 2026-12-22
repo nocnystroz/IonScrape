@@ -131,7 +131,7 @@
   // (ponowne wstrzyknięcie zgubiłoby np. ostatni cel kliknięcia prawym).
   async function preflight() {
     if (!state.tab) return null;
-    if (!state.origin || !(await Permissions.contains([state.origin]))) {
+    if (!state.origin || !(await Permissions.isApproved(state.origin))) {
       state.domainApproved = false;
       P.renderCaptureCard();
       setStatus(t('capErrorNoAccess'));
@@ -303,7 +303,7 @@
       // ma tam content scriptu i nic nie wstrzykujemy po cichu.
       const frameUrl = target.frameUrl || frameUrlOf(frameId);
       const origin = Permissions.originFromUrl(frameUrl);
-      const has = origin ? await Permissions.contains([origin]) : false;
+      const has = origin ? await Permissions.isApproved(origin) : false;
       if (!has) {
         setStatus(t('capPrintFrameNoConsent', hostOf(frameUrl)));
         showConsent(frameUrl, () => P.runPrint(target));

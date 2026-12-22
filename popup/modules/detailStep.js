@@ -83,7 +83,7 @@
   async function approvedOriginFor(url) {
     const origin = P.Permissions.originFromUrl(url);
     if (!origin) return null;
-    return (await P.Permissions.contains([origin])) ? origin : null;
+    return (await P.Permissions.isApproved(origin)) ? origin : null;
   }
 
   // Utrzymuje jedną tymczasową kartę z przykładową podstroną, żeby dodać do

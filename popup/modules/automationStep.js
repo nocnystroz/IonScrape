@@ -420,7 +420,7 @@
         return null;
       }
       const origin = IonScrape.Permissions.originFromUrl(r.url);
-      if (!origin || !(await IonScrape.Permissions.contains([origin]))) {
+      if (!origin || !(await IonScrape.Permissions.isApproved(origin))) {
         setStatus(t('auNavNoPermission', new URL(r.url).hostname), true);
         return { status: 'blocked' };
       }

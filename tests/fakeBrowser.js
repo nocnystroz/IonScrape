@@ -206,7 +206,8 @@ function createFakeBrowser({ pages, granted = [], loadDelayMs = 3, hideUnapprove
   function originAllowed(url) {
     try {
       const u = new URL(url);
-      return grantedOrigins.has(`${u.protocol}//${u.hostname}/*`);
+      // Szeroki wzorzec („wszystkie strony”, v0.1.48) obejmuje każdy host — jak w Chrome.
+      return grantedOrigins.has(`${u.protocol}//${u.hostname}/*`) || grantedOrigins.has(`${u.protocol}//*/*`);
     } catch {
       return false;
     }
@@ -310,7 +311,7 @@ function createFakeBrowser({ pages, granted = [], loadDelayMs = 3, hideUnapprove
       },
       executeScript: async ({ target, files, func, args, world, injectImmediately }) => {
         const tab = tabs.get(target.tabId);
-        stats.injectAttempts.push({ kind: files ? 'files' : 'func', url: tab && tab.url });
+        stats.injectAttempts.push({ kind: files ? 'files' : 'func', url: tab && tab.url, target });
         if (!tab || !tab.dom) throw new Error('Cannot access contents of the page');
         if (!originAllowed(tab.url)) throw new Error(`Cannot access contents of url "${tab.url}"`);
         if (files) {
@@ -329,7 +330,7 @@ function createFakeBrowser({ pages, granted = [], loadDelayMs = 3, hideUnapprove
     },
     permissions: {
       contains: ({ origins }, cb) => {
-        const ok = origins.every((o) => grantedOrigins.has(o));
+        const ok = origins.every((o) => grantedOrigins.has(o) || (/^https?:\/\/[^*]/.test(o) && originAllowed(o.replace(/\*$/, ''))));
         if (cb) cb(ok);
         return Promise.resolve(ok);
       },
@@ -345,7 +346,7 @@ function createFakeBrowser({ pages, granted = [], loadDelayMs = 3, hideUnapprove
         return Promise.resolve(true);
       },
       getAll: (cb) => cb({ origins: [...grantedOrigins] }),
-      onAdded: { addListener() {} },
+      onAdded: { addListener: (fn) => { api.__permAdded = fn; } },
       onRemoved: { addListener: (fn) => { api.__permRemoved = fn; } },
     },
     storage: { local, session, onChanged: { addListener() {} } },
@@ -359,7 +360,7 @@ function createFakeBrowser({ pages, granted = [], loadDelayMs = 3, hideUnapprove
       onAlarm: { addListener: (fn) => alarmListeners.push(fn) },
     },
     action: {
-      onClicked: { addListener() {} },
+      onClicked: { addListener: (fn) => { api.__actionClicked = fn; } },
       // Badge na ikonie (alerty danych, v0.1.39) — zapisujemy ostatni stan.
       setBadgeText: async ({ text }) => {
         badge.text = text;

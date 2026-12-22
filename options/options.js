@@ -105,6 +105,7 @@
     });
 
     await renderDomains();
+    await renderBroadAccess();
     await renderTasks();
     await renderRecipes();
     await renderWebhooks();
@@ -173,11 +174,22 @@
     return window.IonWebhooksView.render({ onChange: renderDomains });
   }
 
+  // Opcjonalny tryb „Zezwól na wszystkie strony” (v0.1.48, shared/broadAccess.js):
+  // status, włączenie z potwierdzeniem i cofnięcie (tylko szerokie wzorce).
+  async function renderBroadAccess() {
+    const slot = document.getElementById('broad-access-slot');
+    if (!slot || !IonScrape.BroadAccess) return;
+    await IonScrape.BroadAccess.mountSettings(slot, { onChange: renderDomains });
+  }
+
   async function renderDomains() {
     const container = document.getElementById('domains-list');
     const domains = await Storage.getDomains();
     const webhookHosts = window.IonWebhooksView ? await window.IonWebhooksView.webhookHostnames() : new Set();
-    const entries = Object.entries(domains);
+    // Decyzja (c), v0.1.48: whitelist pokazuje tylko KONKRETNE domeny.
+    // Szeroki wzorzec („*”, np. z wersji sprzed filtra w workerze) nie jest
+    // domeną — jego status pokazuje osobny blok „Dostęp do wszystkich stron”.
+    const entries = Object.entries(domains).filter(([hostname]) => !String(hostname).includes('*'));
     if (!entries.length) {
       container.innerHTML = `<div class="ion-empty-state">${escapeHtml(t('opDomainsEmpty'))}</div>`;
       return;

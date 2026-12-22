@@ -140,3 +140,47 @@ test('lista → autopropozycja kolumn → uruchom → CSV (≤5 kliknięć, <60 
   expect(clicks).toBeLessThanOrEqual(5);
   expect(Date.now() - started).toBeLessThan(60_000);
 });
+
+// v0.1.48-pre „Dostęp do adresu karty”: karta z hostem BEZ zgody (localhost —
+// kopia manifestu ma host_permissions tylko dla 127.0.0.1) → prawdziwy Chrome
+// nie podaje wtyczce tab.url → baner z jednym krokiem i „dlaczego”, bez
+// mylącego zdania; „Zezwól na wszystkie strony…” najpierw tylko pokazuje
+// potwierdzenie. Okna zgody Chrome nie klikamy (automatyzacja tego nie
+// potrafi) — sama prośba i jej skutki są w testach jsdom (tests/release048.test.js).
+test('baner braku dostępu do adresu karty + potwierdzenie trybu „wszystkie strony” (v0.1.48)', async () => {
+  let sw = context.serviceWorkers()[0];
+  if (!sw) sw = await context.waitForEvent('serviceworker');
+  const extId = new URL(sw.url()).host;
+  await sw.evaluate(() => chrome.storage.local.set({ ionscrape_privacy_accepted: true }));
+
+  const port = new URL(baseUrl).port;
+  const other = await context.newPage();
+  await other.goto(`http://localhost:${port}/bez-zgody`);
+  const info = await sw.evaluate(async () => {
+    const tabs = await chrome.tabs.query({});
+    const hidden = tabs.filter((t) => !t.url).sort((a, b) => b.id - a.id);
+    return { tabId: hidden[0] && hidden[0].id, hidden: hidden.length };
+  });
+  expect(info.tabId, 'Chrome ukrywa tab.url karty z domeny bez zgody').toBeTruthy();
+
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extId}/popup/popup.html?tabId=${info.tabId}`);
+  const banner = panel.locator('#domain-banner');
+  await expect(banner.locator('.ion-nourl-step')).toBeVisible({ timeout: 15_000 });
+  await expect(banner.locator('.ion-nourl-step')).toContainText('🧩');
+  await expect(banner.locator('.ion-nourl-why')).toBeVisible();
+  const text = await banner.textContent();
+  expect(text).not.toMatch(/celowo nie ma dostępu|deliberately has no access/);
+  expect(await panel.evaluate(() => chrome.permissions.contains({ origins: ['https://*/*'] }))).toBe(false);
+
+  await banner.locator('.btn-broad-offer').click();
+  await expect(banner.locator('.ion-broad-confirm')).toBeVisible();
+  await expect(banner.locator('.btn-broad-allow')).toBeVisible();
+  await banner.locator('.btn-broad-cancel').click();
+  await expect(banner.locator('.ion-broad-confirm')).toHaveCount(0);
+  await expect(banner.locator('.btn-broad-offer')).toBeVisible();
+  // Nic nie zostało przyznane (bez kliknięcia „Zezwól…” Chrome o nic nie pytał).
+  expect(await panel.evaluate(() => chrome.permissions.getAll().then((p) => p.origins.filter((o) => o.includes('://*/'))))).toEqual([]);
+  await panel.close();
+  await other.close();
+});

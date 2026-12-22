@@ -68,7 +68,7 @@
   }
 
   async function ensureAccess(onFail = setStatus) {
-    if (!state.tab || !state.origin || !(await Permissions.contains([state.origin]))) {
+    if (!state.tab || !state.origin || !(await Permissions.isApproved(state.origin))) {
       state.domainApproved = false;
       onFail(t('sdErrorNoAccess'));
       return false;

@@ -150,7 +150,8 @@
     } catch {
       results = [];
     }
-    state.frames = IonScrape.Frames.fromInjectionResults(results);
+    // Tryb „wszystkie strony” (v0.1.48): tylko ramki z domen jawnie zatwierdzonych.
+    state.frames = await IonScrape.Permissions.filterFrames(IonScrape.Frames.fromInjectionResults(results));
     els.frameStatus.textContent = '';
     if (state.recipe.frame) {
       const id = IonScrape.Frames.pick(state.recipe.frame, state.frames);

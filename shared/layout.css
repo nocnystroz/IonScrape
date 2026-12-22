@@ -344,6 +344,39 @@ input[type='color'] { min-height: 30px; padding: 2px; border-radius: var(--ion-r
   border: 1px solid var(--ion-info-border);
 }
 
+/* v0.1.48 „Dostęp do adresu karty”: baner braku adresu + opcjonalny tryb
+   „wszystkie strony” (shared/broadAccess.js) — wiersze na pełną szerokość. */
+.ion-banner > .ion-nourl-step,
+.ion-banner > .ion-nourl-why,
+.ion-banner > .ion-nourl-broad,
+.ion-banner > #nourl-broad-offer,
+.ion-banner > .ion-approve-broad-note {
+  flex-basis: 100%;
+}
+.ion-broad-confirm {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--ion-border-strong);
+  border-radius: var(--ion-r);
+  background: var(--ion-card-bg);
+}
+.ion-broad-confirm ul {
+  margin: 2px 0 6px;
+  padding-left: 18px;
+}
+.ion-broad-confirm-actions,
+.ion-broad-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.ion-broad-box {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ion-border);
+}
+
 .ion-bio-card {
   display: flex;
   gap: 12px;

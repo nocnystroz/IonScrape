@@ -186,9 +186,12 @@
   P.ensureContentInjectedOnTab = async function ensureContentInjectedOnTab(tabId, frameId = 0) {
     try {
       // allFrames: wstrzykujemy też do ramek <iframe> — Chrome i tak
-      // pominie ramki z domen, na które użytkownik nie dał zgody.
-      await chrome.scripting.insertCSS({ target: { tabId, allFrames: true }, files: ['content/contentStyles.css'] });
-      await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: P.CONTENT_FILES });
+      // pominie ramki z domen, na które użytkownik nie dał zgody. W trybie
+      // „wszystkie strony” (v0.1.48) Chrome by ich NIE pominął, więc cel
+      // to ramka główna + ramki z domen jawnie zatwierdzonych.
+      const target = await IonScrape.Permissions.injectionTarget(tabId);
+      await chrome.scripting.insertCSS({ target, files: ['content/contentStyles.css'] });
+      await chrome.scripting.executeScript({ target, files: P.CONTENT_FILES });
     } catch {
       try {
         await chrome.scripting.executeScript({ target: { tabId }, files: P.CONTENT_FILES });

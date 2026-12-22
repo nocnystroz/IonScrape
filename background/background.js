@@ -11,7 +11,8 @@
  * (2) informowanie panelu, która karta jest aktualnie aktywna, żeby podążał
  *     za nią przy przełączaniu kart i nawigacji;
  * (3) proaktywne wstrzykiwanie content scriptu na już zatwierdzonych
- *     domenach, gdy strona się przeładuje;
+ *     domenach, gdy strona się przeładuje (od v0.1.48 tylko domeny
+ *     zatwierdzone JAWNIE — także w opcjonalnym trybie „wszystkie strony”);
  * (4) synchronizacja whitelisty w chrome.storage.local z rzeczywistymi
  *     uprawnieniami Chrome (np. gdy użytkownik cofnie dostęp w
  *     chrome://extensions zamiast w Ustawieniach IonScrape);
@@ -88,16 +89,26 @@ const CONTENT_FILES = IonScrape.TaskRunner.config.contentFiles;
 // Proaktywny wstrzyk po zgodzie domeny — niesie też „Warstwę nad stroną”
 // (adnotacje i reguły ukrywania stosują się same po załadowaniu strony).
 // Bez zgody: żadnej próby wstrzyknięcia (test: tests/layerPanel.test.js).
+//
+// v0.1.48 — decyzja (a) przy opcjonalnym trybie „wszystkie strony”: zgoda
+// szeroka sprawia, że chrome.permissions.contains zwraca true dla KAŻDEJ
+// strony, więc samo contains() wstrzykiwałoby 29 plików do każdej ramki
+// każdej ładowanej strony. Proaktywny wstrzyk zostaje WYŁĄCZNIE dla domen
+// zatwierdzonych jawnie per domena (Permissions.isApproved), a ramki dostają
+// skrypt tylko, gdy ich domena też jest jawnie zatwierdzona
+// (Permissions.injectionTarget). Na pozostałych stronach nic nie jest
+// wstrzykiwane, dopóki użytkownik nie włączy wtyczki na domenie w panelu.
 async function injectIfApproved(tabId, url) {
   const origin = IonScrape.Permissions.originFromUrl(url);
   if (!origin) return false;
-  const granted = await IonScrape.Permissions.contains([origin]);
+  const granted = await IonScrape.Permissions.isApproved(origin);
   if (!granted) return false;
   try {
-    // allFrames: także do ramek <iframe> — Chrome i tak wstrzyknie tylko do
-    // ramek z zatwierdzonych domen.
-    await chrome.scripting.insertCSS({ target: { tabId, allFrames: true }, files: ['content/contentStyles.css'] });
-    await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: CONTENT_FILES });
+    // Bez trybu szerokiego: allFrames — Chrome i tak wstrzyknie tylko do
+    // ramek z zatwierdzonych domen. W trybie szerokim: lista frameIds.
+    const target = await IonScrape.Permissions.injectionTarget(tabId);
+    await chrome.scripting.insertCSS({ target, files: ['content/contentStyles.css'] });
+    await chrome.scripting.executeScript({ target, files: CONTENT_FILES });
     return true;
   } catch (err) {
     // Strony wewnętrzne (chrome://, Web Store, itp.) zawsze odrzucą wstrzyknięcie — to oczekiwane.
@@ -132,7 +143,9 @@ chrome.action.onClicked.addListener(async (tab) => {
   }
   // Panel mógł być już otwarty na innej karcie — powiedz mu, że celem jest
   // ta, na której użytkownik właśnie kliknął ikonę (i dla której dostaliśmy
-  // świeży grant activeTab).
+  // świeży grant activeTab). To jest też ścieżka z banera „Kliknij ikonę
+  // IonScrape” (v0.1.48): otwarty panel dostaje SET_TARGET_TAB i sam
+  // przeładowuje widok karty (popup.js → loadForTab), tym razem z adresem.
   notifyPanelAboutTab(tab.id);
 });
 
@@ -328,6 +341,10 @@ IonScrape.DataAlerts.updateBadge();
 chrome.permissions.onAdded.addListener(async ({ origins }) => {
   if (!origins) return;
   for (const origin of origins) {
+    // Decyzja (c), v0.1.48: szeroki wzorzec („wszystkie strony”) NIE jest
+    // domeną — nie trafia na whitelistę (wpis „*” zalałby/zepsułby widok
+    // „Zatwierdzone domeny”); Ustawienia pokazują go osobno.
+    if (IonScrape.Permissions.isBroadPattern(origin)) continue;
     const hostname = IonScrape.Permissions.hostnameFromOrigin(origin);
     const domains = await IonScrape.Storage.getDomains();
     if (!domains[hostname]) {
@@ -338,10 +355,24 @@ chrome.permissions.onAdded.addListener(async ({ origins }) => {
 
 chrome.permissions.onRemoved.addListener(async ({ origins }) => {
   if (!origins) return;
+  const stopped = [];
+  let broadRemoved = false;
   for (const origin of origins) {
+    if (IonScrape.Permissions.isBroadPattern(origin)) {
+      broadRemoved = true;
+      continue;
+    }
     const hostname = IonScrape.Permissions.hostnameFromOrigin(origin);
     await IonScrape.Storage.deactivateDomain(hostname);
+    stopped.push(origin);
+  }
+  // Cofnięto tryb „wszystkie strony” (w Ustawieniach albo w
+  // chrome://extensions): zgody per domena zostają, ale domeny włączone
+  // TYLKO w tym trybie tracą dostęp — whitelist i trwające zadania muszą to
+  // odzwierciedlić.
+  if (broadRemoved) {
+    for (const { origin } of await IonScrape.Permissions.reconcileDomains()) stopped.push(origin);
   }
   // Trwające zadania na tej domenie zatrzymują się z jasnym komunikatem.
-  await IonScrape.TaskRunner.onPermissionsRemoved(origins);
+  await IonScrape.TaskRunner.onPermissionsRemoved(stopped);
 });
