@@ -1,0 +1,28 @@
+1
+00:00:00,000 --> 00:00:03,000
+IonScrape — wskaż, kliknij, eksportuj dane.
+
+2
+00:00:03,000 --> 00:00:08,000
+Zamień listę na dane. IonScrape sam znajduje powtarzające się elementy — bez kodowania.
+
+3
+00:00:08,000 --> 00:00:13,000
+Kolumny gotowe od razu: tytuł, cena, link i obraz proponują się same.
+
+4
+00:00:13,000 --> 00:00:18,000
+Arkusz w kilka sekund: eksport do CSV, JSON, XLSX lub Markdown.
+
+5
+00:00:18,000 --> 00:00:23,000
+E-maile, telefony, linki, obrazy i tabele jednym kliknięciem.
+
+6
+00:00:23,000 --> 00:00:28,000
+Prywatność: bez konta, chmury i śledzenia.
+
+7
+00:00:28,000 --> 00:00:32,000
+IonScrape — darmowe rozszerzenie Chrome.
+

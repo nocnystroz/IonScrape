@@ -1,0 +1,28 @@
+1
+00:00:00,000 --> 00:00:03,000
+IonScrape — point, click, export data.
+
+2
+00:00:03,000 --> 00:00:08,000
+Turn any list into data. IonScrape finds repeating items for you — no code needed.
+
+3
+00:00:08,000 --> 00:00:13,000
+Columns, ready to go: title, price, link and image are suggested automatically.
+
+4
+00:00:13,000 --> 00:00:18,000
+Spreadsheet in seconds: export to CSV, JSON, XLSX or Markdown.
+
+5
+00:00:18,000 --> 00:00:23,000
+Extract emails, phone numbers, links, images and tables in one click.
+
+6
+00:00:23,000 --> 00:00:28,000
+Private by design: no account, no cloud, no tracking.
+
+7
+00:00:28,000 --> 00:00:32,000
+IonScrape — a free Chrome extension.
+

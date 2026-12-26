@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Jednorazowy upload filmu promocyjnego. Poświadczenia: .env projektu newsy_selekcja (argument 1).
+  python upload.py /ścieżka/newsy_selekcja   (pliki filmu, miniatury i napisów obok skryptu)
+"""
+import json, os, sys
+import requests
+from dotenv import dotenv_values
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DONE = os.path.join(HERE, 'result.json')
+API, UP = 'https://www.googleapis.com/youtube/v3', 'https://www.googleapis.com/upload/youtube/v3'
+
+TITLE_EN = 'IonScrape – No-Code Web Scraper for Chrome | Export to CSV, Excel, JSON'
+TITLE_PL = 'IonScrape – web scraper do Chrome bez kodowania | Eksport CSV, Excel, JSON'
+LINKS = 'https://github.com/nocnystroz/IonScrape\nhttps://ion301.com/'
+DESC_EN = f"""Point, click and export data from websites – no code, no account, no cloud.
+
+IonScrape is a Chrome extension that lives in the side panel. It detects repeating items (products, listings, search results), suggests columns and gives you a clean table.
+
+✓ Automatic list detection, or pick elements yourself
+✓ Suggested columns: title, price, link, image and more
+✓ Pagination, "load more" and infinite scroll
+✓ Export to CSV, JSON, XLSX, Markdown or copy to a spreadsheet
+✓ Emails, phone numbers, links, images and tables in one click
+✓ Saved recipes, schedules and lists of URLs
+✓ Everything runs locally; access is granted site by site
+
+Coming to the Chrome Web Store. Source code and details:
+{LINKS}
+
+Please respect each website's terms of service and data protection law.
+
+#webscraping #chromeextension #nocode"""
+DESC_PL = f"""Wskaż, kliknij i wyeksportuj dane ze stron – bez kodu, konta i chmury.
+
+IonScrape to rozszerzenie Chrome działające w panelu bocznym. Wykrywa powtarzające się elementy (produkty, ogłoszenia, wyniki), proponuje kolumny i daje gotową tabelę.
+
+✓ Automatyczne wykrywanie list albo wskazywanie elementów
+✓ Propozycje kolumn: tytuł, cena, link, obraz i inne
+✓ Paginacja, „pokaż więcej” i nieskończone przewijanie
+✓ Eksport CSV, JSON, XLSX, Markdown lub kopiowanie do arkusza
+✓ E-maile, telefony, linki, obrazy i tabele jednym kliknięciem
+✓ Przepisy, harmonogram i listy adresów
+✓ Wszystko działa lokalnie, dostęp nadajesz osobno dla każdej strony
+
+Wkrótce w Chrome Web Store. Kod źródłowy i szczegóły:
+{LINKS}
+
+Przestrzegaj regulaminów serwisów i przepisów o ochronie danych.
+
+#webscraping #chrome #nocode"""
+TAGS = ['IonScrape', 'web scraper', 'web scraping', 'chrome extension', 'no code scraper', 'data extraction',
+        'export to CSV', 'export to Excel', 'email extractor', 'table scraper', 'lead generation', 'scraping bez kodowania',
+        'wtyczka chrome', 'pobieranie danych ze stron']
+META = {
+    'snippet': {'title': TITLE_EN, 'description': DESC_EN, 'tags': TAGS, 'categoryId': '28',
+                'defaultLanguage': 'en', 'defaultAudioLanguage': 'en'},
+    'localizations': {'pl': {'title': TITLE_PL, 'description': DESC_PL}},
+    # niepubliczny: działa w formularzu Chrome Web Store; publiczny po publikacji wtyczki
+    'status': {'privacyStatus': 'unlisted', 'selfDeclaredMadeForKids': False, 'embeddable': True,
+               'license': 'youtube', 'publicStatsViewable': True, 'containsSyntheticMedia': False},
+    'paidProductPlacementDetails': {'hasPaidProductPlacement': False},
+}
+
+
+def main():
+    env = dotenv_values(os.path.join(sys.argv[1], '.env'))
+    r = requests.post('https://oauth2.googleapis.com/token', timeout=30, data={
+        'client_id': env['YT_CLIENT_ID'], 'client_secret': env['YT_CLIENT_SECRET'],
+        'refresh_token': env['YT_REFRESH_TOKEN'], 'grant_type': 'refresh_token'})
+    if not r.ok:
+        sys.exit(f"token: {r.json().get('error')}")
+    h = {'Authorization': f"Bearer {r.json()['access_token']}"}
+
+    if os.path.exists(DONE):  # bez duplikatów przy ponownym uruchomieniu
+        vid = json.load(open(DONE))['id']
+        print('już wgrany:', vid)
+    else:
+        path = os.path.join(HERE, 'ionscrape-promo-en.mp4')
+        r = requests.post(f'{UP}/videos', params={'uploadType': 'resumable', 'part': ','.join(META)}, json=META, timeout=60,
+                          headers={**h, 'X-Upload-Content-Type': 'video/mp4', 'X-Upload-Content-Length': str(os.path.getsize(path))})
+        if not r.ok:
+            sys.exit(f'start uploadu: {r.status_code} {r.text[:500]}')
+        with open(path, 'rb') as f:
+            r = requests.put(r.headers['Location'], data=f, headers={**h, 'Content-Type': 'video/mp4'}, timeout=600)
+        if not r.ok:
+            sys.exit(f'upload: {r.status_code} {r.text[:500]}')
+        vid = r.json()['id']
+        json.dump({'id': vid}, open(DONE, 'w'))
+        print('wgrany:', vid)
+
+        with open(os.path.join(HERE, 'thumbnail.png'), 'rb') as f:
+            r = requests.post(f'{UP}/thumbnails/set', params={'videoId': vid}, data=f, headers={**h, 'Content-Type': 'image/png'}, timeout=120)
+        print('miniatura:', r.status_code, '' if r.ok else r.text[:300])
+        for lang, name in (('en', 'English'), ('pl', 'Polski')):
+            body = {'snippet': {'videoId': vid, 'language': lang, 'name': name, 'isDraft': False}}
+            with open(os.path.join(HERE, f'captions-{lang}.srt'), 'rb') as f:
+                r = requests.post(f'{UP}/captions', params={'part': 'snippet', 'uploadType': 'multipart'}, headers=h, timeout=120,
+                                  files={'metadata': (None, json.dumps(body), 'application/json'),
+                                         'media': ('c.srt', f.read(), 'application/octet-stream')})
+            print('napisy', lang, r.status_code, '' if r.ok else r.text[:300])
+
+    r = requests.get(f'{API}/videos', headers=h, timeout=30, params={'part': 'snippet,status,localizations', 'id': vid})
+    v = r.json()['items'][0]
+    print(json.dumps({'kanal': v['snippet']['channelTitle'], 'tytul': v['snippet']['title'], 'status': v['status'],
+                      'jezyki': list(v.get('localizations', {})), 'url': f'https://youtu.be/{vid}'}, ensure_ascii=False, indent=1))
+
+
+main()
