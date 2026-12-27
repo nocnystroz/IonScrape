@@ -39,6 +39,10 @@ const slide = (lang, [shot, kick, title, desc, list]) => `<!doctype html><meta c
 const tile = () => `<!doctype html><meta charset="utf-8"><style>${CSS}body{width:440px;height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
 img{width:72px;height:72px;border:2px solid #fff5;border-radius:18px}b{font-size:38px}span{font-size:18px;color:#cdeee2}</style><img src="${icon}"><b>IonScrape</b><span>Point. Click. Export data.</span>`;
 
+const marquee = () => `<!doctype html><meta charset="utf-8"><style>${CSS}body{width:1400px;height:560px}.copy{top:150px;left:80px;width:760px}.brand{left:80px;top:52px}h1{font-size:64px}.frame{left:880px;top:40px;width:440px;height:560px}</style>
+<div class="brand"><img src="${icon}">IonScrape</div><div class="copy"><h1>Scrape data<br>without code</h1><p>Lists, emails and tables to CSV, Excel or JSON.</p><ul><li>Runs locally, no account</li></ul></div>
+<div class="frame"><div class="bar"><i></i><i></i><i></i></div><img src="${img('en-results-panel')}"></div>`;
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ channel: 'chromium' });
@@ -52,6 +56,11 @@ img{width:72px;height:72px;border:2px solid #fff5;border-radius:18px}b{font-size
   await page.setViewportSize({ width: 440, height: 280 });
   await page.setContent(tile());
   await page.screenshot({ path: path.join(OUT, 'promo-tile-440x280.png') });
+  await page.screenshot({ path: path.join(OUT, 'promo-tile-440x280.jpg'), type: 'jpeg', quality: 92 });
+  await page.setViewportSize({ width: 1400, height: 560 });
+  await page.setContent(marquee(), { waitUntil: 'load' });
+  await page.screenshot({ path: path.join(OUT, 'promo-marquee-1400x560.png') });
+  await page.screenshot({ path: path.join(OUT, 'promo-marquee-1400x560.jpg'), type: 'jpeg', quality: 92 });
   if (process.argv.includes('--video')) await video(browser);
   await browser.close();
 })();

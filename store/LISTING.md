@@ -5,6 +5,7 @@
 - Ikona sklepu: `icons/icon128.png`
 - Zrzuty 1280×800: `store/assets/en-*.png` (język EN), `store/assets/pl-*.png` (język PL)
 - Mały kafelek: `store/assets/promo-tile-440x280.png`
+- Baner 1400×560 (opcjonalny): `store/assets/promo-marquee-1400x560.png` (lub `.jpg`)
 - Film (niepubliczny na YouTube, pole „Promo video”): https://youtu.be/4UlgLsVm3wc
 
 ## Ustawienia
