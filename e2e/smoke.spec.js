@@ -64,6 +64,9 @@ test.beforeAll(async () => {
   context = await chromium.launchPersistentContext(userDir, {
     channel: 'chromium',
     headless: true,
+    // Scenariusz sprawdza polskie nazwy kolumn, a runner CI jest angielski —
+    // na Linuksie język wtyczki (chrome.i18n) wynika ze zmiennych środowiska.
+    env: { ...process.env, LANGUAGE: 'pl', LANG: 'pl_PL.UTF-8', LC_ALL: 'pl_PL.UTF-8' },
     args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`],
   });
 });
