@@ -13,40 +13,56 @@ API, UP = 'https://www.googleapis.com/youtube/v3', 'https://www.googleapis.com/u
 TITLE_EN = 'IonScrape – No-Code Web Scraper for Chrome | Export to CSV, Excel, JSON'
 TITLE_PL = 'IonScrape – web scraper do Chrome bez kodowania | Eksport CSV, Excel, JSON'
 LINKS = 'https://github.com/nocnystroz/IonScrape\nhttps://ion301.com/'
-DESC_EN = f"""Point, click and export data from websites – no code, no account, no cloud.
+DESC_EN = f"""🔎 Point, click and export data from websites – no code, no account, no cloud.
 
 IonScrape is a Chrome extension that lives in the side panel. It detects repeating items (products, listings, search results), suggests columns and gives you a clean table.
 
-✓ Automatic list detection, or pick elements yourself
-✓ Suggested columns: title, price, link, image and more
-✓ Pagination, "load more" and infinite scroll
-✓ Export to CSV, JSON, XLSX, Markdown or copy to a spreadsheet
-✓ Emails, phone numbers, links, images and tables in one click
-✓ Saved recipes, schedules and lists of URLs
-✓ Everything runs locally; access is granted site by site
+⚡ WHAT YOU CAN DO
+🎯 Detect lists automatically, or pick elements yourself
+💡 Get suggested columns: title, price, link, image and more
+🔁 Follow pagination, "load more" and infinite scroll
+📧 Grab emails, phone numbers, links, images and tables in one click
+⏰ Save recipes, schedule runs, process lists of URLs
 
-Coming to the Chrome Web Store. Source code and details:
+📊 EXPORT ANYWHERE
+CSV • JSON • XLSX • Markdown • copy to a spreadsheet
+
+🔒 PRIVATE BY DESIGN
+✅ Everything runs locally in your browser
+✅ No account, analytics or ads
+✅ Access is granted site by site
+
+🚀 COMING TO THE CHROME WEB STORE
+🔗 Source code and details:
 {LINKS}
 
-Please respect each website's terms of service and data protection law.
+⚠️ Please respect each website's terms of service and data protection law.
 
 #webscraping #chromeextension #nocode"""
-DESC_PL = f"""Wskaż, kliknij i wyeksportuj dane ze stron – bez kodu, konta i chmury.
+DESC_PL = f"""🔎 Wskaż, kliknij i wyeksportuj dane ze stron – bez kodu, konta i chmury.
 
 IonScrape to rozszerzenie Chrome działające w panelu bocznym. Wykrywa powtarzające się elementy (produkty, ogłoszenia, wyniki), proponuje kolumny i daje gotową tabelę.
 
-✓ Automatyczne wykrywanie list albo wskazywanie elementów
-✓ Propozycje kolumn: tytuł, cena, link, obraz i inne
-✓ Paginacja, „pokaż więcej” i nieskończone przewijanie
-✓ Eksport CSV, JSON, XLSX, Markdown lub kopiowanie do arkusza
-✓ E-maile, telefony, linki, obrazy i tabele jednym kliknięciem
-✓ Przepisy, harmonogram i listy adresów
-✓ Wszystko działa lokalnie, dostęp nadajesz osobno dla każdej strony
+⚡ CO POTRAFI
+🎯 Automatycznie wykrywa listy albo pozwala wskazać elementy
+💡 Proponuje kolumny: tytuł, cena, link, obraz i inne
+🔁 Obsługuje paginację, „pokaż więcej” i nieskończone przewijanie
+📧 Wyciąga e-maile, telefony, linki, obrazy i tabele jednym kliknięciem
+⏰ Zapisuje przepisy, działa według harmonogramu i na listach adresów
 
-Wkrótce w Chrome Web Store. Kod źródłowy i szczegóły:
+📊 EKSPORT DOKĄD CHCESZ
+CSV • JSON • XLSX • Markdown • kopiowanie do arkusza
+
+🔒 PRYWATNOŚĆ
+✅ Wszystko działa lokalnie w Twojej przeglądarce
+✅ Bez konta, analityki i reklam
+✅ Dostęp nadajesz osobno dla każdej strony
+
+🚀 WKRÓTCE W CHROME WEB STORE
+🔗 Kod źródłowy i szczegóły:
 {LINKS}
 
-Przestrzegaj regulaminów serwisów i przepisów o ochronie danych.
+⚠️ Przestrzegaj regulaminów serwisów i przepisów o ochronie danych.
 
 #webscraping #chrome #nocode"""
 TAGS = ['IonScrape', 'web scraper', 'web scraping', 'chrome extension', 'no code scraper', 'data extraction',
@@ -75,6 +91,10 @@ def main():
     if os.path.exists(DONE):  # bez duplikatów przy ponownym uruchomieniu
         vid = json.load(open(DONE))['id']
         print('już wgrany:', vid)
+        if '--update-text' in sys.argv:  # tytuły, opisy, tagi; statusu nie rusza
+            body = {'id': vid, 'snippet': META['snippet'], 'localizations': META['localizations']}
+            u = requests.put(f'{API}/videos', params={'part': 'snippet,localizations'}, json=body, headers=h, timeout=60)
+            print('aktualizacja:', u.status_code, '' if u.ok else u.text[:300])
     else:
         path = os.path.join(HERE, 'ionscrape-promo-en.mp4')
         r = requests.post(f'{UP}/videos', params={'uploadType': 'resumable', 'part': ','.join(META)}, json=META, timeout=60,
