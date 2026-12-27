@@ -11,46 +11,68 @@
 - Kategoria: Workflow & Planning (alternatywnie Developer Tools)
 - Języki: polski (domyślny), angielski
 - Polityka prywatności: https://github.com/nocnystroz/IonScrape/blob/master/PRIVACY.en.md
-- Strona: https://ion301.com/ · Wsparcie: https://github.com/nocnystroz/IonScrape/issues
+- Strona: https://ion301.com/pl/narzedzia/ionscrape/ (EN: https://ion301.com/en/tools/ionscrape/) · Wsparcie: https://github.com/nocnystroz/IonScrape/issues
 
 ## Opis EN
-Point, click and export data from any website — no code, no account, no cloud.
+🔎 Point, click and export data from any website — no code, no account, no cloud.
 
-IonScrape lives in Chrome's side panel. It detects repeating items (products, listings, search results), suggests columns, and gives you a clean table.
+IonScrape is a web scraper in Chrome's side panel. It detects repeating items (products, listings, search results), suggests columns and gives you a clean table.
 
-WHAT YOU CAN DO
-• Detect lists automatically or pick elements yourself
-• Get suggested columns: title, price, link, image and more
-• Follow pagination, "load more" and infinite scroll
-• Collect extra fields from detail pages
-• Export to CSV, JSON, XLSX, Markdown, or copy to a spreadsheet
-• Extract emails, phone numbers, links, images and tables in one click
-• Save recipes, run them on a schedule or on a list of URLs
-• Save a page as Markdown, take full-page screenshots, print to PDF
+⚡ WHAT YOU CAN DO
+🎯 Detect lists automatically or pick elements yourself
+💡 Get suggested columns: title, price, link, image and more
+🔁 Follow pagination, "load more" and infinite scroll
+📄 Collect extra fields from detail pages
+📧 Extract emails, phone numbers, links, images and tables in one click
+⏰ Save recipes, schedule runs, process lists of URLs
+📸 Save pages as Markdown, take full-page screenshots, print to PDF
 
-PRIVATE BY DESIGN
-Everything runs locally. No account, analytics or ads. You grant access site by site. Data leaves your browser only when you ask (your own webhook, or "Open in r.jina.ai").
+📊 EXPORT ANYWHERE
+CSV • JSON • XLSX • Markdown • copy to a spreadsheet
 
+🔒 PRIVATE BY DESIGN
+✅ Runs locally, no account, analytics or ads
+✅ You grant access site by site
+✅ The extension does not send data without your knowledge
+
+🔗 LINKS
+🌐 Extension page: https://ion301.com/en/tools/ionscrape/
+❓ Help: https://ion301.com/en/tools/ionscrape/help/
+📝 Changelog: https://github.com/nocnystroz/IonScrape/blob/master/CHANGELOG.md
+💻 Source code: https://github.com/nocnystroz/IonScrape
+
+⚠️ GOOD TO KNOW
 Please respect each website's terms of service and data protection law. IonScrape does not bypass CAPTCHAs or logins.
 
 ## Opis PL
-Wskaż, kliknij i wyeksportuj dane ze strony — bez kodu, konta i chmury.
+🔎 Wskaż, kliknij i wyeksportuj dane ze strony — bez kodu, konta i chmury.
 
-IonScrape działa w panelu bocznym Chrome. Wykrywa powtarzające się elementy (produkty, ogłoszenia, wyniki), proponuje kolumny i daje gotową tabelę.
+IonScrape to web scraper w panelu bocznym Chrome. Wykrywa powtarzające się elementy (produkty, ogłoszenia, wyniki), proponuje kolumny i daje gotową tabelę.
 
-CO POTRAFI
-• Automatyczne wykrywanie list albo wskazywanie elementów
-• Propozycje kolumn: tytuł, cena, link, obraz i inne
-• Paginacja, „pokaż więcej” i nieskończone przewijanie
-• Dodatkowe pola z podstron
-• Eksport CSV, JSON, XLSX, Markdown lub kopiowanie do arkusza
-• E-maile, telefony, linki, obrazy i tabele jednym kliknięciem
-• Przepisy, harmonogram i lista wielu adresów
-• Strona jako Markdown, zrzut całej strony, druk do PDF
+⚡ CO POTRAFI
+🎯 Automatycznie wykrywa listy albo pozwala wskazać elementy
+💡 Proponuje kolumny: tytuł, cena, link, obraz i inne
+🔁 Obsługuje paginację, „pokaż więcej” i nieskończone przewijanie
+📄 Zbiera dodatkowe pola z podstron
+📧 Wyciąga e-maile, telefony, linki, obrazy i tabele jednym kliknięciem
+⏰ Zapisuje przepisy, działa według harmonogramu i na listach adresów
+📸 Zapisuje stronę jako Markdown, robi zrzut całej strony i druk do PDF
 
-PRYWATNOŚĆ
-Wszystko działa lokalnie. Bez kont, analityki i reklam. Dostęp nadajesz osobno dla każdej strony. Dane wychodzą z przeglądarki tylko na Twoje żądanie (własny webhook lub „Otwórz w r.jina.ai”).
+📊 EKSPORT DOKĄD CHCESZ
+CSV • JSON • XLSX • Markdown • kopiowanie do arkusza
 
+🔒 PRYWATNOŚĆ
+✅ Działa lokalnie, bez konta, analityki i reklam
+✅ Dostęp nadajesz osobno dla każdej strony
+✅ Wtyczka nie wysyła danych bez Twojej wiedzy
+
+🔗 LINKI
+🌐 Strona wtyczki: https://ion301.com/pl/narzedzia/ionscrape/
+❓ Pomoc: https://ion301.com/pl/narzedzia/ionscrape/help/
+📝 Lista zmian: https://github.com/nocnystroz/IonScrape/blob/master/CHANGELOG.md
+💻 Kod źródłowy: https://github.com/nocnystroz/IonScrape
+
+⚠️ WARTO WIEDZIEĆ
 Przestrzegaj regulaminów serwisów i przepisów o ochronie danych. IonScrape nie obchodzi CAPTCHA ani logowania.
 
 ## Zakładka „Privacy practices” (po angielsku)

@@ -33,8 +33,13 @@ CSV • JSON • XLSX • Markdown • copy to a spreadsheet
 ✅ Access is granted site by site
 
 🚀 COMING TO THE CHROME WEB STORE
-🔗 Source code and details:
-{LINKS}
+🔗 LINKS
+🌐 Extension page: https://ion301.com/en/tools/ionscrape/
+❓ Help: https://ion301.com/en/tools/ionscrape/help/
+💻 Source code: https://github.com/nocnystroz/IonScrape
+
+📝 CHANGELOG
+https://github.com/nocnystroz/IonScrape/blob/master/CHANGELOG.md
 
 ⚠️ Please respect each website's terms of service and data protection law.
 
@@ -59,8 +64,13 @@ CSV • JSON • XLSX • Markdown • kopiowanie do arkusza
 ✅ Dostęp nadajesz osobno dla każdej strony
 
 🚀 WKRÓTCE W CHROME WEB STORE
-🔗 Kod źródłowy i szczegóły:
-{LINKS}
+🔗 LINKI
+🌐 Strona wtyczki: https://ion301.com/pl/narzedzia/ionscrape/
+❓ Pomoc: https://ion301.com/pl/narzedzia/ionscrape/help/
+💻 Kod źródłowy: https://github.com/nocnystroz/IonScrape
+
+📝 LISTA ZMIAN
+https://github.com/nocnystroz/IonScrape/blob/master/CHANGELOG.md
 
 ⚠️ Przestrzegaj regulaminów serwisów i przepisów o ochronie danych.
 
