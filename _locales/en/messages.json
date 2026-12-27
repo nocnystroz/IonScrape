@@ -4,7 +4,7 @@
     "description": "Kod języka interfejsu (atrybut <html lang>) — NIE tłumacz, wpisz kod języka pliku"
   },
   "extName": {
-    "message": "IonScrape",
+    "message": "IonScrape – Web Scraper & Email Extractor",
     "description": "Nazwa rozszerzenia (manifest: name)"
   },
   "extDescription": {
@@ -12887,5 +12887,13 @@
         "example": "sklep.test, blog.test"
       }
     }
+  },
+  "ftReportBug": {
+    "message": "🐞 Report a bug",
+    "description": "Stopka: link do nowego zgłoszenia na GitHubie"
+  },
+  "ftContactAuthor": {
+    "message": "Contact the author",
+    "description": "Stopka: link do formularza kontaktowego"
   }
 }

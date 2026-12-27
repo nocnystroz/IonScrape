@@ -453,6 +453,20 @@
     return String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  // Zgłoszenie błędu: nic nie wychodzi samo — to zwykłe linki. Do GitHuba trafia
+  // tylko wersja wtyczki i przeglądarki (użytkownik widzi je przed wysłaniem),
+  // nigdy adres przeglądanej strony.
+  function bugReportUrl() {
+    let version = '?';
+    try {
+      version = chrome.runtime.getManifest().version;
+    } catch {
+      /* jsdom / brak API */
+    }
+    const body = '\n\n---\nIonScrape ' + version + '\n' + navigator.userAgent;
+    return 'https://github.com/nocnystroz/IonScrape/issues/new?body=' + encodeURIComponent(body);
+  }
+
   function buildFooter() {
     const footer = document.createElement('footer');
     footer.className = 'ion-footer';
@@ -465,6 +479,10 @@
     footer.innerHTML =
       brand +
       '<p>© ' + year + ' IonScrape • Built by Michael Slawinski</p>' +
+      '<p class="ion-footer-links">' +
+        '<a id="ion-report-bug" href="' + escAttr(bugReportUrl()) + '" target="_blank" rel="noopener noreferrer">' + escAttr(tr('ftReportBug')) + '</a>' +
+        '<a href="https://ion301.com/' + (tr('uiLang') === 'pl' ? 'pl/kontakt/' : 'en/contact/') + '" target="_blank" rel="noopener noreferrer">' + escAttr(tr('ftContactAuthor')) + '</a>' +
+      '</p>' +
       '<p class="ion-footer-links">' +
         '<a href="https://buymeacoffee.com/m.slawinski" target="_blank" rel="noopener noreferrer">Buy me a coffee ☕</a>' +
         '<a href="https://ion301.com/?utm_source=ionscrape&utm_medium=browser-extension-footer" target="_blank" rel="noopener noreferrer">Website</a>' +

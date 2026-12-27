@@ -33,7 +33,7 @@
   // Fallback dla środowisk bez chrome.i18n (testy jsdom, świat MAIN strony).
   const STR = {
     uiLang: "pl",
-    extName: "IonScrape",
+    extName: "IonScrape – web scraper i scrapowanie danych",
     extDescription: "Wizualny, lokalny scraper danych ze stron WWW. Bez kont i chmury — dane wychodzą tylko na Twoje żądanie, domeny za Twoją zgodą.",
     extActionTitle: "IonScrape — otwórz panel boczny",
     exportMdButton: "MD",
@@ -2234,6 +2234,8 @@
     baRevokeFailed: "Nie udało się cofnąć zgody — spróbuj w chrome://extensions → IonScrape → Dostęp do witryn.",
     baRevokedDone: "Cofnięto dostęp do wszystkich stron. Zgody per domena zostały bez zmian.",
     baRevokedLost: "Cofnięto dostęp do wszystkich stron. Zgody per domena zostały; domeny włączone tylko w tym trybie wymagają ponownej zgody: $1",
+    ftReportBug: "🐞 Zgłoś błąd",
+    ftContactAuthor: "Napisz do autora",
   };
   // </i18n-generated>
 
