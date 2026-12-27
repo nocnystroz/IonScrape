@@ -244,7 +244,7 @@ Karta „🧩 Warstwa nad stroną” i sekcja w Ustawieniach — lokalnie, **bez
 
 ## 🌐 Język interfejsu (PL/EN)
 
-- Interfejs jest w pełni zlokalizowany przez `chrome.i18n` (`_locales/pl` i `_locales/en`, `default_locale`: `pl`). Język wybiera Chrome według języka przeglądarki — zmieniasz go w ustawieniach języka Chrome.
+- Interfejs jest w pełni zlokalizowany przez `chrome.i18n` (`_locales/pl` i `_locales/en`, `default_locale`: `en`). Język wybiera Chrome według języka przeglądarki — zmieniasz go w ustawieniach języka Chrome.
 - Ręcznego przełącznika w Ustawieniach świadomie **nie ma**: `chrome.i18n` nie pozwala nadpisać języka, a własny mechanizm musiałby działać spójnie w panelu, Ustawieniach, service workerze, content scriptach i menu kontekstowym (pomysł zapisany w ROADMAP).
 - Napisy zapisane w chwili przebiegu (statusy w historii, komunikaty w kolumnie `__bledy`) zostają w języku, w którym powstały.
 

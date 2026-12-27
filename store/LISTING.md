@@ -10,7 +10,7 @@
 
 ## Ustawienia
 - Kategoria: Workflow & Planning (alternatywnie Developer Tools)
-- Języki: polski (domyślny), angielski
+- Języki: angielski (domyślny), polski
 - Polityka prywatności: https://github.com/nocnystroz/IonScrape/blob/master/PRIVACY.en.md
 - Strona: https://ion301.com/pl/narzedzia/ionscrape/ (EN: https://ion301.com/en/tools/ionscrape/) · Wsparcie: https://github.com/nocnystroz/IonScrape/issues
 
@@ -76,23 +76,40 @@ CSV • JSON • XLSX • Markdown • kopiowanie do arkusza
 ⚠️ WARTO WIEDZIEĆ
 Przestrzegaj regulaminów serwisów i przepisów o ochronie danych. IonScrape nie obchodzi CAPTCHA ani logowania.
 
-## Zakładka „Privacy practices” (po angielsku)
-**Single purpose:** Extract data and content from web pages the user chooses and export it locally.
+## Zakładka „Privacy practices” — teksty do wklejenia
 
-| Permission | Justification |
-|---|---|
-| storage | Stores recipes, results, history and settings locally. |
-| activeTab | Temporary access to the current tab after the user clicks the toolbar icon or context menu (screenshots, reading the tab address). |
-| scripting | Injects the picker and extraction scripts into sites the user has approved. |
-| downloads | Saves exports, screenshots and images to the Downloads folder. |
-| sidePanel | The whole user interface lives in the side panel. |
-| alarms | Runs user-scheduled jobs and resumes background tasks. |
-| contextMenus | Adds "Screenshot" and "Print" items to the right-click menu. |
-| Host permissions (optional) | Users pick which sites to extract from, so the list cannot be known in advance. Requested per site at runtime; an off-by-default "all sites" option requires explicit confirmation. |
+### Single purpose
+IonScrape has one purpose: extracting data and content from web pages that the user chooses, and saving it locally. The user points at a list, table or page on a site they have approved, and the extension turns it into a file (CSV, JSON, XLSX, Markdown, image or PDF). Scheduling, pagination, automation and page annotations only support collecting and reviewing that data.
 
-- **Remote code:** No.
-- **Data usage:** zaznacz „Website content” (ostrożnie: webhook i r.jina.ai mogą wysłać treść lub adres na życzenie użytkownika). Pozostałych kategorii nie zaznaczaj.
-- Potwierdź wszystkie trzy oświadczenia (brak sprzedaży danych, brak użycia niezwiązanego z funkcją, brak oceny zdolności kredytowej).
+### storage
+Stores the user's extraction recipes, results, run history, settings, annotations and approved domains locally in the browser, so they are still there after the panel or browser is closed. Nothing is sent to the developer.
+
+### activeTab
+Gives temporary access to the current tab after the user clicks the toolbar icon or a context menu item. It is needed to take screenshots of that tab and to read its address before the user approves the domain.
+
+### scripting
+Injects the extension's bundled scripts into pages on domains the user has approved, to highlight and pick elements, read the selected data, follow pagination and prepare the page for screenshots or printing. No remote code is injected.
+
+### downloads
+Saves files the user asks for to the Downloads folder: CSV, JSON, XLSX and Markdown exports, screenshots, recipe files and images found in the results.
+
+### sidePanel
+The whole user interface lives in Chrome's side panel, so the user can keep it open next to the page while picking elements and viewing results.
+
+### alarms
+Runs jobs that the user has scheduled and resumes long background tasks after the service worker goes to sleep.
+
+### contextMenus
+Adds "Screenshot" and "Print" items to the right-click menu, so the user can capture or print the page or a chosen element directly.
+
+### Host permissions (jeśli formularz o nie pyta)
+Users decide which websites to extract data from, so the list cannot be known in advance. Host access is optional and requested per domain at runtime, when the user chooses to use the extension there. An "allow all sites" mode exists, is off by default and requires explicit confirmation. A webhook address also needs the user's approval.
+
+### Pozostałe pola
+- **Zdalny kod:** Nie.
+- **Użycie danych:** zaznacz tylko „Treść witryny”.
+- Zaznacz wszystkie trzy oświadczenia.
+- **Polityka prywatności:** https://github.com/nocnystroz/IonScrape/blob/master/PRIVACY.en.md
 
 ## Ryzyko przy przeglądzie
 Zrzuty, druk i adnotacje mogą zostać uznane za wykraczające poza „single purpose”. Jeśli sklep odrzuci zgłoszenie z tego powodu, najprościej usunąć te funkcje z pierwszego wydania.

@@ -163,7 +163,7 @@ module.exports = async function run() {
   suite('i18n — (b) manifest przez __MSG_…__');
 
   const manifest = JSON.parse(manifestRaw);
-  assertEqual(manifest.default_locale, 'pl', 'default_locale = pl (język projektu)');
+  assertEqual(manifest.default_locale, 'en', 'default_locale = en (inne języki przeglądarki dostają angielski)');
   assertTrue(fs.existsSync(path.join(ROOT, '_locales', manifest.default_locale, 'messages.json')), 'katalog default_locale istnieje');
   assertEqual(manifest.name, '__MSG_extName__', 'name z _locales');
   assertEqual(manifest.description, '__MSG_extDescription__', 'description z _locales');

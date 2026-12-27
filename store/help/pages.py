@@ -4,7 +4,7 @@
 """
 import sys
 
-ZIP = 'https://ion301.com/wp-content/uploads/2026/12/ionscrape-0.1.48b.zip'
+ZIP = 'https://ion301.com/wp-content/uploads/2026/12/ionscrape-0.1.48c.zip'
 GH = 'https://github.com/nocnystroz/IonScrape'
 T = {
  'pl': dict(id=5034, help='/pl/narzedzia/ionscrape/help/', other=('/en/tools/ionscrape/', 'en', 'Read this page in English →'),
