@@ -24,3 +24,5 @@ package-lock.json
 # Materiały do sklepu — generowane (node store/capture.js && node store/compose.js --video)
 /store/raw/
 /store/assets/*.mp4
+/store/help/img/
+/store/help/*.html
