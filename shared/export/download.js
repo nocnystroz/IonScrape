@@ -9,7 +9,10 @@
 
   function downloadBlob(blob, filename) {
     const url = URL.createObjectURL(blob);
-    chrome.downloads.download({ url, filename, saveAs: false }, () => {
+    chrome.downloads.download({ url, filename, saveAs: false }, (downloadId) => {
+      // Panel podpina tu pasek oceny (popup/modules/ratingBar.js).
+      const ok = downloadId !== undefined && !(chrome.runtime && chrome.runtime.lastError);
+      if (global.IonScrape.Export.onResult) global.IonScrape.Export.onResult(ok);
       // Zwalniamy URL dopiero po chwili, żeby przeglądarka zdążyła
       // odczytać dane — natychmiastowy revoke potrafi urwać pobieranie.
       setTimeout(() => URL.revokeObjectURL(url), 4000);

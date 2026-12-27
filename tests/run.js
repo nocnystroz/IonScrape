@@ -52,6 +52,7 @@ const SUITES = [
   './ux046.test.js',
   './release047.test.js',
   './release048.test.js',
+  './rating.test.js',
 ];
 
 (async () => {

@@ -2236,6 +2236,10 @@
     baRevokedLost: "Cofnięto dostęp do wszystkich stron. Zgody per domena zostały; domeny włączone tylko w tym trybie wymagają ponownej zgody: $1",
     ftReportBug: "🐞 Zgłoś błąd",
     ftContactAuthor: "Napisz do autora",
+    rateButton: "Oceń",
+    rateReportBug: "Zgłoś błąd",
+    rateDismiss: "Ukryj na 30 dni",
+    rateBarAria: "Ocena wtyczki",
   };
   // </i18n-generated>
 

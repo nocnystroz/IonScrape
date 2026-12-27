@@ -892,14 +892,23 @@
     </section>
 
 
-    <!-- Przypięty pasek akcji (v0.1.45): skróty do „Uruchom”/„Eksport” przy
-         długim przewijaniu — klikają oryginalne przyciski kroku 5. -->
-    <div class="ion-actionbar" id="ion-actionbar" role="region" data-str-aria="ppBarLabel" hidden>
-      <span class="ion-actionbar-status" id="ion-actionbar-status"></span>
-      <button type="button" class="ion-btn secondary" id="btn-bar-results" data-str="ppBarResults"></button>
-      <button type="button" class="ion-btn secondary" id="btn-bar-export" data-str="ppBarExport" data-str-title="ppBarExportTitle" hidden></button>
-      <button type="button" class="ion-btn danger" id="btn-bar-stop" data-str="ppBarStop" hidden></button>
-      <button type="button" class="ion-btn" id="btn-bar-run" data-str="ppBarRun"></button>
+    <!-- Dół panelu: oba paski przypięte razem, żeby się nie zasłaniały. -->
+    <div class="ion-dock">
+      <!-- Przypięty pasek akcji (v0.1.45): skróty do „Uruchom”/„Eksport” przy
+           długim przewijaniu — klikają oryginalne przyciski kroku 5. -->
+      <div class="ion-actionbar" id="ion-actionbar" role="region" data-str-aria="ppBarLabel" hidden>
+        <span class="ion-actionbar-status" id="ion-actionbar-status"></span>
+        <button type="button" class="ion-btn secondary" id="btn-bar-results" data-str="ppBarResults"></button>
+        <button type="button" class="ion-btn secondary" id="btn-bar-export" data-str="ppBarExport" data-str-title="ppBarExportTitle" hidden></button>
+        <button type="button" class="ion-btn danger" id="btn-bar-stop" data-str="ppBarStop" hidden></button>
+        <button type="button" class="ion-btn" id="btn-bar-run" data-str="ppBarRun"></button>
+      </div>
+      <!-- Prośba o ocenę (modules/ratingBar.js): tylko po udanej akcji. -->
+      <div class="ion-ratebar" id="ion-ratebar" role="region" data-str-aria="rateBarAria" hidden>
+        <a class="ion-btn secondary" id="ion-ratebar-rate" target="_blank" rel="noopener noreferrer" data-str="rateButton"></a>
+        <a class="ion-btn ghost" id="ion-ratebar-bug" target="_blank" rel="noopener noreferrer" data-str="rateReportBug"></a>
+        <button type="button" class="ion-btn ghost" id="ion-ratebar-close" data-str-aria="rateDismiss" data-str-title="rateDismiss">✕</button>
+      </div>
     </div>
     <!-- Powiadomienia (toasty) — region na żywo dla czytników ekranu. -->
     <div class="ion-toasts" id="ion-toasts" role="status" aria-live="polite"></div>
@@ -940,6 +949,7 @@
   <script src="../shared/diagSnapshots.js"></script>
   <script src="../shared/tasks.js"></script>
   <script src="../shared/scheduleForm.js"></script>
+  <script src="../shared/rating.js"></script>
   <script src="../shared/layout.js"></script>
   <script src="../shared/export/download.js"></script>
   <script src="../shared/export/columns.js"></script>
@@ -982,6 +992,7 @@
   <script src="modules/inlineValidation.js"></script>
   <script src="modules/recentRuns.js"></script>
   <script src="modules/uxShell.js"></script>
+  <script src="modules/ratingBar.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -813,22 +813,39 @@ body.ion-simple .ion-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ion-run-status-bad { font-weight: 600; }
 
 /* --- przypięty pasek akcji (krok 5 poza ekranem) --- */
-.ion-actionbar {
+.ion-dock {
   position: sticky;
   bottom: 0;
   z-index: 6;
+  margin: 0 -12px -12px;
+}
+.ion-tab-mode .ion-dock { margin: 0; }
+.ion-actionbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  margin: 10px -12px -12px;
+  margin-top: 10px;
   padding: 8px 12px;
   background: var(--ion-card-bg);
   border-top: 1px solid var(--ion-border);
   box-shadow: 0 -6px 12px -8px rgba(0, 0, 0, 0.3);
 }
 .ion-tab-mode .ion-actionbar { margin: 10px 0 0; border-radius: var(--ion-r); border: 1px solid var(--ion-border); }
+.ion-ratebar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 4px 12px;
+  background: var(--ion-card-bg);
+  border-top: 1px solid var(--ion-border);
+}
+.ion-ratebar[hidden] { display: none; }
+/* Przy krótkiej treści pasek i tak siada na dole panelu. */
+#ion-main-slot:has(.ion-ratebar:not([hidden])) { display: flex; flex-direction: column; }
+#ion-main-slot:has(.ion-ratebar:not([hidden])) > .ion-dock { margin-top: auto; }
+.ion-ratebar a { text-decoration: none; }
 .ion-actionbar-status { flex: 1 1 auto; min-width: 0; font-size: var(--ion-fs-xs); color: var(--ion-text-muted); font-weight: 600; }
 
 /* --- powiadomienia (toasty): od v0.1.46 w shared/layout.css (panel i Ustawienia) --- */

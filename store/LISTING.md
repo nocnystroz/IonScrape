@@ -1,7 +1,7 @@
 # IonScrape — formularz Chrome Web Store
 
 ## Paczka i grafiki
-- Paczka: `dist/ionscrape-v0.1.48.zip` (`./scripts/build-zip.sh`)
+- Paczka: `dist/ionscrape-v0.1.49.zip` (`./scripts/build-zip.sh`)
 - Ikona sklepu: `icons/icon128.png`
 - Zrzuty 1280×800: `store/assets/en-*.png` (język EN), `store/assets/pl-*.png` (język PL)
 - Mały kafelek: `store/assets/promo-tile-440x280.png`

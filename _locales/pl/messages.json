@@ -12895,5 +12895,21 @@
   "ftContactAuthor": {
     "message": "Napisz do autora",
     "description": "Stopka: link do formularza kontaktowego"
+  },
+  "rateButton": {
+    "message": "Oceń",
+    "description": "Pasek i stopka: link do ocen w Chrome Web Store"
+  },
+  "rateReportBug": {
+    "message": "Zgłoś błąd",
+    "description": "Pasek oceny: link do zgłoszenia błędu"
+  },
+  "rateDismiss": {
+    "message": "Ukryj na 30 dni",
+    "description": "Pasek oceny: opis przycisku ✕"
+  },
+  "rateBarAria": {
+    "message": "Ocena wtyczki",
+    "description": "Nazwa regionu paska oceny"
   }
 }

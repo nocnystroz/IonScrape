@@ -342,8 +342,8 @@ module.exports = async function run() {
   {
     const m = readJson('manifest.json');
     const pkg = readJson('package.json');
-    assertEqual(m.version, '0.1.48', 'manifest: wersja 0.1.48');
-    assertEqual(pkg.version, '0.1.48', 'package.json: wersja 0.1.48');
+    assertEqual(m.version, '0.1.49', 'manifest: wersja 0.1.49');
+    assertEqual(pkg.version, '0.1.49', 'package.json: wersja 0.1.49');
     assertDeepEqual(m.permissions, ['storage', 'activeTab', 'scripting', 'downloads', 'sidePanel', 'alarms', 'contextMenus'], 'lista uprawnień bez zmian');
     assertDeepEqual(m.optional_host_permissions, BROAD, 'optional_host_permissions bez zmian (http/https)');
     check(!m.host_permissions && !m.content_scripts, 'brak stałych host_permissions i content_scripts');

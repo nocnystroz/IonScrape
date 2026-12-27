@@ -109,6 +109,7 @@
       running = false;
       els.btnImagesDownload.disabled = false;
     }
+    if (P.noteAction) P.noteAction(!result.failed.length);
     // Kolumna z lokalną nazwą pliku trafia TYLKO do eksportu z panelu
     // (kopie wierszy) — wiersze zadania w storage zostają bez zmian.
     state.job.rowsWithFiles = c.addColumn ? ID.withFileColumns(rows, plan, result) : null;

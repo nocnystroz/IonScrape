@@ -468,6 +468,8 @@
   }
 
   function buildFooter() {
+    const Rating = global.IonScrape.Rating;
+    const reviewUrl = Rating ? Rating.reviewUrl() : '';
     const footer = document.createElement('footer');
     footer.className = 'ion-footer';
     const year = new Date().getFullYear();
@@ -480,6 +482,7 @@
       brand +
       '<p>© ' + year + ' IonScrape • Built by Michael Slawinski</p>' +
       '<p class="ion-footer-links">' +
+        (reviewUrl ? '<a id="ion-rate" href="' + reviewUrl + '" target="_blank" rel="noopener noreferrer">' + escAttr(tr('rateButton')) + '</a>' : '') +
         '<a id="ion-report-bug" href="' + escAttr(bugReportUrl()) + '" target="_blank" rel="noopener noreferrer">' + escAttr(tr('ftReportBug')) + '</a>' +
         '<a href="https://ion301.com/' + (tr('uiLang') === 'pl' ? 'pl/kontakt/' : 'en/contact/') + '" target="_blank" rel="noopener noreferrer">' + escAttr(tr('ftContactAuthor')) + '</a>' +
       '</p>' +
@@ -488,6 +491,11 @@
         '<a href="https://ion301.com/?utm_source=ionscrape&utm_medium=browser-extension-footer" target="_blank" rel="noopener noreferrer">Website</a>' +
         '<a href="https://linkedin.com/in/michael301" target="_blank" rel="noopener noreferrer">LinkedIn</a>' +
       '</p>';
+    const rate = footer.querySelector('#ion-rate');
+    if (rate) {
+      rate.addEventListener('click', () => Rating.disable());
+      rate.addEventListener('auxclick', (e) => e.button === 1 && Rating.disable());
+    }
     return footer;
   }
 
@@ -551,6 +559,7 @@
     // IonLayout.toast(host, 'tekst', { tone: 'ok'|'info'|'warn'|'error',
     //   actionLabel, onAction, timeout }) → { node, close }. Nie znika spod
     // kursora/fokusu (inaczej „Cofnij” ucieka spod ręki); maks. 3 naraz.
+    bugReportUrl,
     UNDO_MS,
     toast,
     toastHost,

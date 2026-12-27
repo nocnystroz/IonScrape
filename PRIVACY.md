@@ -1,6 +1,6 @@
 # Polityka prywatności IonScrape
 
-**Wersja wtyczki:** 0.1.48 · **Data aktualizacji:** 22 grudnia 2026 · [English version](PRIVACY.en.md)
+**Wersja wtyczki:** 0.1.49 · **Data aktualizacji:** 27 grudnia 2026 · [English version](PRIVACY.en.md)
 
 IonScrape to rozszerzenie Chrome do zbierania danych ze stron WWW metodą „wskaż i kliknij”. Działa **lokalnie w Twojej przeglądarce**: nie ma kont użytkowników, serwera wtyczki, telemetrii, analityki, reklam ani kodu ładowanego zdalnie. Autor wtyczki nie otrzymuje żadnych Twoich danych.
 
@@ -18,6 +18,7 @@ Wszystko poniżej jest zapisywane wyłącznie w pamięci rozszerzenia w Twoim pr
 | Migawki diagnostyczne HTML | `storage.local` | **Domyślnie wyłączone.** Okrojona kopia strony (bez skryptów, stylów, wartości pól formularzy i haseł) — **może zawierać dane osobowe widoczne w treści strony**. |
 | Konfiguracja webhooka i opcjonalny własny nagłówek (np. `Authorization`) | `storage.local` | Wartość nagłówka jest przechowywana **bez szyfrowania**, osobno od przepisu; nie trafia do eksportu przepisów, historii ani skryptów. |
 | Szkice konfiguracji panelu, sesja nagrywania automatyzacji, akcja z menu kontekstowego | `storage.session` / `storage.local` | Dane robocze. |
+| Stan prośby o ocenę (data pierwszego użycia, do 5 dni użycia, odłożenie lub wyłączenie paska) | `storage.local` | Nigdzie nie wysyłany; kliknięcie „Oceń” otwiera stronę wtyczki w Chrome Web Store. |
 | Odpowiedzi JSON z „Podsłuchu ruchu JSON” | tylko pamięć karty | Opt-in, limit 20 MB, znikają po zamknięciu/przeładowaniu karty; nagłówki żądań, ciasteczka i ciała żądań nie są odczytywane. |
 
 Wtyczka **nie zapisuje** haseł ani danych płatniczych: automatyzacja pomija wartości pól wrażliwych (hasła, karty, kody jednorazowe) — takie pole wypełniasz ręcznie.

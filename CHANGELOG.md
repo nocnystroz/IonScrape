@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.49 — 2026-12
+- ⭐ Nienachalna prośba o ocenę w Chrome Web Store (mały pasek po udanym eksporcie lub kopiowaniu) i link „Oceń” w stopce / a subtle “Rate” bar after a successful export or copy, plus a footer link
+
 ## 0.1.48 — 2026-12
 - 🐞 „Zgłoś błąd” i „Napisz do autora” w stopce / “Report a bug” and “Contact the author” links in the footer
 - Czytelny baner braku dostępu do karty, opcjonalny tryb „wszystkie strony” / clearer tab-access banner, optional “all sites” mode

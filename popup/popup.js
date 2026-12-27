@@ -84,6 +84,8 @@
     P.mountScheduleForm();
     // Zakładki, zwijane karty, widok prosty/pełny, pasek akcji, toasty (v0.1.45).
     await P.mountShell(mainSlot);
+    // Pasek z prośbą o ocenę — po mountShell, bo opakowuje P.toast.
+    await P.mountRatingBar(mainSlot);
     // Walidacja inline pól liczbowych i formularzy (v0.1.46, IonLayout.Validate).
     if (P.mountInlineValidation) P.mountInlineValidation(mainSlot);
 

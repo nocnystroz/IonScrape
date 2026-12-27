@@ -1,6 +1,6 @@
 # IonScrape Privacy Policy
 
-**Extension version:** 0.1.48 · **Last updated:** December 22, 2026 · [Wersja polska](PRIVACY.md)
+**Extension version:** 0.1.49 · **Last updated:** December 27, 2026 · [Wersja polska](PRIVACY.md)
 
 IonScrape is a Chrome extension for collecting data from web pages by pointing and clicking. It runs **locally in your browser**: there are no user accounts, no extension server, no telemetry, no analytics, no ads and no remotely loaded code. The author of the extension does not receive any of your data.
 
@@ -18,6 +18,7 @@ Everything below is stored only in the extension's storage in your Chrome profil
 | Diagnostic HTML snapshots | `storage.local` | **Off by default.** A stripped copy of the page (no scripts, styles, form field values or passwords) — **it may contain personal data visible in the page content**. |
 | Webhook configuration and an optional custom header (e.g. `Authorization`) | `storage.local` | The header value is stored **unencrypted**, separately from the recipe; it is never included in recipe exports, history or scripts. |
 | Panel configuration drafts, automation recording session, context-menu action | `storage.session` / `storage.local` | Working data. |
+| Rating prompt state (first use date, up to 5 days of use, snooze or dismissal of the bar) | `storage.local` | Never sent anywhere; clicking “Rate” opens the extension’s Chrome Web Store page. |
 | JSON responses from “JSON capture” | tab memory only | Opt-in, 20 MB limit, gone when the tab is closed/reloaded; request headers, cookies and request bodies are not read. |
 
 The extension **does not store** passwords or payment data: automation skips the values of sensitive fields (passwords, cards, one-time codes) — you fill such fields in yourself.
