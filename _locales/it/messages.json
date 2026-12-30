@@ -12911,5 +12911,11 @@
   "rateBarAria": {
     "message": "Valuta l'estensione",
     "description": "Nazwa regionu paska oceny"
+  },
+  "ftLanguage": {
+    "message": "Lingua"
+  },
+  "ftLanguageAuto": {
+    "message": "Auto (browser)"
   }
 }

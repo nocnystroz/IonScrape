@@ -321,6 +321,16 @@ if (chrome.runtime.onInstalled) {
 
 // ---------------- Menu kontekstowe: zrzut i druk ----------------
 
+// Zmiana języka w stopce: menu i podpis ikony od razu w nowym języku
+// (listener w shared/strings.js podmienia napisy przed tym).
+if (chrome.storage.onChanged) {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !changes[IonScrape.UI_LANG_KEY]) return;
+    IonScrape.CaptureMenu.registerMenus();
+    if (chrome.action && chrome.action.setTitle) chrome.action.setTitle({ title: IonScrape.t('extActionTitle') });
+  });
+}
+
 // Listener rejestrowany synchronicznie na najwyższym poziomie skryptu —
 // dzięki temu Chrome dostarcza kliknięcie także uśpionemu workerowi MV3.
 if (chrome.contextMenus && chrome.contextMenus.onClicked) {

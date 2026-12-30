@@ -46,7 +46,8 @@
   function registerMenus() {
     const api = cm();
     if (!api) return Promise.resolve(false);
-    return new Promise((resolve) => {
+    // Tytuły menu w wybranym języku — najpierw odczytaj wybór.
+    return Promise.resolve(IS.uiReady).then(() => new Promise((resolve) => {
       api.removeAll(() => {
         void chrome.runtime.lastError;
         for (const item of MENU) {
@@ -57,7 +58,7 @@
         }
         resolve(true);
       });
-    });
+    }));
   }
 
   // Kliknięcie w pozycję menu → opis akcji dla panelu (albo null).

@@ -12911,5 +12911,11 @@
   "rateBarAria": {
     "message": "拡張機能を評価",
     "description": "Nazwa regionu paska oceny"
+  },
+  "ftLanguage": {
+    "message": "言語"
+  },
+  "ftLanguageAuto": {
+    "message": "自動（ブラウザー）"
   }
 }

@@ -506,3 +506,7 @@ button.ion-blocked {
   cursor: not-allowed;
 }
 .ion-irreversible-note { font-size: var(--ion-fs-xs, 11.5px); }
+
+/* Wybór języka w stopce (v0.1.50). */
+.ion-footer-lang select { font: inherit; color: inherit; background: transparent; border: 1px solid var(--ion-border-strong); border-radius: var(--ion-r-sm); padding: 2px 4px; }
+.ion-footer-lang option { color: initial; }

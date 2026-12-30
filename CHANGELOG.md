@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.51 — 2026-12
+- 🌐 Wybór języka w stopce panelu i Ustawień / language picker in the footer of the panel and Settings
+
 ## 0.1.50 — 2026-12
 - 🌍 Interfejs także po francusku, hiszpańsku, niemiecku, portugalsku, włosku, japońsku i turecku / the interface is now also available in French, Spanish, German, Portuguese, Italian, Japanese and Turkish
 

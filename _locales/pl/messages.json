@@ -12911,5 +12911,11 @@
   "rateBarAria": {
     "message": "Ocena wtyczki",
     "description": "Nazwa regionu paska oceny"
+  },
+  "ftLanguage": {
+    "message": "Język"
+  },
+  "ftLanguageAuto": {
+    "message": "Auto (przeglądarka)"
   }
 }

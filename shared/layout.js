@@ -491,12 +491,43 @@
         '<a href="https://ion301.com/?utm_source=ionscrape&utm_medium=browser-extension-footer" target="_blank" rel="noopener noreferrer">Website</a>' +
         '<a href="https://linkedin.com/in/michael301" target="_blank" rel="noopener noreferrer">LinkedIn</a>' +
       '</p>';
+    mountLanguageSelect(footer);
     const rate = footer.querySelector('#ion-rate');
     if (rate) {
       rate.addEventListener('click', () => Rating.disable());
       rate.addEventListener('auxclick', (e) => e.button === 1 && Rating.disable());
     }
     return footer;
+  }
+
+  // Wybór języka interfejsu (v0.1.50). Po zmianie — także zrobionej na innej
+  // stronie wtyczki — strona ładuje się od nowa z nowymi napisami.
+  function mountLanguageSelect(footer) {
+    const IS = global.IonScrape;
+    if (!IS.LANGUAGES) return;
+    const rendered = IS.uiLangChoice();
+    const row = document.createElement('p');
+    row.className = 'ion-footer-lang';
+    row.innerHTML =
+      '<label>🌐 ' + escAttr(tr('ftLanguage')) + ' <select id="ion-ui-lang">' +
+      [['', tr('ftLanguageAuto')], ...IS.LANGUAGES]
+        .map(([code, name]) => '<option value="' + code + '"' + (code ? ' lang="' + code.split('_')[0] + '"' : '') + '>' + escAttr(name) + '</option>')
+        .join('') +
+      '</select></label>';
+    const select = row.querySelector('select');
+    select.value = rendered;
+    select.addEventListener('change', async () => {
+      await IS.setUiLang(select.value);
+      global.location.reload();
+    });
+    footer.appendChild(row);
+    const changed = global.chrome && chrome.storage && chrome.storage.onChanged;
+    if (changed) {
+      changed.addListener((changes, area) => {
+        const c = area === 'local' && changes[IS.UI_LANG_KEY];
+        if (c && ((c.newValue && c.newValue.lang) || '') !== rendered) global.location.reload();
+      });
+    }
   }
 
   // IonLayout.init({title, fullscreenSearch}) -> zwraca element <main>, do

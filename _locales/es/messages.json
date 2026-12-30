@@ -12911,5 +12911,11 @@
   "rateBarAria": {
     "message": "Valorar la extensión",
     "description": "Nazwa regionu paska oceny"
+  },
+  "ftLanguage": {
+    "message": "Idioma"
+  },
+  "ftLanguageAuto": {
+    "message": "Auto (navegador)"
   }
 }

@@ -56,7 +56,7 @@ The extension deliberately does **not** use `tabs`, `webRequest`, `debugger`, `w
 
 ## 🌐 Language
 
-The UI is fully localized with `chrome.i18n` (English, Polish, French, Spanish, German, Portuguese, Italian, Japanese, Turkish in `_locales/`; `default_locale`: `en`). Chrome picks the language from the browser language — change it in Chrome’s language settings. There is deliberately **no manual switch** in Settings: `chrome.i18n` cannot override the language, and a custom mechanism would have to work consistently in the panel, Settings, service worker, content scripts and context menu (an idea in the ROADMAP). Texts stored at run time (history statuses, `__bledy` messages) stay in the language they were created in.
+The UI is fully localized with `chrome.i18n` (English, Polish, French, Spanish, German, Portuguese, Italian, Japanese, Turkish in `_locales/`; `default_locale`: `en`). Chrome picks the language from the browser language — change it in Chrome’s language settings. You can also pick a language in the footer of the panel and Settings (“Auto” by default); the extension name in `chrome://extensions` still follows the browser. Texts stored at run time (history statuses, `__bledy` messages) stay in the language they were created in.
 
 Developers: `_locales/*/messages.json` is the source of truth; `node scripts/i18n-build.js` regenerates the fallback map in `shared/strings.js`; add strings with `node scripts/i18n-merge.js fragment.json` (`{ "key": { "pl": "…", "en": "…", "ph": [...], "d": "…" } }`); `node scripts/i18n-scan.js` lists Polish literals outside `scripts/i18n-allowlist.json`; `tests/i18n.test.js` guards consistency and fails on new Polish literals in code.
 
@@ -130,7 +130,7 @@ npm run test:e2e                  # smoke E2E: the extension in real Chromium
 - JSON capture sees only `fetch`/`XHR` after injection (no WebSocket, SSE, static resources); JSON endpoints are `GET`, same-origin, without custom headers.
 - Generated scripts are skeletons; webhook header values are not encrypted; automatic webhook sends may be cut short by MV3 service-worker lifetime limits.
 - Automation uses synthetic events (`isTrusted=false`); some sites ignore them. The on-page Stop banner appears only in the top frame of approved domains; “Undo” in Settings lasts about 8 s and only while the Settings tab stays open.
-- No manual language switch; texts stored in history keep their original language.
+- Texts stored in history keep their original language.
 - Behaviour not verifiable in jsdom is tracked in [ROADMAP.md](ROADMAP.md) → “Weryfikacja ręczna w Chrome”.
 
 ## 📜 License

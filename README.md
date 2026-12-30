@@ -246,7 +246,7 @@ Karta „🧩 Warstwa nad stroną” i sekcja w Ustawieniach — lokalnie, **bez
 ## 🌐 Język interfejsu (9 języków)
 
 - Interfejs jest w pełni zlokalizowany przez `chrome.i18n` (`_locales/pl`, `en`, `fr`, `es`, `de`, `it`, `ja`, `tr`, `pt_BR`, `pt_PT`; `default_locale`: `en`). Język wybiera Chrome według języka przeglądarki — zmieniasz go w ustawieniach języka Chrome.
-- Ręcznego przełącznika w Ustawieniach świadomie **nie ma**: `chrome.i18n` nie pozwala nadpisać języka, a własny mechanizm musiałby działać spójnie w panelu, Ustawieniach, service workerze, content scriptach i menu kontekstowym (pomysł zapisany w ROADMAP).
+- Język można też wybrać ręcznie w stopce panelu i Ustawień (domyślnie „Auto”). Wybór działa w panelu, Ustawieniach, menu kontekstowym i na stronie; nazwa wtyczki w `chrome://extensions` zostaje w języku przeglądarki.
 - Napisy zapisane w chwili przebiegu (statusy w historii, komunikaty w kolumnie `__bledy`) zostają w języku, w którym powstały.
 
 **Dla deweloperów:**

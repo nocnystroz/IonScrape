@@ -12911,5 +12911,11 @@
   "rateBarAria": {
     "message": "Uzantıyı puanla",
     "description": "Nazwa regionu paska oceny"
+  },
+  "ftLanguage": {
+    "message": "Dil"
+  },
+  "ftLanguageAuto": {
+    "message": "Otomatik (tarayıcı)"
   }
 }

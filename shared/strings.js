@@ -2240,6 +2240,8 @@
     rateReportBug: "Zgłoś błąd",
     rateDismiss: "Ukryj na 30 dni",
     rateBarAria: "Ocena wtyczki",
+    ftLanguage: "Język",
+    ftLanguageAuto: "Auto (przeglądarka)",
   };
   // </i18n-generated>
 
@@ -2280,9 +2282,105 @@
     return c && c.i18n && typeof c.i18n.getMessage === 'function' ? c.i18n : null;
   }
 
+  // ---- Ręczny wybór języka (v0.1.50) ----
+  // chrome.i18n nie pozwala zmienić języka, więc wybrany komplet napisów
+  // trzymamy w chrome.storage.local (czytają go worker i content scripty),
+  // a strony wtyczki dodatkowo w localStorage — tam odczyt jest synchroniczny,
+  // zanim cokolwiek się wyrenderuje. Brak wpisu = język przeglądarki.
+  const UI_LANG_KEY = 'ionscrape_ui_lang';
+  // Nazwy własne języków (nie tłumaczy się ich). pt_PT ma te same napisy co pt_BR.
+  const LANGUAGES = [
+    ['en', 'English'], ['pl', 'Polski'], ['de', 'Deutsch'], ['es', 'Español'], ['fr', 'Français'],
+    ['it', 'Italiano'], ['pt_BR', 'Português'], ['tr', 'Türkçe'], ['ja', '日本語'],
+  ];
+  const isExtensionPage = !!(global.location && global.location.protocol === 'chrome-extension:' && global.document);
+  let custom = null; // { lang, version, map }
+
+  function pageCache() {
+    try {
+      return isExtensionPage ? global.localStorage : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function useUiLang(stored) {
+    custom = stored && stored.map ? stored : null;
+    const cache = pageCache();
+    if (!cache) return;
+    try {
+      if (custom) cache.setItem(UI_LANG_KEY, JSON.stringify(custom));
+      else cache.removeItem(UI_LANG_KEY);
+    } catch {
+      /* pełny lub wyłączony localStorage — zostaje storage.local */
+    }
+  }
+
+  function manifestVersion() {
+    try {
+      return global.chrome.runtime.getManifest().version;
+    } catch {
+      return '';
+    }
+  }
+
+  // Wybór języka: pusty = automatycznie (język przeglądarki).
+  async function setUiLang(code) {
+    const area = global.chrome.storage.local;
+    if (!LANGUAGES.some(([c]) => c === code)) {
+      await area.remove(UI_LANG_KEY);
+      useUiLang(null);
+      return;
+    }
+    const res = await global.fetch(global.chrome.runtime.getURL(`_locales/${code}/messages.json`));
+    const map = {};
+    for (const [key, entry] of Object.entries(await res.json())) {
+      const phs = {};
+      for (const [name, def] of Object.entries(entry.placeholders || {})) phs[name.toLowerCase()] = def.content;
+      map[key] = entry.message.replace(/\$\$|\$([A-Za-z0-9_@]+)\$/g, (m, name) => (name ? phs[name.toLowerCase()] || '' : m));
+    }
+    const stored = { lang: code, version: manifestVersion(), map };
+    await area.set({ [UI_LANG_KEY]: stored });
+    useUiLang(stored);
+  }
+
+  function loadUiLang() {
+    const storage = global.chrome && global.chrome.storage;
+    if (!storage || !storage.local) return Promise.resolve();
+    try {
+      const cache = pageCache();
+      if (cache) custom = JSON.parse(cache.getItem(UI_LANG_KEY) || 'null');
+    } catch {
+      custom = null;
+    }
+    if (storage.onChanged) {
+      storage.onChanged.addListener((changes, areaName) => {
+        if (areaName === 'local' && changes[UI_LANG_KEY]) useUiLang(changes[UI_LANG_KEY].newValue);
+      });
+    }
+    return new Promise((resolve) => {
+      const done = (data) => {
+        const stored = data && data[UI_LANG_KEY];
+        useUiLang(stored);
+        // Po aktualizacji wtyczki zapisany komplet może nie mieć nowych kluczy.
+        // Odświeżyć go mogą tylko strony wtyczki i worker (mają dostęp do plików).
+        const canFetch = global.location && global.location.protocol === 'chrome-extension:';
+        if (stored && stored.version !== manifestVersion() && canFetch) setUiLang(stored.lang).then(resolve, resolve);
+        else resolve();
+      };
+      try {
+        const pending = storage.local.get(UI_LANG_KEY, done);
+        if (pending && pending.then) pending.then(done, () => resolve());
+      } catch {
+        resolve();
+      }
+    });
+  }
+
   // Zwraca napis dla klucza, z podstawieniem $1, $2… (jak chrome.i18n).
   function t(key, ...subs) {
     const args = subs.map((v) => (v === undefined || v === null ? '' : String(v)));
+    if (custom && has(custom.map, key)) return format(custom.map[key], args);
     const api = i18n();
     if (api) {
       try {
@@ -2363,6 +2461,11 @@
     }
   }
 
+  global.IonScrape.LANGUAGES = LANGUAGES;
+  global.IonScrape.UI_LANG_KEY = UI_LANG_KEY;
+  global.IonScrape.uiLangChoice = () => (custom ? custom.lang : '');
+  global.IonScrape.setUiLang = setUiLang;
+  global.IonScrape.uiReady = loadUiLang();
   global.IonScrape.STR = STR;
   global.IonScrape.t = t;
   global.IonScrape.hasKey = hasKey;

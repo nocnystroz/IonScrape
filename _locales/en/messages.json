@@ -12911,5 +12911,11 @@
   "rateBarAria": {
     "message": "Rate the extension",
     "description": "Nazwa regionu paska oceny"
+  },
+  "ftLanguage": {
+    "message": "Language"
+  },
+  "ftLanguageAuto": {
+    "message": "Auto (browser)"
   }
 }
