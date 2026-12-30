@@ -71,7 +71,7 @@ module.exports = async function run() {
       check(false, `_locales/${l}: paczka ładuje się jak w Chrome`, e.message);
     }
   }
-  if (bundlesOk) check(true, 'obie paczki ładują się jak w Chrome (wszystkie $NAZWA$ zdefiniowane)');
+  if (bundlesOk) check(true, 'wszystkie paczki ładują się jak w Chrome (wszystkie $NAZWA$ zdefiniowane)');
 
   const phMismatch = [];
   const idxMismatch = [];
@@ -125,6 +125,20 @@ module.exports = async function run() {
   check(enPolish.length === 0, 'napisy EN są przetłumaczone (bez polskich słów i znaków poza wyjątkami)', enPolish.slice(0, 15).join(', '));
   const staleEnKeep = Object.keys(EN_KEEP).filter((k) => !en[k]);
   check(staleEnKeep.length === 0, 'wyjątki „polskie znaki w EN” dotyczą istniejących kluczy', staleEnKeep.join(', '));
+
+  suite('i18n — (a) pozostałe języki zgodne z EN');
+
+  for (const l of B.LANGS.filter((x) => x !== 'pl' && x !== 'en')) {
+    const other = B.readMessages(l);
+    const diff = [...enKeys.filter((k) => !other[k]), ...Object.keys(other).filter((k) => !en[k])];
+    check(diff.length === 0, `${l}: te same klucze co EN`, diff.slice(0, 10).join(', '));
+    const tokens = (s) => (s.match(/\$\$|\$[A-Za-z0-9_@]+\$|\{[^}]*\}|__[a-z_]+|<[^>]+>/g) || []).map((x) => x.toLowerCase()).sort().join(' ');
+    const bad = enKeys.filter(
+      (k) => other[k] && (!other[k].message.trim() || tokens(other[k].message) !== tokens(en[k].message) || JSON.stringify(other[k].placeholders) !== JSON.stringify(en[k].placeholders))
+    );
+    check(bad.length === 0, `${l}: napisy niepuste, placeholdery i znaczniki jak w EN`, bad.slice(0, 10).join(', '));
+    assertEqual(other.uiLang.message, l.split('_')[0], `${l}: uiLang`);
+  }
 
   suite('i18n — mapa fallback w shared/strings.js generowana z _locales/pl');
 
@@ -223,7 +237,7 @@ module.exports = async function run() {
       const els = [...d.querySelectorAll('[data-str]')];
       const bad = els.filter((el) => el.textContent !== makeI18n(l).getMessage(el.dataset.str) || !el.textContent);
       check(bad.length === 0, `[${l}] ${page}: ${els.length} elementów data-str wypełnionych napisami z _locales/${l}`, bad.slice(0, 5).map((e) => e.dataset.str).join(', '));
-      assertEqual(d.documentElement.lang, l, `[${l}] ${page}: <html lang>`);
+      assertEqual(d.documentElement.lang, l.split('_')[0], `[${l}] ${page}: <html lang>`);
       if (l === 'en') {
         // Po angielsku nie zostaje żaden polski tekst w widocznych węzłach i atrybutach.
         const texts = [];
@@ -277,13 +291,13 @@ module.exports = async function run() {
     // Panel po akceptacji, na zatwierdzonej domenie — wszystkie karty w DOM.
     const ctx = await bootPopup({ lang });
     const d = ctx.window.document;
-    assertEqual(d.documentElement.lang, lang, `[${lang}] panel: <html lang>`);
+    assertEqual(d.documentElement.lang, lang.split('_')[0], `[${lang}] panel: <html lang>`);
     const texts = visibleTexts(d);
     assertTrue(texts.length > 300, `[${lang}] panel wyrenderował napisy (${texts.length})`);
     if (lang === 'en') {
       const bad = polishIn(texts, ['przyklad.test']);
       check(bad.length === 0, '[en] panel bez polskich napisów (statyczne i dynamiczne)', bad.slice(0, 8).map((s) => JSON.stringify(s.slice(0, 60))).join(', '));
-    } else {
+    } else if (lang === 'pl') {
       assertTrue(texts.some((s) => s.includes(makeI18n('pl').getMessage('ppStep1Title') || '¤')) || texts.some((s) => SCAN.looksPolish(s)), '[pl] panel po polsku');
     }
     ctx.cleanup();
@@ -317,7 +331,7 @@ module.exports = async function run() {
   for (const lang of B.LANGS) {
     const ctx = await bootOptions(fixture, { lang });
     const d = ctx.doc;
-    assertEqual(d.documentElement.lang, lang, `[${lang}] Ustawienia: <html lang>`);
+    assertEqual(d.documentElement.lang, lang.split('_')[0], `[${lang}] Ustawienia: <html lang>`);
     assertTrue(d.querySelectorAll('.ion-task-row').length === 2 && !!d.querySelector('.ion-recipe-row'), `[${lang}] Ustawienia wyrenderowały zadania i przepisy`);
     if (lang === 'en') {
       // Kody diff (nowy/zmieniony) to dane w kolumnie __zmiana — pomijamy je.

@@ -150,7 +150,7 @@
   }
 
   function formatDate(ts) {
-    return ts ? new Date(ts).toLocaleString(IonScrape.uiLang && IonScrape.uiLang() === 'en' ? 'en-US' : 'pl-PL') : '—';
+    return ts ? new Date(ts).toLocaleString(IonScrape.dateLocale()) : '—';
   }
 
   function sendToBackground(message) {

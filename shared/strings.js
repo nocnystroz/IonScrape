@@ -1,8 +1,8 @@
 /*
- * IonScrape — warstwa napisów UI (lokalizacja PL/EN).
+ * IonScrape — warstwa napisów UI (lokalizacja PL, EN, FR, ES, DE, PT, IT, JA, TR).
  *
  * Źródło prawdy: _locales/<język>/messages.json (format chrome.i18n).
- * Język wybiera Chrome według języka przeglądarki (default_locale: "pl").
+ * Język wybiera Chrome według języka przeglądarki (default_locale: "en").
  *
  * IonScrape.t(klucz, ...argumenty) zwraca napis:
  *  1) z chrome.i18n.getMessage (panel, Ustawienia, service worker, content
@@ -2301,9 +2301,17 @@
     return has(STR, key);
   }
 
-  // Bieżący język interfejsu („pl” / „en”) — z wiadomości uiLang w _locales.
+  // Bieżący język interfejsu („pl”, „en”, „fr”, „pt”… (bez regionu)) — z wiadomości uiLang w _locales.
   function uiLang() {
     return t('uiLang');
+  }
+
+  // Locale do dat i liczb zgodne z językiem UI. `english` pozwala wybrać
+  // wariant angielski (np. „en-GB” dla daty dzień/miesiąc).
+  const DATE_LOCALES = { pl: 'pl-PL', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', pt: 'pt-BR', it: 'it-IT', ja: 'ja-JP', tr: 'tr-TR' };
+
+  function dateLocale(english = 'en-US') {
+    return DATE_LOCALES[uiLang()] || english;
   }
 
   // ---- Liczba mnoga (v0.1.45) ----
@@ -2359,6 +2367,7 @@
   global.IonScrape.t = t;
   global.IonScrape.hasKey = hasKey;
   global.IonScrape.uiLang = uiLang;
+  global.IonScrape.dateLocale = dateLocale;
   global.IonScrape.plural = plural;
   global.IonScrape.pluralCategory = pluralCategory;
   global.IonScrape.formatMessage = format;

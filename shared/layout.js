@@ -119,7 +119,7 @@
   function numFmt(n) {
     const IS = global.IonScrape;
     try {
-      return Number(n).toLocaleString(IS && IS.uiLang && IS.uiLang() === 'en' ? 'en-US' : 'pl-PL', { maximumFractionDigits: 3 });
+      return Number(n).toLocaleString(IS && IS.dateLocale ? IS.dateLocale() : 'pl-PL', { maximumFractionDigits: 3 });
     } catch {
       return String(n);
     }

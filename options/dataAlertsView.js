@@ -16,7 +16,7 @@
   }
 
   function formatDate(ts) {
-    return ts ? new Date(ts).toLocaleString('pl-PL') : '—';
+    return ts ? new Date(ts).toLocaleString(IonScrape.dateLocale()) : '—';
   }
 
   function notifyBackground() {

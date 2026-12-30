@@ -243,18 +243,18 @@ Karta „🧩 Warstwa nad stroną” i sekcja w Ustawieniach — lokalnie, **bez
 - **Karta „📝 Strona lub element jako Markdown”**: wskazany element (Turndown) albo cała strona jako artykuł (Readability → Turndown); adresy absolutne, bez `script`/`style`. Opcja „Usuń popupy i elementy poboczne” (domyślnie włączona) czyści **kopię** strony z banerów cookies, modali, newsletterów, czatów, reklam, przypiętych belek (w trybie strony także `nav`/`aside`/`footer`). Wynik: plik `.md` albo schowek. Konwersja działa w panelu, bez serwera, na zatwierdzonych domenach.
 - **„🌐 Otwórz w r.jina.ai”** — otwiera aktywną stronę w Jina Reader w nowej karcie (wyjątek prywatności, tylko po kliknięciu).
 
-## 🌐 Język interfejsu (PL/EN)
+## 🌐 Język interfejsu (9 języków)
 
-- Interfejs jest w pełni zlokalizowany przez `chrome.i18n` (`_locales/pl` i `_locales/en`, `default_locale`: `en`). Język wybiera Chrome według języka przeglądarki — zmieniasz go w ustawieniach języka Chrome.
+- Interfejs jest w pełni zlokalizowany przez `chrome.i18n` (`_locales/pl`, `en`, `fr`, `es`, `de`, `it`, `ja`, `tr`, `pt_BR`, `pt_PT`; `default_locale`: `en`). Język wybiera Chrome według języka przeglądarki — zmieniasz go w ustawieniach języka Chrome.
 - Ręcznego przełącznika w Ustawieniach świadomie **nie ma**: `chrome.i18n` nie pozwala nadpisać języka, a własny mechanizm musiałby działać spójnie w panelu, Ustawieniach, service workerze, content scriptach i menu kontekstowym (pomysł zapisany w ROADMAP).
 - Napisy zapisane w chwili przebiegu (statusy w historii, komunikaty w kolumnie `__bledy`) zostają w języku, w którym powstały.
 
 **Dla deweloperów:**
 
 - Źródło prawdy: `_locales/*/messages.json`. Mapa fallback (dla jsdom i świata MAIN strony) w `shared/strings.js` jest generowana: `node scripts/i18n-build.js` (`--check` tylko sprawdza).
-- Nowe napisy: `node scripts/i18n-merge.js fragment.json` — fragment to obiekt `{ "klucz": { "pl": "Zapisano $1 z $2", "en": "Saved $1 of $2", "ph": ["count", "total"], "ex": ["3", "10"], "d": "opis dla tłumacza" } }` (`pl` i `en` wymagane, z tym samym zbiorem `$n`; `ph`/`ex`/`d` opcjonalne; zmiana istniejącego `pl` wymaga `"replace": true`). Skrypt sam regeneruje `shared/strings.js`.
+- Nowe napisy: `node scripts/i18n-merge.js fragment.json` — fragment to obiekt `{ "klucz": { "pl": "Zapisano $1 z $2", "en": "Saved $1 of $2", "ph": ["count", "total"], "ex": ["3", "10"], "d": "opis dla tłumacza" } }` (`pl` i `en` wymagane, z tym samym zbiorem `$n`; `ph`/`ex`/`d` opcjonalne; zmiana istniejącego `pl` wymaga `"replace": true`). Skrypt sam regeneruje `shared/strings.js`. Języki inne niż PL i EN trzeba dopisać ręcznie w ich `messages.json` — test wymaga tych samych kluczy co w EN.
 - Inwentaryzacja: `node scripts/i18n-scan.js [--all]` wypisuje polskie literały w kodzie produkcyjnym spoza listy wyjątków `scripts/i18n-allowlist.json` (klucze budowane dynamicznie: `scripts/i18n-dynamic-keys.json`).
-- `tests/i18n.test.js` pilnuje spójności PL/EN (te same klucze i placeholdery, zsynchronizowany fallback, używane klucze istnieją) i regresji — nowy polski literał w kodzie wywala test.
+- `tests/i18n.test.js` pilnuje spójności wszystkich języków (te same klucze i placeholdery, zsynchronizowany fallback, używane klucze istnieją) i regresji — nowy polski literał w kodzie wywala test.
 
 ## 🚀 Instalacja
 

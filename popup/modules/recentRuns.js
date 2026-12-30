@@ -24,7 +24,7 @@
   function fmtDate(ts) {
     if (!ts) return '';
     try {
-      return new Date(ts).toLocaleString(IS.uiLang && IS.uiLang() === 'en' ? 'en-GB' : 'pl-PL', { dateStyle: 'short', timeStyle: 'short' });
+      return new Date(ts).toLocaleString(IS.dateLocale ? IS.dateLocale('en-GB') : 'pl-PL', { dateStyle: 'short', timeStyle: 'short' });
     } catch {
       return new Date(ts).toISOString().slice(0, 16).replace('T', ' ');
     }

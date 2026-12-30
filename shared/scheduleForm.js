@@ -10,7 +10,7 @@
 
   function dateLocale() {
     const IS = global.IonScrape;
-    return IS && IS.uiLang && IS.uiLang() === 'en' ? 'en-US' : 'pl-PL';
+    return IS && IS.dateLocale ? IS.dateLocale() : 'pl-PL';
   }
 
   function esc(str) {

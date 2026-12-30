@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.50 — 2026-12
+- 🌍 Interfejs także po francusku, hiszpańsku, niemiecku, portugalsku, włosku, japońsku i turecku / the interface is now also available in French, Spanish, German, Portuguese, Italian, Japanese and Turkish
+
 ## 0.1.49 — 2026-12
 - ⭐ Nienachalna prośba o ocenę w Chrome Web Store (mały pasek po udanym eksporcie lub kopiowaniu) i link „Oceń” w stopce / a subtle “Rate” bar after a successful export or copy, plus a footer link
 

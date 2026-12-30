@@ -25,7 +25,7 @@ const LOCALES = path.join(ROOT, '_locales');
 const STRINGS_JS = path.join(ROOT, 'shared', 'strings.js');
 const BEGIN = '// <i18n-generated>';
 const END = '// </i18n-generated>';
-const LANGS = ['pl', 'en'];
+const LANGS = ['pl', 'en', 'fr', 'es', 'de', 'it', 'ja', 'tr', 'pt_BR', 'pt_PT'];
 
 const KEY_RE = /^[A-Za-z0-9_]+$/;
 const PH_NAME_RE = /^[A-Za-z0-9_@]+$/;

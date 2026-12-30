@@ -892,6 +892,13 @@ body.ion-simple .ion-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 /* Przełącznik widoku w nagłówku (biały na kolorze marki) */
 .ion-header h1 { flex: 1 1 auto; }
+/* Dłuższe napisy (FR/ES/DE) nie mogą wypychać przycisków poza wąski panel. */
+@media (max-width: 420px) {
+  .ion-header { gap: 5px; padding-left: 8px; padding-right: 8px; }
+  .ion-header h1 { font-size: var(--ion-fs-md); }
+  .ion-header-brand .ion-brand-logo { height: 14px; }
+  .ion-header .ion-mode-switch label { padding: 0 6px; }
+}
 .ion-mode-switch.ion-mode-in-header {
   border-color: rgba(255, 255, 255, 0.55);
   background: rgba(255, 255, 255, 0.1);
