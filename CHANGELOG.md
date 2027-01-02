@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.52 — 2027-01
+- 🌍 Interfejs także po rumuńsku i ukraińsku / the interface is now also available in Romanian and Ukrainian
+- 🐞 Nagłówek nie wychodzi poza wąski panel (m.in. włoski, portugalski) / the header no longer overflows a narrow panel (e.g. Italian, Portuguese)
+
 ## 0.1.51 — 2026-12
 - 🌐 Wybór języka w stopce panelu i Ustawień / language picker in the footer of the panel and Settings
 

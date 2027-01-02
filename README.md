@@ -243,9 +243,9 @@ Karta „🧩 Warstwa nad stroną” i sekcja w Ustawieniach — lokalnie, **bez
 - **Karta „📝 Strona lub element jako Markdown”**: wskazany element (Turndown) albo cała strona jako artykuł (Readability → Turndown); adresy absolutne, bez `script`/`style`. Opcja „Usuń popupy i elementy poboczne” (domyślnie włączona) czyści **kopię** strony z banerów cookies, modali, newsletterów, czatów, reklam, przypiętych belek (w trybie strony także `nav`/`aside`/`footer`). Wynik: plik `.md` albo schowek. Konwersja działa w panelu, bez serwera, na zatwierdzonych domenach.
 - **„🌐 Otwórz w r.jina.ai”** — otwiera aktywną stronę w Jina Reader w nowej karcie (wyjątek prywatności, tylko po kliknięciu).
 
-## 🌐 Język interfejsu (9 języków)
+## 🌐 Język interfejsu (11 języków)
 
-- Interfejs jest w pełni zlokalizowany przez `chrome.i18n` (`_locales/pl`, `en`, `fr`, `es`, `de`, `it`, `ja`, `tr`, `pt_BR`, `pt_PT`; `default_locale`: `en`). Język wybiera Chrome według języka przeglądarki — zmieniasz go w ustawieniach języka Chrome.
+- Interfejs jest w pełni zlokalizowany przez `chrome.i18n` (`_locales/pl`, `en`, `fr`, `es`, `de`, `it`, `ja`, `tr`, `ro`, `uk`, `pt_BR`, `pt_PT`; `default_locale`: `en`). Język wybiera Chrome według języka przeglądarki — zmieniasz go w ustawieniach języka Chrome.
 - Język można też wybrać ręcznie w stopce panelu i Ustawień (domyślnie „Auto”). Wybór działa w panelu, Ustawieniach, menu kontekstowym i na stronie; nazwa wtyczki w `chrome://extensions` zostaje w języku przeglądarki.
 - Napisy zapisane w chwili przebiegu (statusy w historii, komunikaty w kolumnie `__bledy`) zostają w języku, w którym powstały.
 
@@ -417,7 +417,7 @@ Rzeczy, których testy w jsdom nie potwierdzą (zachowanie na prawdziwych strona
 - Zgody dotyczą dokładnego hosta i protokołu (`https://sklep.pl` i `https://www.sklep.pl` to dwie domeny); okno zgody jest „wszystko albo nic”.
 - **Dostęp do adresu karty (v0.1.48):** bez trybu „wszystkie strony” panel po przełączeniu karty nie zna jej adresu (Chrome nie pozwala go poznać bez uprawnienia, a `chrome.permissions.request` wymaga gestu) — stąd baner „Kliknij ikonę IonScrape”. Tryb „wszystkie strony” jest opcjonalny i domyślnie wyłączony; przy włączonym Chrome technicznie pozwala wtyczce na dostęp do wszystkich stron, a ograniczenie do domen włączonych jawnie (brak proaktywnego wstrzyku, ramki tylko z zatwierdzonych domen, harmonogram i zadania w tle tylko na nich) wynika z kodu wtyczki. Domeny włączone tylko w tym trybie (bez własnej zgody Chrome) po jego cofnięciu wracają na listę jako „cofnięte” i wymagają ponownej zgody. Webhooki sprawdzają samą zgodę Chrome na origin (adres zawsze wpisujesz i zatwierdzasz sam).
 - Pozycja menu „Zrzut tego elementu/ramki” zna kliknięty element tylko, gdy content script był już na stronie — tuż po pierwszym zatwierdzeniu domeny kliknij prawym jeszcze raz.
-- Brak ręcznego przełącznika języka (decyduje język Chrome); napisy zapisane w historii i w `__bledy` zostają w języku, w którym powstały.
+- Napisy zapisane w historii i w `__bledy` zostają w języku, w którym powstały.
 
 **Strona: ramki, Shadow DOM, dynamiczne listy**
 - Tylko **otwarte** shadow rooty; **XPath nie przechodzi przez shadow DOM** (tam działa tylko CSS); podświetlenie listy nie odświeża się samo przy zmianach wewnątrz shadow root.

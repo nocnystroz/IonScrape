@@ -56,7 +56,7 @@ The extension deliberately does **not** use `tabs`, `webRequest`, `debugger`, `w
 
 ## 🌐 Language
 
-The UI is fully localized with `chrome.i18n` (English, Polish, French, Spanish, German, Portuguese, Italian, Japanese, Turkish in `_locales/`; `default_locale`: `en`). Chrome picks the language from the browser language — change it in Chrome’s language settings. You can also pick a language in the footer of the panel and Settings (“Auto” by default); the extension name in `chrome://extensions` still follows the browser. Texts stored at run time (history statuses, `__bledy` messages) stay in the language they were created in.
+The UI is fully localized with `chrome.i18n` (English, Polish, French, Spanish, German, Portuguese, Italian, Japanese, Turkish, Romanian, Ukrainian in `_locales/`; `default_locale`: `en`). Chrome picks the language from the browser language — change it in Chrome’s language settings. You can also pick a language in the footer of the panel and Settings (“Auto” by default); the extension name in `chrome://extensions` still follows the browser. Texts stored at run time (history statuses, `__bledy` messages) stay in the language they were created in.
 
 Developers: `_locales/*/messages.json` is the source of truth; `node scripts/i18n-build.js` regenerates the fallback map in `shared/strings.js`; add strings with `node scripts/i18n-merge.js fragment.json` (`{ "key": { "pl": "…", "en": "…", "ph": [...], "d": "…" } }`); `node scripts/i18n-scan.js` lists Polish literals outside `scripts/i18n-allowlist.json`; `tests/i18n.test.js` guards consistency and fails on new Polish literals in code.
 

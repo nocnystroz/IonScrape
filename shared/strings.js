@@ -1,5 +1,5 @@
 /*
- * IonScrape — warstwa napisów UI (lokalizacja PL, EN, FR, ES, DE, PT, IT, JA, TR).
+ * IonScrape — warstwa napisów UI (lokalizacja PL, EN, FR, ES, DE, PT, IT, JA, TR, RO, UK).
  *
  * Źródło prawdy: _locales/<język>/messages.json (format chrome.i18n).
  * Język wybiera Chrome według języka przeglądarki (default_locale: "en").
@@ -2291,7 +2291,8 @@
   // Nazwy własne języków (nie tłumaczy się ich). pt_PT ma te same napisy co pt_BR.
   const LANGUAGES = [
     ['en', 'English'], ['pl', 'Polski'], ['de', 'Deutsch'], ['es', 'Español'], ['fr', 'Français'],
-    ['it', 'Italiano'], ['pt_BR', 'Português'], ['tr', 'Türkçe'], ['ja', '日本語'],
+    ['it', 'Italiano'], ['pt_BR', 'Português'], ['ro', 'Română'], ['tr', 'Türkçe'],
+    ['uk', 'Українська'], ['ja', '日本語'],
   ];
   const isExtensionPage = !!(global.location && global.location.protocol === 'chrome-extension:' && global.document);
   let custom = null; // { lang, version, map }
@@ -2406,7 +2407,7 @@
 
   // Locale do dat i liczb zgodne z językiem UI. `english` pozwala wybrać
   // wariant angielski (np. „en-GB” dla daty dzień/miesiąc).
-  const DATE_LOCALES = { pl: 'pl-PL', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', pt: 'pt-BR', it: 'it-IT', ja: 'ja-JP', tr: 'tr-TR' };
+  const DATE_LOCALES = { pl: 'pl-PL', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', pt: 'pt-BR', it: 'it-IT', ja: 'ja-JP', tr: 'tr-TR', ro: 'ro-RO', uk: 'uk-UA' };
 
   function dateLocale(english = 'en-US') {
     return DATE_LOCALES[uiLang()] || english;

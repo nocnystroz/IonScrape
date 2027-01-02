@@ -1,7 +1,7 @@
 # IonScrape — formularz Chrome Web Store
 
 ## Paczka i grafiki
-- Paczka: `dist/ionscrape-v0.1.51.zip` (`./scripts/build-zip.sh`)
+- Paczka: `dist/ionscrape-v0.1.52.zip` (`./scripts/build-zip.sh`)
 - Ikona sklepu: `icons/icon128.png`
 - Zrzuty 1280×800: `store/assets/en-*.png` (język EN), `store/assets/pl-*.png` (język PL)
 - Mały kafelek: `store/assets/promo-tile-440x280.png`
@@ -10,7 +10,7 @@
 
 ## Ustawienia
 - Kategoria: Workflow & Planning (alternatywnie Developer Tools)
-- Języki: angielski (domyślny), polski, francuski, hiszpański, niemiecki, portugalski (BR i PT), włoski, japoński, turecki
+- Języki: angielski (domyślny), polski, francuski, hiszpański, niemiecki, portugalski (BR i PT), włoski, japoński, turecki, rumuński, ukraiński
 - Polityka prywatności: https://github.com/nocnystroz/IonScrape/blob/master/PRIVACY.en.md
 - Strona: https://ion301.com/pl/narzedzia/ionscrape/ (EN: https://ion301.com/en/tools/ionscrape/) · Wsparcie: https://github.com/nocnystroz/IonScrape/issues
 
@@ -292,6 +292,68 @@ CSV • JSON • XLSX • Markdown • e-tabloya kopyalama
 
 ⚠️ BİLMENİZDE FAYDA VAR
 Her sitenin kullanım koşullarına ve veri koruma mevzuatına uyun. IonScrape CAPTCHA veya oturum açma engellerini aşmaz.
+
+## Opis RO
+🔎 Indicați, faceți clic și exportați date de pe orice site — fără cod, fără cont, fără cloud.
+
+IonScrape este un web scraper în panoul lateral din Chrome. Detectează elementele repetitive (produse, anunțuri, rezultate), sugerează coloane și vă oferă un tabel curat.
+
+⚡ CE PUTEȚI FACE
+🎯 Detectați listele automat sau alegeți singur elementele
+💡 Primiți coloane sugerate: titlu, preț, link, imagine și altele
+🔁 Parcurgeți paginarea, „încarcă mai mult” și derularea infinită
+📄 Colectați câmpuri suplimentare din paginile de detalii
+📧 Extrageți e-mailuri, numere de telefon, linkuri, imagini și tabele cu un clic
+⏰ Salvați rețete, programați rulări, procesați liste de URL-uri
+📸 Salvați pagini ca Markdown, capturați pagina întreagă, tipăriți în PDF
+
+📊 EXPORTAȚI ORIUNDE
+CSV • JSON • XLSX • Markdown • copiere într-o foaie de calcul
+
+🔒 CONFIDENȚIALITATE
+✅ Funcționează local, fără cont, analiză sau reclame
+✅ Acordați accesul separat pentru fiecare site
+✅ Extensia nu trimite date fără știrea dvs.
+
+🔗 LINKURI
+🌐 Pagina extensiei (în engleză): https://ion301.com/en/tools/ionscrape/
+❓ Ajutor (în engleză): https://ion301.com/en/tools/ionscrape/help/
+📝 Jurnalul modificărilor: https://github.com/nocnystroz/IonScrape/blob/master/CHANGELOG.md
+💻 Cod sursă: https://github.com/nocnystroz/IonScrape
+
+⚠️ BINE DE ȘTIUT
+Respectați termenii de utilizare ai fiecărui site și legislația privind protecția datelor. IonScrape nu ocolește CAPTCHA și nici autentificarea.
+
+## Opis UK
+🔎 Вкажіть, клацніть та експортуйте дані з будь-якого сайту — без коду, облікового запису й хмари.
+
+IonScrape — це вебскрапер у бічній панелі Chrome. Він виявляє повторювані елементи (товари, оголошення, результати пошуку), пропонує стовпці й створює охайну таблицю.
+
+⚡ ЩО ВИ МОЖЕТЕ РОБИТИ
+🎯 Виявляти списки автоматично або вибирати елементи самостійно
+💡 Отримувати запропоновані стовпці: назва, ціна, посилання, зображення тощо
+🔁 Проходити пагінацію, «завантажити ще» та нескінченне прокручування
+📄 Збирати додаткові поля зі сторінок з подробицями
+📧 Витягувати адреси ел. пошти, телефони, посилання, зображення й таблиці одним клацанням
+⏰ Зберігати рецепти, планувати запуски, обробляти списки URL
+📸 Зберігати сторінки як Markdown, робити знімки всієї сторінки, друкувати в PDF
+
+📊 ЕКСПОРТ КУДИ ЗАВГОДНО
+CSV • JSON • XLSX • Markdown • копіювання в електронну таблицю
+
+🔒 КОНФІДЕНЦІЙНІСТЬ
+✅ Працює локально, без облікового запису, аналітики й реклами
+✅ Ви надаєте доступ окремо для кожного сайту
+✅ Розширення не надсилає дані без вашого відома
+
+🔗 ПОСИЛАННЯ
+🌐 Сторінка розширення (англійською): https://ion301.com/en/tools/ionscrape/
+❓ Довідка (англійською): https://ion301.com/en/tools/ionscrape/help/
+📝 Журнал змін: https://github.com/nocnystroz/IonScrape/blob/master/CHANGELOG.md
+💻 Вихідний код: https://github.com/nocnystroz/IonScrape
+
+⚠️ ВАРТО ЗНАТИ
+Дотримуйтеся умов використання кожного сайту та законодавства про захист даних. IonScrape не обходить CAPTCHA чи вхід в обліковий запис.
 
 ## Zakładka „Privacy practices” — teksty do wklejenia
 

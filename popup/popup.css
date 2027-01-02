@@ -891,7 +891,7 @@ body.ion-simple .ion-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #list-card.ion-no-list #list-summary { display: none; }
 
 /* Przełącznik widoku w nagłówku (biały na kolorze marki) */
-.ion-header h1 { flex: 1 1 auto; }
+.ion-header h1 { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Dłuższe napisy (FR/ES/DE) nie mogą wypychać przycisków poza wąski panel. */
 @media (max-width: 420px) {
   .ion-header { gap: 5px; padding-left: 8px; padding-right: 8px; }
@@ -912,6 +912,10 @@ body.ion-no-target .ion-mode-switch,
 body.ion-no-target .ion-toolbar-row { display: none; }
 @media (max-width: 360px) {
   .ion-mode-switch legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+/* IT/PT/RO/UK: dłuższe nazwy widoków — etykieta przełącznika znika wcześniej. */
+@media (max-width: 460px) {
+  .ion-mode-switch legend:is(:lang(it), :lang(pt), :lang(ro), :lang(uk)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
 
 /* =====================================================================
